@@ -82,13 +82,13 @@
     ]
   },
   "solid_count": 62,
-  "triangles": 120262,
-  "glb_bytes": 2180368,
-  "sha256": "1a48dc7dc4d6227343abf200157b3bd6cca3e464e13438daf4322fcceb3d9f02",
+  "triangles": 214916,
+  "glb_bytes": 5594268,
+  "sha256": "cc61f8fe6d14efe6da903921c6367fe3435f3aa14b8edcc0c87bb518e752675e",
   "bounds": [
     [
       -1.8849999904632568,
-      -1.5299999713897705,
+      -1.529726505279541,
       -1.159999966621399
     ],
     [
