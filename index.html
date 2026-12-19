@@ -307,6 +307,13 @@ function damageStrips(){
  for(let j=0;j<8;j++){const a=.72+j*.065;const path=Array.from({length:17},(_,i)=>{const t=i/16;return [.207+t*(.085+.004*j),a+.016*Math.sin(t*15+j)];});strip('seat',path,i=>.003+.010*Math.sin(Math.PI*i/16),(r,a)=>polar(r,a,-.058),'seatDark');}
  return out;
 }
+// Fit camera to the actual transformed equipment bounds, not the decorative workshop.
+function fittedCamera(bounds,aspect,zoom,distance=12){
+ const {min,max}=bounds,center=[(min[0]+max[0])/2,(min[1]+max[1])/2];
+ const nearest=Math.max(.5,distance-max[2]),halfW=(max[0]-min[0])/2,halfH=(max[1]-min[1])/2;
+ const tan=Math.max(.025,halfH/nearest,halfW/(nearest*Math.max(.1,aspect)))*1.16/zoom;
+ return {x:center[0],y:center[1],fov:2*Math.atan(tan)*180/Math.PI};
+}
 async function initPremium(){
  const T=await import('three');
  const viewport=canvas.parentElement, tag=$('renderMode');
@@ -417,8 +424,14 @@ async function initPremium(){
  for(const [m,o] of objects){o.visible=visible.has(m);if(!o.visible)continue;let off=bench?bounds.center.map(x=>-x):state.view==='exploded'?explodeOffsets[m.part]:[0,0,0];if(!bench&&moving?.id===m.part)off=off.map((x,i)=>x+[2,1.4,.8][i]*moveFactor());o.position.set(off[0],off[1]-center,off[2]);o.material.emissive.setHex(m.part===state.selected?0xe58b37:0);o.material.emissiveIntensity=m.part===state.selected?.042:0;}
  const damaged=inspectionDamage(state);
  for(const [id,g] of damageGroups){g.visible=id===damaged;if(g.visible)g.position.set(-bounds.center[0],-bounds.center[1],-bounds.center[2]);}
- // Keep the tabletop just below the lowest transformed point of the assembled equipment.
- if(onBench){root.updateMatrixWorld(true);let bottom=Infinity;const box=new T.Box3();for(const o of objects.values())if(o.visible){box.setFromObject(o);bottom=Math.min(bottom,box.min.y);}const y=Number.isFinite(bottom)?bottom-.065:-2.45;floor.position.y=y;benchSet.position.y=y-.045;}
+ // Fit all equipment states without clipping the bottom of the exploded view.
+ root.updateMatrixWorld(true);const equipmentBounds=new T.Box3(),box=new T.Box3();
+ for(const o of objects.values())if(o.visible){box.setFromObject(o);equipmentBounds.union(box);}
+ if(!equipmentBounds.isEmpty()){
+  const fit=fittedCamera({min:equipmentBounds.min.toArray(),max:equipmentBounds.max.toArray()},w/h,camera.zoom);
+  cam.position.set(fit.x,fit.y,12);cam.lookAt(fit.x,fit.y,0);cam.fov=fit.fov;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+  if(onBench){const y=equipmentBounds.min.y-.065;floor.position.y=y;benchSet.position.y=y-.045;}
+ }else{cam.position.set(0,0,12);cam.lookAt(0,0,0);cam.updateMatrixWorld(true);}
  syncControls();renderer.render(scene,cam);
  if(moving&&typeof window.requestAnimationFrame==='function'&&!frameId)frameId=window.requestAnimationFrame(()=>{frameId=0;draw()});
  return true;
