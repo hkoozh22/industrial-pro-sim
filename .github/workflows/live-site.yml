@@ -1,0 +1,25 @@
+name: Live site verification
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', '.github/workflows/live-site.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify deployed root matches tested index
+        run: |
+          set -eu
+          for i in $(seq 1 12); do
+            if curl -fsSL --connect-timeout 10 --max-time 15 "https://industrial-pro-sim.onrender.com/?verify=${GITHUB_SHA}" -o /tmp/live.html && cmp -s index.html /tmp/live.html; then
+              echo "LIVE HTTPS root verified against exact commit HTML"
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
