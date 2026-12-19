@@ -2,7 +2,7 @@ name: CAD integration and surface acceptance
 on:
   push:
     branches: [phase-3-pbr-valve-preview]
-    paths: ['.github/workflows/cad-integration.yml']
+    paths: ['.github/workflows/cad-integration.yml', 'index.html', 'tools/build_valve_cad.py']
 permissions:
   contents: read
 jobs:

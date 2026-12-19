@@ -319,33 +319,40 @@ async function initPremium(){
  const viewport=canvas.parentElement, tag=$('renderMode');
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
  renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.93;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.domElement.className='pbrSurface';renderer.domElement.setAttribute('aria-hidden','true');
  const scene=new T.Scene(), root=new T.Group(), objects=new Map();scene.add(root);
  const cam=new T.PerspectiveCamera(30,1,.1,100);cam.position.set(0,0,12);cam.lookAt(0,0,0);
  // Synthetic studio light-box environment, not a photographic HDRI.
- const env=new T.Scene();env.background=new T.Color('#727982');
+ const env=new T.Scene();env.background=new T.Color('#454b53');
  const panels=[];
  function panel(color,intensity,w,h,x,y,z){const mat=new T.MeshBasicMaterial({color:new T.Color(color).multiplyScalar(intensity),side:T.DoubleSide});const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.lookAt(0,0,0);env.add(m);panels.push(m);}
- panel('#fff2dc',4.4,5,7,-5,6,5);panel('#c8e2ff',3.0,2.5,7,5,2,1);panel('#ffffff',4.2,8,2,0,7,-2);panel('#b6d9ff',1.6,4,4,-3,-1,-5);panel('#ffffff',3.0,.75,5,-6,1,1);
+ panel('#fff4e7',3.2,6,8,-5,6,5);panel('#d8e8ff',1.7,3.5,7,5,2,1);panel('#ffffff',2.8,8,3,0,7,-2);panel('#b6d9ff',1.0,4,4,-3,-1,-5);panel('#ffffff',2.1,1.5,6,-6,1,1);
  const pmrem=new T.PMREMGenerator(renderer),target=pmrem.fromScene(env,.04,.1,30);scene.environment=target.texture;pmrem.dispose();for(const p of panels){p.geometry.dispose();p.material.dispose();}
- scene.add(new T.HemisphereLight(0xdfeaff,0x55504a,.48));
+ scene.add(new T.HemisphereLight(0xdfeaff,0x55504a,.38));
  function light(color,intensity,x,y,z,shadow=false){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l);if(shadow){l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:30});l.shadow.camera.updateProjectionMatrix();l.shadow.bias=-.00015;l.shadow.normalBias=.018;}return l;}
- const keyLight=light(0xfff0dc,2.15,-4,7,5,true);light(0xc6dcff,.82,5,2,3);light(0xffffff,1.45,1,4,-6);
+ const keyLight=light(0xfff0dc,1.65,-4,7,5,true);light(0xc6dcff,.64,5,2,3);light(0xffffff,1.12,1,4,-6);
  // Transparent studio shadow catcher, used in the assembled view only.
  const floor=new T.Mesh(new T.PlaneGeometry(16,16),new T.ShadowMaterial({color:0x101820,opacity:.30,depthWrite:false}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;floor.position.y=-2.42;scene.add(floor);
  // Fixed, non-pickable set dressing. The equipment alone rotates.
  const workshop=new T.Group(),benchSet=new T.Group(),wallSet=new T.Group();workshop.add(wallSet,benchSet);scene.add(workshop);
  const propsGeometry=new Set(),propsMaterials=new Set(),propsTextures=new Set();
+ // Analytic feathered grounding shadow; decorative, not a diagnostic feature.
+ const shadowSize=128,shadowData=new Uint8Array(shadowSize*shadowSize*4);
+ for(let y=0;y<shadowSize;y++)for(let x=0;x<shadowSize;x++){const u=(x+.5)/shadowSize*2-1,v=(y+.5)/shadowSize*2-1,r=Math.min(1,Math.hypot(u,v));const i=(y*shadowSize+x)*4;shadowData[i]=12;shadowData[i+1]=17;shadowData[i+2]=21;shadowData[i+3]=Math.round(122*Math.pow(1-r*r,3));}
+ const shadowTex=new T.DataTexture(shadowData,shadowSize,shadowSize);shadowTex.needsUpdate=true;shadowTex.magFilter=T.LinearFilter;shadowTex.minFilter=T.LinearFilter;propsTextures.add(shadowTex);
+ const shadowGeometry=new T.PlaneGeometry(1,1),shadowMaterial=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,toneMapped:false});
+ propsGeometry.add(shadowGeometry);propsMaterials.add(shadowMaterial);
+ const contactShadow=new T.Mesh(shadowGeometry,shadowMaterial);contactShadow.rotation.x=-Math.PI/2;contactShadow.visible=false;scene.add(contactShadow);
  function propMaterial(options){const mat=new T.MeshStandardMaterial(options);propsMaterials.add(mat);return mat;}
  const wallMat=propMaterial({color:0x303a43,roughness:.86,metalness:.18});
  const uprightMat=propMaterial({color:0x293039,roughness:.57,metalness:.66});
- const steelMat=propMaterial({color:0x75818a,roughness:.53,metalness:.75});
+ const steelMat=propMaterial({color:0x47515a,roughness:.72,metalness:.52});
  const benchEdge=propMaterial({color:0x26333a,roughness:.56,metalness:.53});
- const matTop=propMaterial({color:0x343b3e,roughness:.69,metalness:.24});
+ const matTop=propMaterial({color:0x252b2e,roughness:.91,metalness:.04});
  const amberMat=propMaterial({color:0xad6e35,roughness:.62,metalness:.25});
  const trimMat=propMaterial({color:0x535e64,roughness:.65,metalness:.42});
- const lightMat=propMaterial({color:0xe7ecf0,emissive:0xb8dcff,emissiveIntensity:1.7,roughness:.26});
+ const lightMat=propMaterial({color:0xc8d0d5,emissive:0xb8dcff,emissiveIntensity:.85,roughness:.36});
  function propBox(group,w,h,d,x,y,z,mat,cast=false){const g=new T.BoxGeometry(w,h,d);propsGeometry.add(g);const o=new T.Mesh(g,mat);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;group.add(o);return o;}
  // Repeating industrial wall panels, overhead luminaire, and utility rails.
  propBox(wallSet,34,24,.24,0,0,-8.2,wallMat);
@@ -406,7 +413,7 @@ async function initPremium(){
   const normals=g.getAttribute('normal'),uv=[];for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.abs(normals.getX(i)),b=Math.abs(normals.getY(i)),c=Math.abs(normals.getZ(i));if(b>=a&&b>=c)uv.push(x*.6,z*.6);else if(a>=c)uv.push(z*.6,y*.6);else uv.push(x*.6,y*.6);}
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeBoundingBox();
   const kind=n.material.name,finishKind={paint:'cast',steel:'machined',dark:'oxide',rubber:'rubber',bronze:'bronze'}[kind],maps=finishKind?finish(finishKind):{};
-  const mat=new T.MeshPhysicalMaterial({color:n.material.color,metalness:n.material.metalness,roughness:finishKind?1:n.material.roughness,...maps,bumpScale:kind==='paint'?.012:kind==='rubber'?.004:.0028,clearcoat:kind==='paint'?.22:kind==='glass'?.55:0,side:T.DoubleSide,envMapIntensity:1.08});materials.add(mat);
+  const mat=new T.MeshPhysicalMaterial({color:n.material.color,metalness:n.material.metalness,roughness:finishKind?1:n.material.roughness,...maps,bumpScale:kind==='paint'?.004:kind==='rubber'?.002:.001,clearcoat:kind==='paint'?.13:kind==='glass'?.55:0,clearcoatRoughness:.48,side:T.DoubleSide,envMapIntensity:.86});materials.add(mat);
   const obj=new T.Mesh(g,mat);obj.castShadow=true;obj.receiveShadow=true;obj.userData.part=n.part;root.add(obj);objects.set(n,obj);
  }
  }else for(const [i,m] of sourceMeshes.entries()){
@@ -438,8 +445,8 @@ async function initPremium(){
  root.rotation.set(camera.pitch,camera.yaw,0,'XYZ');
  const onBench=state.view==='assembled'&&!state.removed.includes('body')&&camera.pitch>-.08;
  workshop.visible=workshopEnabled;wallSet.visible=workshopEnabled;benchSet.visible=workshopEnabled&&onBench;floor.visible=!workshopEnabled&&onBench;
- keyLight.castShadow=state.view!=='exploded';
- for(const [m,o] of objects){o.visible=cadAsset?visibleParts.has(m.part):visible.has(m);if(!o.visible)continue;let off=bench?bounds.center.map(x=>-x):state.view==='exploded'?(cadAsset?({body:[0,-1.0,0],seat:[0,.05,0],stem:[0,1.25,0],bonnet:[0,.65,0],positioner:[1.45,.3,0],feedback:[-1.3,.12,0],diaphragm:[0,1.35,0],housing:[0,2.55,0]})[m.part]:explodeOffsets[m.part]):[0,0,0];if(!bench&&moving?.id===m.part)off=off.map((x,i)=>x+[2,1.4,.8][i]*moveFactor());o.position.set(off[0],off[1]-center,off[2]);o.material.emissive.setHex(m.part===state.selected?0xe58b37:0);o.material.emissiveIntensity=m.part===state.selected?.042:0;}
+ keyLight.castShadow=state.view!=='exploded';contactShadow.visible=false;
+ for(const [m,o] of objects){o.visible=cadAsset?visibleParts.has(m.part):visible.has(m);if(!o.visible)continue;let off=bench?bounds.center.map(x=>-x):state.view==='exploded'?(cadAsset?({body:[0,-1.0,0],seat:[0,.05,0],stem:[0,1.25,0],bonnet:[0,.65,0],positioner:[1.45,.3,0],feedback:[-1.3,.12,0],diaphragm:[0,1.35,0],housing:[0,2.55,0]})[m.part]:explodeOffsets[m.part]):[0,0,0];if(!bench&&moving?.id===m.part)off=off.map((x,i)=>x+[2,1.4,.8][i]*moveFactor());o.position.set(off[0],off[1]-center,off[2]);o.material.emissive.setHex(m.part===state.selected?0xe58b37:0);o.material.emissiveIntensity=m.part===state.selected?.018:0;}
  const damaged=inspectionDamage(state);
  for(const [id,g] of damageGroups){g.visible=id===damaged;if(g.visible)g.position.set(-bounds.center[0],-bounds.center[1],-bounds.center[2]);}
  // Fit all equipment states without clipping the bottom of the exploded view.
@@ -448,7 +455,7 @@ async function initPremium(){
  if(!equipmentBounds.isEmpty()){
   const fit=fittedCamera({min:equipmentBounds.min.toArray(),max:equipmentBounds.max.toArray()},w/h,camera.zoom);
   cam.position.set(fit.x,fit.y,12);cam.lookAt(fit.x,fit.y,0);cam.fov=fit.fov;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
-  if(onBench){const y=equipmentBounds.min.y-.065;floor.position.y=y;benchSet.position.y=y-.045;}
+  if(onBench){const y=equipmentBounds.min.y-.035;floor.position.y=y;benchSet.position.y=y-.045;const span=equipmentBounds.getSize(new T.Vector3());contactShadow.position.set(fit.x,y+.009,(equipmentBounds.min.z+equipmentBounds.max.z)/2);contactShadow.scale.set(Math.max(.4,span.x*1.22),Math.max(.4,span.z*1.45),1);contactShadow.visible=true;}
  }else{cam.position.set(0,0,12);cam.lookAt(0,0,0);cam.updateMatrixWorld(true);}
  syncControls();renderer.render(scene,cam);
  if(moving&&typeof window.requestAnimationFrame==='function'&&!frameId)frameId=window.requestAnimationFrame(()=>{frameId=0;draw()});
