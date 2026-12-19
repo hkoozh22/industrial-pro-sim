@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b29"><title>PLANT X — 3D Technical Workshop</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <style>
 :root{color-scheme:dark;--bg:#0b1420;--panel:#132233;--line:#30475b;--text:#edf4fa;--muted:#a4b8c8;--accent:#ff9a4d;--blue:#80b6e8;--green:#78d9b4;--red:#ffb4a7}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#1b354b,transparent 48%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,select{font:inherit}button{cursor:pointer;min-height:44px;border:1px solid #405970;border-radius:8px;background:#1a2f43;color:var(--text);padding:9px 13px;font-weight:650;line-height:1.25}button:hover{background:#25415a}button:focus-visible,summary:focus-visible,canvas:focus-visible,select:focus-visible{outline:3px solid #ffbd8c;outline-offset:2px}button:disabled{opacity:.42;cursor:not-allowed}button.primary{background:var(--accent);color:#111c27;border-color:var(--accent)}button.selected{border-color:#ffad76;color:#ffc79e;background:#3b3b3b}button.ghost{background:transparent}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3.5vw,42px);line-height:1.08;letter-spacing:-.035em}h2{font-size:19px;line-height:1.2}h3{font-size:16px}p{color:var(--muted)}header{background:#101c2a;border-bottom:1px solid #344657;padding:13px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}.logo{font-size:24px;font-weight:900;letter-spacing:-1px}.logo span{color:var(--accent)}.brandSub{font-size:11px;color:var(--muted);letter-spacing:.9px}.page{max-width:1350px;margin:auto;padding:20px}.hero{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:16px}.eyebrow{color:#ffb786;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}.hero p{margin-top:7px;font-size:13px}.case{font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:7px;padding:9px 12px;color:#b5cce1;white-space:nowrap}.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:14px}.step{padding:10px 8px;background:#132638;border:1px solid var(--line);border-radius:8px;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}.step i{font-style:normal;font-weight:800;color:var(--accent)}.step.done{color:var(--green)}.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(310px,1fr);gap:14px;align-items:start}.panel{background:linear-gradient(145deg,#172a3c,#122131);border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}.panel+.panel{margin-top:12px}.viewer{padding:0;overflow:hidden}.viewerHead{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;border-bottom:1px solid var(--line);gap:10px}.viewerHead span{font:11px ui-monospace,monospace;color:var(--muted)}.viewport{position:relative;background:radial-gradient(ellipse at 50% 35%,#29465b,#101d2b 68%);overflow:hidden}canvas{width:100%;height:clamp(360px,47vw,560px);display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.viewTag{position:absolute;pointer-events:none;top:10px;left:12px;color:#bbd3e3;font-size:10px;letter-spacing:.8px}.viewHint{position:absolute;pointer-events:none;bottom:10px;left:12px;color:#c3d6e3;font-size:11px}.toolbar{display:flex;gap:6px;flex-wrap:wrap;padding:9px;border-top:1px solid var(--line)}.toolbar button{flex:1;font-size:12px;padding:8px}.orbit button{min-width:44px;flex:0 1 auto}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}.notification{border-left:3px solid var(--accent)}.notification h2{margin:5px 0}.notification p{color:#e3edf4}.small{font-size:12px;color:var(--muted)}.metricRow{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.metric{padding:9px;background:#0d1c2b;border:1px solid var(--line);border-radius:7px}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{font:700 22px ui-monospace,monospace}.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}.parts button{font-size:12px;text-align:left;min-width:0;overflow-wrap:anywhere;display:grid;gap:3px}.parts small{font-weight:400;font-size:10px;color:var(--muted)}.partDetail{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.partDetail p{margin-top:4px}.record{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.record span{color:var(--muted)}.toolbox{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}.toolbox button{font-size:12px;min-width:0;white-space:normal}.evidence{margin-top:10px;padding:12px;background:#0e1d2b;border:1px solid var(--line);border-radius:8px}.evidence p{margin-top:5px;color:#d3e1ea;font-size:13px}.tray{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}.tray button{font-size:11px}.result{margin-top:12px;border-color:#548b77}.result b.score{display:block;font:800 44px ui-monospace,monospace;color:var(--accent)}.status{font-size:12px;color:var(--green)}.warn{color:#ffc2a1}.notice{padding:9px 12px;border:1px solid #805b43;border-radius:8px;background:#352c28;margin-bottom:12px;font-size:13px;color:#ffd1ad}.log{max-height:220px;overflow:auto}.log p{padding:6px 0;border-bottom:1px solid var(--line);font-size:12px}details summary{cursor:pointer;font-weight:650;min-height:36px;padding:6px 0}.trend{width:100%;display:block;margin-top:10px}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px}.footer{margin:20px 0 5px;color:var(--muted);font-size:12px;text-align:center}.hidden{display:none!important}@media(max-width:850px){.page{padding:12px}.layout{grid-template-columns:1fr}.hero{align-items:start}.case{display:none}canvas{height:440px}.steps{gap:4px}.step{display:grid;gap:2px;font-size:10px;padding:7px}.viewerHead{padding:10px}.panel{padding:12px}.viewer{padding:0}}@media(max-width:480px){header{padding:10px 12px}.logo{font-size:21px}.brandSub{font-size:9px}canvas{height:385px}.toolbar button{font-size:11px}.orbit button{font-size:11px}.parts button,.toolbox button{min-height:44px}.metric b{font-size:18px}.hero h1{font-size:28px}.viewHint{font-size:10px}.viewerHead span{font-size:10px}.actions button{font-size:13px}}
 .machineSwitch{display:flex;gap:8px;margin-bottom:12px}.machineSwitch button{flex:1}.meter{margin-top:10px;padding:9px;border:1px solid #405970;border-radius:7px;background:#091b2a}.meterTrack{height:9px;background:#294358;border-radius:6px;overflow:hidden;margin:8px 0}.meterTrack i{display:block;height:100%;background:#86bce6}.meter b{font:700 24px ui-monospace,monospace}.meter span{font-size:12px}.tray button{min-height:44px}.toolbar button{min-height:44px} .viewport .pbrSurface{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:1}.viewport .viewTag,.viewport .viewHint{z-index:2}.viewport.pbrActive{background:radial-gradient(ellipse at 47% 28%,#66717b 0,#343c45 36%,#171d24 76%)}.viewport.pbrActive #scene{opacity:0}.viewport.pbrActive .viewTag,.viewport.pbrActive .viewHint{color:#edf2f6;text-shadow:0 1px 3px #000}
@@ -182,6 +183,29 @@ function valveDetail(){
  for(const x of [.91,1.13]){cylinder('positioner',.07,1.39,1.48,bolts,[x,0,.03],'y',6);cylinder('positioner',.045,1.33,1.39,machined,[x,0,.03]);}
 }
 valveDetail();
+// Additional illustrative hardware, grouped with the original selectable components.
+function detailTube(part,path,r,color,n=12){
+ const verts=[],faces=[];
+ for(let i=0;i<path.length;i++){
+  const p=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)],d=b.map((x,j)=>x-a[j]),len=Math.hypot(...d);if(len<1e-8)throw Error('Duplicate tube point');
+  const t=d.map(x=>x/len),ref=Math.abs(t[1])>.9?[1,0,0]:[0,1,0],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],q=cross(t,ref),ql=Math.hypot(...q),u=q.map(x=>x/ql),v=cross(t,u);
+  for(let j=0;j<n;j++){const angle=j*2*Math.PI/n;verts.push(p.map((x,k)=>x+r*(Math.cos(angle)*u[k]+Math.sin(angle)*v[k])));}
+ }
+ for(let i=0;i<path.length-1;i++)for(let j=0;j<n;j++){const a=i*n+j,b=i*n+(j+1)%n;faces.push([a,b,b+n,a+n]);}
+ mesh(part,verts,faces,color,true);
+}
+function valveAssetDetail(){
+ const steel='#c1c9cc',dark='#41474b',blue='#447b9c';
+ const spring=Array.from({length:145},(_,i)=>{const a=i/144*8*Math.PI;return [.35*Math.cos(a),2.88+i/144*.36,.35*Math.sin(a)]});
+ detailTube('diaphragm',spring,.043,steel,12);
+ ring('diaphragm',.15,.42,2.84,2.88,steel);ring('diaphragm',.16,.41,3.22,3.26,steel);ring('diaphragm',.72,1.045,2.78,2.825,dark);
+ const pipe=Array.from({length:49},(_,i)=>{const t=i/48,u=1-t;const a=[1.23,2.11,.06],b=[1.70,2.21,.06],c=[1.35,3.35,.06],d=[.22,3.39,.06];return a.map((x,j)=>u*u*u*x+3*u*u*t*b[j]+3*u*t*t*c[j]+t*t*t*d[j]);});
+ detailTube('positioner',pipe,.034,steel,12);cylinder('positioner',.072,2.10,2.18,steel,[1.23,0,.06],'y',6);cylinder('positioner',.055,3.34,3.44,dark,[.22,0,.06],'y',6);
+ ring('bonnet',.13,.27,1.39,1.45,steel);for(const x of [-.22,.22])cylinder('bonnet',.055,1.41,1.52,dark,[x,0,0],'y',6);
+ box('body',.54,.25,.032,steel,[0,-.62,.995]);for(const x of [-.22,.22])cylinder('body',.026,1.005,1.032,dark,[x,-.62,0],'z',12);
+ for(const x of [-.61,.61])box('body',.18,.30,.40,blue,[x,-1.07,0]);ring('seat',.23,.42,-.30,-.28,steel);ring('stem',.096,.135,.22,.30,steel);box('feedback',.25,.22,.025,steel,[-.80,1.58,.293]);
+}
+valveAssetDetail();
 let premium=null;
 const camera={yaw:.50,pitch:.18,zoom:1};let pickFaces=[],canvas=$('scene'),ctx=canvas.getContext?.('2d'),cw=0,ch=0;
 function resetCamera(){moving=null;camera.yaw=.50;camera.pitch=.18;camera.zoom=1}
@@ -223,7 +247,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]
 window.addEventListener?.('resize',draw);if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(canvas);render();
 
 async function initPremium(){
- const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+ const T=await import('three');
  const viewport=canvas.parentElement, tag=$('renderMode');
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
  renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;
@@ -244,10 +268,13 @@ async function initPremium(){
  for(let i=0;i<pixels.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=112+(seed>>>26);pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;pixels.data[i+3]=255;}gc.putImageData(pixels,0,0);
  const grain=new T.CanvasTexture(grainCanvas);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(3,3);
  const valveIds=new Set(['body','bonnet','seat','stem','housing','diaphragm','positioner','feedback']);
+ const sourceMeshes=meshes.filter(x=>valveIds.has(x.part));
+ let assetMeshes=null;
+ try{const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js');const asset=await new GLTFLoader().loadAsync('./assets/control-valve.glb');const map=new Map();asset.scene.traverse(o=>{if(o.isMesh&&Number.isInteger(o.userData.sourceIndex))map.set(o.userData.sourceIndex,o);});if(map.size!==sourceMeshes.length||sourceMeshes.some((m,i)=>map.get(i)?.userData.part!==m.part))throw Error('Component manifest mismatch');assetMeshes=map;}catch(e){console.warn('GLB asset unavailable; using procedural PBR fallback',e);}
  // Calculate crease-aware smooth normals while retaining crisp machined edges.
  function geometryFor(m){
  const vertices=m.verts.map(v=>new T.Vector3(...v)),faces=m.faces.map(ix=>m.smooth?ix.slice().reverse():ix);
- const fn=faces.map(ix=>new T.Vector3().subVectors(vertices[ix[1]],vertices[ix[0]]).cross(new T.Vector3().subVectors(vertices[ix[2]],vertices[ix[0]])).normalize());
+ const fn=faces.map(ix=>{for(let k=1;k<ix.length-1;k++){const n=new T.Vector3().subVectors(vertices[ix[k]],vertices[ix[0]]).cross(new T.Vector3().subVectors(vertices[ix[k+1]],vertices[ix[0]]));if(n.lengthSq()>1e-12)return n.normalize();}return new T.Vector3();});
  const adjoining=vertices.map(()=>[]);faces.forEach((ix,j)=>ix.forEach(i=>adjoining[i].push(j)));
  const pos=[],norm=[],uv=[];
  faces.forEach((ix,j)=>{if(fn[j].lengthSq()<.001)return;for(let k=1;k<ix.length-1;k++)for(const i of [ix[0],ix[k],ix[k+1]]){
@@ -256,14 +283,14 @@ async function initPremium(){
  }});
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return g;
  }
- for(const m of meshes.filter(x=>valveIds.has(x.part))){
+ for(const [i,m] of sourceMeshes.entries()){
  const painted=['#447b9c','#38546a'].includes(m.color),rubber=m.part==='diaphragm'&&m.color==='#b68a54',screen=m.color==='#233e4f';
  const color=rubber?'#353b3c':painted?'#23566f':m.color;
  const mat=new T.MeshStandardMaterial({color,metalness:rubber||screen?.03:painted?.25:.82,roughness:rubber?.83:screen?.22:painted?.49:.31,bumpMap:screen?null:grain,bumpScale:painted?.018:rubber?.008:.0025,side:T.DoubleSide,envMapIntensity:1.05});
- const obj=new T.Mesh(geometryFor(m),mat);obj.userData.part=m.part;root.add(obj);objects.set(m,obj);
+ const imported=assetMeshes?.get(i);const obj=new T.Mesh(imported?.geometry||geometryFor(m),mat);if(imported)imported.material.dispose();obj.userData.part=m.part;root.add(obj);objects.set(m,obj);
  }
  const ray=new T.Raycaster(),mouse=new T.Vector2();let active=false,disabled=false,w0=0,h0=0,dpr0=0;
- function setActive(on){active=on;renderer.domElement.style.display=on?'block':'none';viewport.classList.toggle('pbrActive',on);tag.textContent=on?'PBR STUDIO / CONCEPT MODEL':'CONCEPT MODEL';}
+ function setActive(on){active=on;renderer.domElement.style.display=on?'block':'none';viewport.classList.toggle('pbrActive',on);tag.textContent=on?(assetMeshes?'GLB / PBR STUDIO':'PBR FALLBACK / CONCEPT MODEL'):'CONCEPT MODEL';}
  function disable(){disabled=true;setActive(false);renderer.domElement.remove();for(const o of objects.values()){o.geometry.dispose();o.material.dispose();}grain.dispose();target.dispose();renderer.dispose();}
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(disabled)return;disable();premium=null;draw();});
  viewport.appendChild(renderer.domElement);setActive(false);
