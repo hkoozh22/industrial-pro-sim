@@ -1,4 +1,4 @@
-name: CAD integration acceptance
+name: CAD integration and surface acceptance
 on:
   push:
     branches: [phase-3-pbr-valve-preview]
