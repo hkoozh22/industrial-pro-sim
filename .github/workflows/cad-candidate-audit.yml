@@ -1,8 +1,5 @@
 name: Premium CAD candidate audit
 on:
-  push:
-    branches: [phase-3-pbr-valve-preview]
-    paths: ['.github/workflows/cad-candidate-audit.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +33,8 @@ jobs:
           report={'source':'https://www.innerscene.com/tools/library/3d-parts/electro-pneumatic-positioner-on-a-globe-control-valve-dn50-1f955a48','license_claim':'CC0 per publisher; not OEM-certified CAD','sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b),'mesh_count':len(meshes),'node_count':len(nodes),'material_count':len(d.get('materials',[])),'inventory':inventory,'review_required':['Confirm separable body, bonnet, actuator, diaphragm, stem/plug, seat, positioner and feedback','Check exterior and interior geometry visually','Map training component IDs and adapt damage marks before integration','Do not treat visual CAD as manufacturing or repair authority']}
           pathlib.Path('candidate/report.json').write_text(json.dumps(report,indent=2))
           print(json.dumps(report,indent=2))
+          assert not any('BULK DOWNLOAD' in n.get('name','').upper() for n in nodes), 'REJECTED: provider returned download restriction placeholder'
+          assert len([n for n in nodes if 'mesh' in n])>=8, 'REJECTED: no evidence of eight independently selectable components'
           PY
       - uses: actions/upload-artifact@v4
         if: always()
