@@ -1,0 +1,56 @@
+name: Photo preview browser smoke
+on:
+  push:
+    branches: [main]
+    paths: ['photo-preview.html','assets/photo-preview/**','.github/workflows/photo-preview-test.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Verify image loading and interactions without uploads
+        run: |
+          mkdir -p screenshots
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/photo-preview-http.log 2>&1 &
+          cat > preview-test.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{const browser=await chromium.launch({headless:true});try{
+           for(const [name,viewport,mobile] of [['desktop',{width:1440,height:900},false],['mobile',{width:390,height:844},true]]){
+            const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            await page.goto('http://127.0.0.1:8000/photo-preview.html');
+            assert.equal(await page.locator('input[type=file]').count(),0);
+            for(const [i,mode] of ['external','cutaway','exploded','inspection'].entries()){
+             await page.locator('#tabs button').nth(i).click();
+             await page.waitForFunction(m=>{const img=document.querySelector('#pic');return img.complete&&img.naturalWidth>0&&img.src.endsWith(m+'.webp')},mode);
+             assert.ok(await page.locator('#pic').isVisible());
+             await page.locator('.part').first().click();
+             assert.notEqual(await page.locator('#detail').innerText(),'Select a component.');
+             await page.locator('#plus').click();
+             assert.equal(await page.locator('#zoom').innerText(),'125%');
+             await page.locator('#reset').click();
+             assert.equal(await page.locator('#zoom').innerText(),'100%');
+             await page.screenshot({path:'screenshots/'+name+'-'+mode+'.png',fullPage:true});
+            }
+            await page.locator('#labels').click();assert.equal(await page.locator('#dots').isVisible(),false);
+            await page.locator('#labels').click();assert.equal(await page.locator('#dots').isVisible(),true);
+            assert.deepEqual(errors,[]);console.log(name+' four images, hotspots, zoom, reset and labels passed');await page.close();
+           }
+          }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node preview-test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photo-preview-screenshots
+          path: screenshots/
+          if-no-files-found: warn
