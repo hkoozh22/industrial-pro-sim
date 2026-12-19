@@ -10,7 +10,7 @@
 <main class="page"><section class="hero"><div><div class="eyebrow">Technical Edition / Phase 01</div><h1 id="workTitle">Control Valve Workshop</h1><p>Inspect. Test. Diagnose. Replace virtual parts. Verify the response.</p></div><span class="case" id="caseTag">FV-X101 / BENCH 01</span></section>
 <div class="machineSwitch" id="machineSwitch"></div><div id="steps" class="steps"></div><div id="notice" class="notice hidden" role="status"></div>
 <div class="layout"><div>
-<section class="panel viewer"><div class="viewerHead"><h2>3D equipment</h2><span id="viewStatus">ASSEMBLED</span></div><div class="viewport"><canvas id="scene" tabindex="0" aria-label="Interactive three-dimensional control valve. Drag to rotate, scroll or pinch to zoom. Use the component buttons to select parts."></canvas><div class="viewTag"><span id="modelTag">FV-X101</span> / <span id="renderMode">CONCEPT MODEL</span></div><div class="viewHint">DRAG TO ORBIT · TAP A PART · PINCH TO ZOOM</div></div><div class="toolbar" id="views"><button data-act="view:assembled" class="selected">Assembled</button><button data-act="view:exploded">Exploded</button><button data-act="view:internal">Internal</button><button data-act="view:bench">Part bench</button></div><div id="studioControls" class="toolbar studioControls" hidden aria-label="Studio camera controls"><button type="button" data-camera="threequarter" aria-pressed="true" class="selected">3/4 view</button><button type="button" data-camera="front" aria-pressed="false">Front</button><button type="button" data-camera="side" aria-pressed="false">Side</button><button type="button" data-camera="detail" aria-pressed="false">Detail</button><button type="button" id="studioToggle" aria-pressed="true">Workshop</button></div><div class="toolbar orbit"><button data-act="orbit:left" aria-label="Rotate left">↶</button><button data-act="orbit:right" aria-label="Rotate right">↷</button><button data-act="orbit:up" aria-label="Rotate up">↑</button><button data-act="orbit:down" aria-label="Rotate down">↓</button><button data-act="zoom:out" aria-label="Zoom out">−</button><button data-act="zoom:in" aria-label="Zoom in">+</button><button data-act="camera-reset">Reset view</button></div></section>
+<section class="panel viewer"><div class="viewerHead"><h2>3D equipment</h2><span id="viewStatus">ASSEMBLED</span></div><div class="viewport"><canvas id="scene" tabindex="0" aria-label="Interactive three-dimensional control valve. Drag to rotate, scroll or pinch to zoom. Use the component buttons to select parts."></canvas><div class="viewTag"><span id="modelTag">FV-X101</span> / <span id="renderMode">CONCEPT MODEL</span></div><div class="viewHint">DRAG TO ORBIT · TAP A PART · PINCH TO ZOOM</div></div><div class="toolbar" id="views"><button data-act="view:assembled" class="selected">Assembled</button><button data-act="view:exploded">Exploded</button><button data-act="view:internal">Internal</button><button data-act="view:bench">Part bench</button></div><p class="small" style="padding:8px 13px;border-top:1px solid var(--line)">Inspection: move components to the tray and open Part bench. Rotate and zoom to inspect surface condition. Visual clues are illustrative; some faults require instrument comparison.</p><div id="studioControls" class="toolbar studioControls" hidden aria-label="Studio camera controls"><button type="button" data-camera="threequarter" aria-pressed="true" class="selected">3/4 view</button><button type="button" data-camera="front" aria-pressed="false">Front</button><button type="button" data-camera="side" aria-pressed="false">Side</button><button type="button" data-camera="detail" aria-pressed="false">Detail</button><button type="button" id="studioToggle" aria-pressed="true">Workshop</button></div><div class="toolbar orbit"><button data-act="orbit:left" aria-label="Rotate left">↶</button><button data-act="orbit:right" aria-label="Rotate right">↷</button><button data-act="orbit:up" aria-label="Rotate up">↑</button><button data-act="orbit:down" aria-label="Rotate down">↓</button><button data-act="zoom:out" aria-label="Zoom out">−</button><button data-act="zoom:in" aria-label="Zoom in">+</button><button data-act="camera-reset">Reset view</button></div></section>
 <div id="brief"></div><div id="history"></div>
 </div><div><div id="partsPanel"></div><div id="testPanel"></div><div id="repairPanel"></div><div id="resultPanel"></div></div></div>
 <footer class="footer">Concept &amp; Design by Shaker Alharbi · Fictional equipment and bench readings. No real operating or disassembly procedure.</footer></main>
@@ -280,6 +280,33 @@ function finishClass(m){
 // Phase 3D camera presets change presentation only, never the training state.
 const studioPresets=Object.freeze({threequarter:{yaw:.55,pitch:.20,zoom:1},front:{yaw:0,pitch:.10,zoom:1},side:{yaw:Math.PI/2,pitch:.12,zoom:1},detail:{yaw:.58,pitch:.26,zoom:1.55}});
 function applyStudioPreset(name){const p=studioPresets[name];if(!p)return false;Object.assign(camera,p);return true;}
+// Phase 3E: illustrative local damage, revealed only on a removed component's inspection bench.
+// The electronic/signal cases intentionally have no fabricated visible damage.
+const visualFaultParts=Object.freeze({F03:'diaphragm',F04:'stem',F05:'seat'});
+function inspectionDamage(s){
+ const id=visualFaultParts[fault(s).id];
+ return machine(s)==='valve'&&s.view==='bench'&&id&&s.selected===id&&s.removed.includes(id)&&!s.replaced.includes(id)?id:null;
+}
+// Surface marks use the conceptual model's own dimensions. These are visual clues,
+// not literal through-holes, material loss measurements, or real diagnostic acceptance criteria.
+function damageStrips(){
+ const out={diaphragm:[],stem:[],seat:[]};
+ function strip(kind,center,width,surface,shade){
+  const vertices=[],indices=[];
+  for(let i=0;i<center.length;i++){const [a,b]=center[i],w=width(i,center.length);for(const sign of [-1,1])vertices.push(...surface(a,b+sign*w));if(i){const k=2*i;indices.push(k-2,k-1,k,k-1,k+1,k);}}
+  out[kind].push({vertices,indices,shade});
+ }
+ const polar=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
+ const membrane=(r,a)=>polar(r,a,2.86+.04*(r-.48)/.55+.0015);
+ const crack=Array.from({length:27},(_,i)=>{const t=i/26;return [.56+.39*t,1.05+.08*Math.sin(t*13)+.07*t]});
+ strip('diaphragm',crack,i=>.005+.018*Math.sin(Math.PI*i/26),membrane,'rubberEdge');
+ strip('diaphragm',crack.map(([r,a])=>[r,a+.004]),i=>.003+.009*Math.sin(Math.PI*i/26),(r,a)=>{const p=membrane(r,a);p[1]+=.001;return p;},'rubberCut');
+ const stem=(y,a)=>polar(.0965,a,y);
+ for(let j=0;j<7;j++){const a=.48+j*.32;const path=Array.from({length:24},(_,i)=>{const t=i/23;return [.68+j*.043+t*(.65-j*.035),a+.025*Math.sin(t*15+j)];});strip('stem',path,i=>.009+.008*Math.sin(Math.PI*i/23),stem,j%3===0?'steelLight':'steelDark');}
+ // A small scored seating region with irregular dark marks, not an enlarged cartoon crack.
+ for(let j=0;j<8;j++){const a=.72+j*.065;const path=Array.from({length:17},(_,i)=>{const t=i/16;return [.207+t*(.085+.004*j),a+.016*Math.sin(t*15+j)];});strip('seat',path,i=>.003+.010*Math.sin(Math.PI*i/16),(r,a)=>polar(r,a,-.058),'seatDark');}
+ return out;
+}
 async function initPremium(){
  const T=await import('three');
  const viewport=canvas.parentElement, tag=$('renderMode');
@@ -362,9 +389,17 @@ async function initPremium(){
  const mat=materialFor(m);
  const imported=assetMeshes?.get(i);const obj=new T.Mesh(imported?.geometry||geometryFor(m),mat);if(imported)imported.material.dispose();obj.castShadow=true;obj.receiveShadow=true;obj.userData.part=m.part;root.add(obj);objects.set(m,obj);
  }
+ // Localized 3D surface markings are separate from the GLB, never selectable as extra parts.
+ const damageGroups=new Map(),damageGeometry=new Set(),damageMaterials=new Map();
+ const shades={rubberEdge:0x7a8080,rubberCut:0x111415,steelLight:0xb7bcc0,steelDark:0x3b4146,seatDark:0x55504a};
+ function markMaterial(shade){if(!damageMaterials.has(shade))damageMaterials.set(shade,new T.MeshStandardMaterial({color:shades[shade],roughness:.82,metalness:shade.startsWith('rubber')?0:.42,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));return damageMaterials.get(shade);}
+ for(const [part,strips] of Object.entries(damageStrips())){
+  const group=new T.Group();group.visible=false;root.add(group);damageGroups.set(part,group);
+  for(const strip of strips){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(strip.vertices,3));g.setIndex(strip.indices);g.computeVertexNormals();damageGeometry.add(g);group.add(new T.Mesh(g,markMaterial(strip.shade)));}
+ }
  const ray=new T.Raycaster(),mouse=new T.Vector2();let active=false,disabled=false,w0=0,h0=0,dpr0=0;
  function setActive(on){active=on;renderer.domElement.style.display=on?'block':'none';viewport.classList.toggle('pbrActive',on);controls.hidden=!on;tag.textContent=on?(assetMeshes?(workshopEnabled?'GLB / WORKSHOP':'GLB / STUDIO'):'PBR FALLBACK / CONCEPT MODEL'):'CONCEPT MODEL';}
- function disable(){if(disabled)return;disabled=true;setActive(false);renderer.domElement.remove();for(const o of objects.values())o.geometry.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();floor.geometry.dispose();floor.material.dispose();controls.removeEventListener('click',studioClick);for(const g of propsGeometry)g.dispose();for(const m of propsMaterials)m.dispose();for(const t of propsTextures)t.dispose();keyLight.shadow.dispose();target.dispose();renderer.dispose();}
+ function disable(){if(disabled)return;disabled=true;setActive(false);renderer.domElement.remove();for(const o of objects.values())o.geometry.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();for(const g of damageGeometry)g.dispose();for(const m of damageMaterials.values())m.dispose();floor.geometry.dispose();floor.material.dispose();controls.removeEventListener('click',studioClick);for(const g of propsGeometry)g.dispose();for(const m of propsMaterials)m.dispose();for(const t of propsTextures)t.dispose();keyLight.shadow.dispose();target.dispose();renderer.dispose();}
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(disabled)return;disable();premium=null;draw();});
  viewport.appendChild(renderer.domElement);setActive(false);
  return {disable,draw(){
@@ -380,6 +415,8 @@ async function initPremium(){
  workshop.visible=workshopEnabled;wallSet.visible=workshopEnabled;benchSet.visible=workshopEnabled&&onBench;floor.visible=!workshopEnabled&&onBench;
  keyLight.castShadow=state.view!=='exploded';
  for(const [m,o] of objects){o.visible=visible.has(m);if(!o.visible)continue;let off=bench?bounds.center.map(x=>-x):state.view==='exploded'?explodeOffsets[m.part]:[0,0,0];if(!bench&&moving?.id===m.part)off=off.map((x,i)=>x+[2,1.4,.8][i]*moveFactor());o.position.set(off[0],off[1]-center,off[2]);o.material.emissive.setHex(m.part===state.selected?0xe58b37:0);o.material.emissiveIntensity=m.part===state.selected?.042:0;}
+ const damaged=inspectionDamage(state);
+ for(const [id,g] of damageGroups){g.visible=id===damaged;if(g.visible)g.position.set(-bounds.center[0],-bounds.center[1],-bounds.center[2]);}
  // Keep the tabletop just below the lowest transformed point of the assembled equipment.
  if(onBench){root.updateMatrixWorld(true);let bottom=Infinity;const box=new T.Box3();for(const o of objects.values())if(o.visible){box.setFromObject(o);bottom=Math.min(bottom,box.min.y);}const y=Number.isFinite(bottom)?bottom-.065:-2.45;floor.position.y=y;benchSet.position.y=y-.045;}
  syncControls();renderer.render(scene,cam);
