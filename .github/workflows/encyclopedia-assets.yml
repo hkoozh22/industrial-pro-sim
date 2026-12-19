@@ -1,0 +1,40 @@
+name: Illustrated encyclopedia asset installation
+on:
+  push:
+    branches: [smart-instrument-v4-encyclopedia]
+    paths: ['.github/workflows/encyclopedia-assets.yml']
+permissions:
+  contents: write
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download licensed original photographs
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p public/library-photos
+          curl -fL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 35 -A 'SmartInstrumentHelp/1.0 (public technical reference; GitHub hkoozh22/industrial-pro-sim)' 'https://upload.wikimedia.org/wikipedia/commons/a/a8/Differensial_Pressure_Transmitter.jpg' -o public/library-photos/dp.jpg
+          curl -fL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 35 -A 'SmartInstrumentHelp/1.0 (public technical reference; GitHub hkoozh22/industrial-pro-sim)' 'https://upload.wikimedia.org/wikipedia/commons/3/3f/REGENT_CONTROL_VALVE_INDIA.jpg' -o public/library-photos/valve.jpg
+          curl -fL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 35 -A 'SmartInstrumentHelp/1.0 (public technical reference; GitHub hkoozh22/industrial-pro-sim)' 'https://upload.wikimedia.org/wikipedia/commons/8/87/Solenoid_valve_on_an_on-off_pneumatic_valve_actuator.jpg' -o public/library-photos/sov.jpg
+          curl -fL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 35 -A 'SmartInstrumentHelp/1.0 (public technical reference; GitHub hkoozh22/industrial-pro-sim)' 'https://upload.wikimedia.org/wikipedia/commons/5/51/Solenoid_coil_of_a_pneumatic_valve.jpg' -o public/library-photos/coil.jpg
+          curl -fL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 35 -A 'SmartInstrumentHelp/1.0 (public technical reference; GitHub hkoozh22/industrial-pro-sim)' 'https://upload.wikimedia.org/wikipedia/commons/c/cf/Coriolis_Flow_Meter.jpg' -o public/library-photos/coriolis.jpg
+          curl -fL --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 35 -A 'SmartInstrumentHelp/1.0 (public technical reference; GitHub hkoozh22/industrial-pro-sim)' 'https://upload.wikimedia.org/wikipedia/commons/f/f9/LevelPro_Radar_Level_Sensor_&_High_Level_Switch.jpg' -o public/library-photos/radar.jpg
+          python - <<'PY'
+          from pathlib import Path
+          for p in Path('public/library-photos').glob('*.jpg'):
+              b=p.read_bytes()
+              assert b[:3]==b'\xff\xd8\xff' and len(b)>10000, p
+              print(p, len(b))
+          assert len(list(Path('public/library-photos').glob('*.jpg')))==6
+          PY
+      - name: Commit verified assets on preview branch
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/library-photos
+          git commit -m 'Install six licensed encyclopedia photos'
+          git push origin HEAD:smart-instrument-v4-encyclopedia
