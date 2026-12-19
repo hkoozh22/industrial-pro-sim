@@ -1,0 +1,94 @@
+name: Workshop browser acceptance
+on:
+  push:
+    branches: [phase-3-pbr-valve-preview, main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.52.0 three@0.170.0
+      - run: npx playwright install --with-deps chromium
+      - name: Start local workshop and verify real browser
+        shell: bash
+        run: |
+          mkdir -p screenshots
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/workshop-http.log 2>&1 &
+          cat > acceptance.cjs <<'JS'
+          const { chromium } = require('playwright');
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          (async () => {
+            const browser = await chromium.launch({headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try {
+              for (const [label,viewport,mobile] of [['desktop',{width:1440,height:1000},false],['mobile',{width:390,height:844},true]]) {
+                const context=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
+                // Pin external imports to the same installed Three.js version, so the WebGL test does not depend on CDN uptime.
+                await context.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',route=>{
+                  const suffix=new URL(route.request().url()).pathname.split('/three@0.170.0/')[1];
+                  const root=path.resolve('node_modules/three'), file=path.resolve(root,suffix);
+                  if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.abort();
+                  return route.fulfill({path:file,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'}});
+                });
+                const page=await context.newPage(),errors=[];
+                page.on('pageerror',e=>errors.push(e.message));
+                await page.goto('http://127.0.0.1:8000/',{waitUntil:'domcontentloaded'});
+                await page.waitForFunction(()=>document.querySelector('#renderMode')?.textContent.includes('GLB /'),{},{timeout:90000});
+                assert.equal(await page.locator('.pbrSurface').count(),1);
+                assert.ok(await page.locator('.pbrSurface').isVisible());
+                await page.locator('.viewport').screenshot({path:'screenshots/'+label+'-assembled.png'});
+                await page.locator('[data-camera="side"]').click();
+                assert.equal(await page.locator('[data-camera="side"]').getAttribute('aria-pressed'),'true');
+                await page.locator('[data-camera="threequarter"]').click();
+                await page.locator('[data-act="view:exploded"]').click();
+                await page.locator('.viewport').screenshot({path:'screenshots/'+label+'-exploded.png'});
+                await page.locator('[data-act="view:internal"]').click();
+                await page.locator('.viewport').screenshot({path:'screenshots/'+label+'-internal.png'});
+                await page.locator('[data-act="view:assembled"]').click();
+                await page.locator('[data-act="select:housing"]').click();
+                await page.locator('[data-act="remove"]').click();
+                await page.waitForTimeout(400);
+                assert.match(await page.locator('#viewStatus').innerText(),/7 PARTS INSTALLED/);
+                await page.locator('[data-act="bench-part:housing"]').click();
+                await page.locator('.viewport').screenshot({path:'screenshots/'+label+'-bench.png'});
+                await page.locator('[data-act="install"]').click();
+                assert.match(await page.locator('#viewStatus').innerText(),/8 PARTS INSTALLED/);
+                await page.locator('[data-act="machine:pump"]').click();
+                assert.equal(await page.locator('.pbrSurface').isVisible(),false);
+                await page.locator('[data-act="machine:valve"]').click();
+                assert.ok(await page.locator('.pbrSurface').isVisible());
+                assert.deepEqual(errors,[]);
+                console.log(label+' WebGL, GLB, views, removal, installation and switching passed');
+                await context.close();
+              }
+              const fallback=await browser.newContext();
+              await fallback.route('https://cdn.jsdelivr.net/**',r=>r.abort());
+              const p=await fallback.newPage();
+              await p.goto('http://127.0.0.1:8000/');
+              assert.equal(await p.locator('#scene').isVisible(),true);
+              await p.locator('[data-act="view:exploded"]').click();
+              assert.match(await p.locator('#viewStatus').innerText(),/EXPLODED/);
+              await p.locator('.viewport').screenshot({path:'screenshots/canvas-fallback.png'});
+              await fallback.close();
+              console.log('Canvas fallback passed');
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node acceptance.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workshop-browser-screenshots
+          path: screenshots/
+          if-no-files-found: warn
+          retention-days: 7
