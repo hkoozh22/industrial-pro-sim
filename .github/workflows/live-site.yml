@@ -2,7 +2,7 @@ name: Live site verification
 on:
   push:
     branches: [main]
-    paths: ['index.html', '.github/workflows/live-site.yml']
+    paths: ['index.html', 'public/library-photos/**', '.github/workflows/live-site.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,11 @@ jobs:
           for i in $(seq 1 12); do
             if curl -fsSL --connect-timeout 10 --max-time 15 "https://industrial-pro-sim.onrender.com/?verify=${GITHUB_SHA}" -o /tmp/live.html && cmp -s index.html /tmp/live.html; then
               echo "LIVE HTTPS root verified against exact commit HTML"
+              for name in dp valve sov coil coriolis radar; do
+                curl -fsSL --connect-timeout 10 --max-time 20 "https://industrial-pro-sim.onrender.com/library-photos/$name.jpg?verify=${GITHUB_SHA}" -o "/tmp/$name.jpg"
+                cmp -s "public/library-photos/$name.jpg" "/tmp/$name.jpg"
+                echo "LIVE photo verified: $name"
+              done
               exit 0
             fi
             sleep 3
