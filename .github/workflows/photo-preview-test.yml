@@ -41,8 +41,8 @@ jobs:
              assert.equal(await page.locator('#zoom').innerText(),'100%');
              await page.screenshot({path:'screenshots/'+name+'-'+mode+'.png',fullPage:true});
             }
-            await page.locator('#labels').click();assert.equal(await page.locator('#dots').isVisible(),false);
-            await page.locator('#labels').click();assert.equal(await page.locator('#dots').isVisible(),true);
+            await page.locator('#labels').click();assert.equal(await page.locator('.dot').first().isVisible(),false);
+            await page.locator('#labels').click();assert.equal(await page.locator('.dot').first().isVisible(),true);
             assert.deepEqual(errors,[]);console.log(name+' four images, hotspots, zoom, reset and labels passed');await page.close();
            }
           }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
