@@ -1,0 +1,44 @@
+name: External technical source audit
+on:
+  push:
+    branches: [smart-instrument-v10-professional]
+    paths: ['.github/workflows/source-link-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source links
+        shell: bash
+        run: |
+          python - <<'PY'
+          import re,json,urllib.request,urllib.error,concurrent.futures,collections
+          from pathlib import Path
+          h=Path('index.html').read_text()
+          a=json.loads(re.search(r'const A=(\[[\s\S]*?\]),C=',h).group(1))
+          urls=sorted(set(x['ref'] for x in a if x.get('ref','').startswith('https://')))
+          def check(url):
+              try:
+                  req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; technical reference link check)'})
+                  with urllib.request.urlopen(req,timeout=9) as r:
+                      return {'url':url,'status':r.status,'final':r.geturl()}
+              except urllib.error.HTTPError as e:
+                  return {'url':url,'status':e.code}
+              except Exception as e:
+                  return {'url':url,'status':'UNVERIFIED','reason':str(e)[:120]}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=14) as p:
+              rows=list(p.map(check,urls))
+          counts=collections.Counter(str(r['status']) for r in rows)
+          print('SOURCE_HTTP_RESULTS',json.dumps(dict(counts),sort_keys=True))
+          for row in rows:
+              print(json.dumps(row,ensure_ascii=False))
+          Path('source-audit.json').write_text(json.dumps(rows,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-link-audit
+          path: source-audit.json
