@@ -110,7 +110,7 @@ add("feedback","sensor",box(34,34,27,(-76,186,0)),"dark")
 add("feedback","lever",box(62,7,7,(-48,187,18)),"steel")
 add("feedback","pivot",cyl(7,8,(-76,187,19),(0,0,1)),"bronze")
 
-colors={"paint":([.09,.26,.37,1],.13,.47),"steel":([.60,.64,.66,1],.86,.29),
+colors={"paint":([.028,.105,.165,1],.10,.54),"steel":([.60,.64,.66,1],.86,.29),
         "dark":([.14,.16,.17,1],.55,.57),"rubber":([.055,.06,.065,1],.0,.82),
         "bronze":([.58,.31,.11,1],.80,.38),"glass":([.04,.13,.17,1],.15,.22),
         "ivory":([.86,.84,.74,1],.03,.65)}
@@ -123,9 +123,39 @@ for part,items in parts.items():
     for name,solid,kind in items:
         key=f"{part}__{name}"
         assembly.add(solid,name=key)
-        verts,faces=solid.tessellate(.28,.15)
-        points=np.array([v.toTuple() for v in verts],dtype=float)/100
-        mesh=trimesh.Trimesh(vertices=points,faces=np.asarray(faces),process=True)
+        # Keep B-rep face seams split. Welding across flange edges and bores
+        # averages incompatible surface normals and produces false dents.
+        points, indices, normals = [], [], []
+        for face in solid.Faces():
+            vs, fs = face.tessellate(.18,.10)
+            if not fs: continue
+            pv=np.array([v.toTuple() for v in vs],dtype=float)
+            fi=np.asarray(fs,dtype=np.int64)
+            cross=np.cross(pv[fi[:,1]]-pv[fi[:,0]],pv[fi[:,2]]-pv[fi[:,0]])
+            valid=np.linalg.norm(cross,axis=1)>1e-12
+            fi,cross=fi[valid],cross[valid]
+            if not len(fi): continue
+            geometric=np.zeros_like(pv)
+            for k in range(3): np.add.at(geometric,fi[:,k],cross)
+            ns=[]
+            for i,v in enumerate(vs):
+                try: n=np.array(face.normalAt(v).toTuple(),dtype=float)
+                except Exception: n=geometric[i]
+                length=np.linalg.norm(n)
+                if not np.isfinite(length) or length<1e-12:
+                    n=geometric[i];length=np.linalg.norm(n)
+                ns.append(n/length if length>1e-12 else np.array([0.,1.,0.]))
+            ns=np.array(ns)
+            # Confirm local face winding is compatible with the analytic normals.
+            dot=np.einsum('ij,ij->i',cross,ns[fi].mean(axis=1))
+            flip=dot<0
+            fi[flip]=fi[flip][:,[0,2,1]]
+            indices.extend((fi+len(points)).tolist())
+            points.extend((pv/100).tolist()); normals.extend(ns.tolist())
+        mesh=trimesh.Trimesh(vertices=np.asarray(points),faces=np.asarray(indices),
+                             vertex_normals=np.asarray(normals),process=False)
+        assert np.isfinite(mesh.vertex_normals).all(),key
+        assert np.allclose(np.linalg.norm(mesh.vertex_normals,axis=1),1,atol=1e-5),key
         assert len(mesh.faces)>0 and np.isfinite(mesh.vertices).all(),key
         color,metal,rough=colors[kind]
         mesh.visual=TextureVisuals(material=PBRMaterial(name=kind,baseColorFactor=color,metallicFactor=metal,roughnessFactor=rough,doubleSided=True))
@@ -134,7 +164,12 @@ for part,items in parts.items():
         triangles+=len(mesh.faces)
 assert set(manifest)=={"body","seat","bonnet","stem","housing","diaphragm","positioner","feedback"}
 assembly.save(str(OUT/"control-valve.step"))
-glb=scene.export(file_type="glb")
+glb=scene.export(file_type="glb",include_normals=True)
+# Verify explicit NORMAL attributes survive GLB export.
+import struct
+json_size=struct.unpack_from("<I",glb,12)[0]
+doc=json.loads(glb[20:20+json_size])
+assert all("NORMAL" in p["attributes"] for m in doc["meshes"] for p in m["primitives"])
 (OUT/"control-valve-cad.glb").write_bytes(glb)
 check=trimesh.load(OUT/"control-valve-cad.glb",force="scene")
 assert len(check.geometry)==sum(map(len,manifest.values()))
