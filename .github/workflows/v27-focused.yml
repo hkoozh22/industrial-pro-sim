@@ -5,7 +5,7 @@ on:
     branches: [main]
 jobs:
   focused:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -17,6 +17,8 @@ jobs:
       - name: Focused voltage and valve browser checks
         run: |
           python3 -m http.server 8765 > /tmp/sa-focused-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
           node <<'NODE'
           const assert = require('node:assert/strict');
           const {chromium} = require('playwright');
