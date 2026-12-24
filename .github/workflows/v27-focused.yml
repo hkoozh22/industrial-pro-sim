@@ -1,0 +1,76 @@
+name: V2.7 focused acceptance
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Focused voltage and valve browser checks
+        run: |
+          python3 -m http.server 8765 > /tmp/sa-focused-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const {chromium} = require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const p=await browser.newPage({viewport:{width:1440,height:900}});
+              const errors=[];
+              p.on('pageerror',e=>errors.push(e.message));
+              await p.goto('http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
+              const open=async title=>{
+                await p.locator('#q').fill(title);
+                await p.locator('.entry').filter({has:p.getByText(title,{exact:true})}).first().click();
+              };
+              for(const [title,mid,low,high] of [['1–5 V scaling',3,1,5],['0–10 V scaling',5,0,10]]){
+                await open(title);
+                const field=p.locator('#f0'), unit=p.getByLabel('Voltage (V) unit',{exact:true}),result=p.locator('#result');
+                assert.equal(await unit.inputValue(),'V');
+                for(const [value,expected] of [[low,0],[mid,50],[high,100]]){
+                  await field.fill(String(value));assert.equal(Number(await result.innerText()),expected);
+                }
+                await field.fill(String(mid));
+                for(const [u,expected] of [['mV',mid*1000],['kV',mid/1000],['V',mid]]){
+                  await unit.selectOption(u);
+                  assert.ok(Math.abs(Number(await field.inputValue())-expected)<1e-9);
+                  assert.equal(Number(await result.innerText()),50);
+                }
+                await p.locator('#f2').fill('0');assert.equal(await result.innerText(),'—');
+                await p.getByRole('button',{name:'Reset values',exact:true}).click();
+                assert.equal(await unit.inputValue(),'V');assert.equal(Number(await result.innerText()),50);
+              }
+              await open('Allen-Bradley ControlLogix — Studio 5000');
+              assert.equal(await p.getByRole('img',{name:'Conceptual ControlLogix process data and module diagnostics'}).count(),1);
+              await open('Globe valve — 3D exploded assembly');
+              assert.equal(await p.locator('.vlStage').count(),1);
+              assert.equal(await p.locator('.valveSectionStage').count(),1);
+              const lift=p.getByLabel('Illustrative plug lift (%)',{exact:true});
+              await lift.fill('100');
+              assert.match(await p.locator('.valveSectionReadout').innerText(),/100% lift/);
+              await lift.fill('0');
+              assert.match(await p.locator('.valveSectionReadout').innerText(),/0% lift/);
+              await p.setViewportSize({width:390,height:844});
+              assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              await open('5/2 solenoid — 3D spool assembly');
+              const toggle=p.getByRole('button',{name:'Switch to state B',exact:true});
+              await toggle.click();
+              assert.match(await p.locator('.valveSectionReadout').innerText(),/state B/);
+              await p.getByRole('button',{name:'Switch to state A',exact:true}).click();
+              assert.match(await p.locator('.valveSectionReadout').innerText(),/state A/);
+              assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              assert.deepEqual(errors,[]);
+              console.log('PASS focused voltage boundaries, round-trip, reset, invalid span, Logix diagram, valve states and mobile overflow');
+            } finally {await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
