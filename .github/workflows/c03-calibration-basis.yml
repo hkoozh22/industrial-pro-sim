@@ -1,0 +1,49 @@
+name: C03 calibration basis acceptance
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  calibration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 >/tmp/c03-http.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          (async()=>{
+            const b=await chromium.launch();
+            try{
+              const p=await b.newPage({acceptDownloads:true});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto('http://127.0.0.1:8765/');
+              for(const [id,basis,reading] of [['w4','kPa','4'],['w5','degree','0']]){
+                await p.evaluate(id=>openItem(id),id);
+                const field=p.locator('#report-basis');
+                if(id==='w4')await field.fill(basis);else await field.selectOption(basis);
+                assert.equal(await p.getByRole('button',{name:'Export CSV',exact:true}).isDisabled(),true);
+                await p.getByRole('button',{name:'Calculate',exact:true}).click();
+                assert.equal(await p.locator('.worktable tbody tr').count(),9);
+                assert.ok((await p.locator('.worktable th').allTextContents())[2].includes(basis));
+                await p.locator('.reading').first().fill(reading);
+                assert.equal(await p.locator('.worktable tbody tr').first().locator('td').nth(6).innerText(),'PASS');
+                const download=p.waitForEvent('download');
+                await p.getByRole('button',{name:'Export CSV',exact:true}).click();
+                const file=await (await download).path();
+                const csv=require('node:fs').readFileSync(file,'utf8');
+                assert.ok(csv.includes(basis)&&csv.includes('Designed & Developed by Shaker Alharbi'));
+                await p.getByRole('button',{name:'Create report draft',exact:true}).click();
+                assert.ok(await p.locator('.worksheetDraft input').evaluateAll((els,u)=>els.some(e=>e.value.includes(u)),basis));
+              }
+              assert.deepEqual(errors,[]);
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
