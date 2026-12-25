@@ -1,0 +1,79 @@
+name: C04 fixed conversion acceptance
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  fixed-conversions:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Fixed source and target units, references, bounds and mobile
+        run: |
+          python3 -m http.server 8765 > /tmp/sa-c04-http.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          const fs=require('node:fs/promises');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try{
+              const p=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              const cases=[["bar → kPa",100,-2,-200,null],["psi → bar",6.89475729,1,0.0689475729,null],["bar → psi",14.5037738,2,29.0075476,null],["mmH₂O → kPa",9.80665,1,0.00980665,null],["inH₂O → mbar",24.908891,1,2.4908891,null],["DP → flow %",50,100,100,-1],["Flow % → DP %",25,25,6.25,-1],["°C → °F",212,-40,-40,-274],["°F → °C",100,-40,-40,-460],["°C → K",298.15,-273.15,0,-274],["Cv → Kv",86.5,200,173,-1],["Kv → Cv",100,173,200,-1],["RPM → frequency",50,60,1,-1],["Frequency → RPM",3000,1,60,-1],["Gain ↔ proportional band",2,25,4,0],["Gain → proportional band",50,4,25,0],["ppm → percent",0.1,1000000,100,1000001],["percent → ppm",10000,100,1000000,101],["pH → hydrogen ion activity",1e-7,3,0.001,null]];
+              const open=async title=>{await p.locator('#q').fill(title);await p.locator('.entry').filter({has:p.getByText(title,{exact:true})}).first().click();};
+              const read=async()=> (await p.locator('#result').innerText()).replace(/,/g,'');
+              const near=async(expected,title)=>{const raw=await read(),v=Number(raw);assert.ok(raw!==''&&Number.isFinite(v)&&Math.abs(v-expected)<=Math.max(1e-12,Math.abs(expected)*1e-7),title+': '+raw+' expected '+expected);};
+              for(const [title,def,value,expected,bad] of cases){
+                await open(title);assert.equal(await p.locator('.dpUnitSelect').count(),0,title);
+                await near(def,title);await p.locator('#f0').fill(String(value));await near(expected,title);
+                if(bad!==null){await p.locator('#f0').fill(String(bad));assert.equal(await read(),'—',title);}
+                await p.locator('#f0').fill('');assert.equal(await read(),'—',title);
+                await p.getByRole('button',{name:'Reset values',exact:true}).click();await near(def,title);
+              }
+              const workTitles=['Measurement uncertainty — RSS budget','Control valve — recorded command and travel discrepancy'];
+              const field=i=>p.locator('#w'+i);
+              const calc=()=>p.getByRole('button',{name:'Calculate',exact:true}).click();
+              const reset=()=>p.getByRole('button',{name:'Reset',exact:true}).click();
+              const exportBtn=()=>p.getByRole('button',{name:'Export CSV',exact:true});
+              const metric=label=>p.locator('.metrics .metric').filter({has:p.getByText(label,{exact:true})}).locator('strong').innerText();
+              const eq=async(label,expected)=>assert.ok(Math.abs(Number(await metric(label))-expected)<=1e-7*Math.max(1,Math.abs(expected)),label);
+              const csv=async()=>{const pending=p.waitForEvent('download');await exportBtn().click();return fs.readFile(await (await pending).path(),'utf8')};
+              await open(workTitles[0]);assert.equal(await p.locator('.dpUnitSelect').count(),0);
+              const uc=Math.hypot(.1/2,.05/Math.sqrt(3),.01/Math.sqrt(12),.05/Math.sqrt(3),.02);
+              await eq('Combined standard uncertainty',uc);await eq('Expanded uncertainty',2*uc);await eq('TUR',.5/(2*uc));
+              assert.equal(await metric('Decision'),'PASS (guard band)');
+              assert.match(await csv(),/Combined standard uncertainty/);assert.match(await csv(),/% span/);
+              await field(0).fill('.5');assert.ok(await exportBtn().isDisabled());await calc();assert.equal(await metric('Decision'),'REVIEW');
+              await field(0).fill('.51');await calc();assert.equal(await metric('Decision'),'FAIL (outside tolerance)');
+              await field(5).fill('2.5');await calc();assert.ok(await exportBtn().isDisabled());await reset();
+              await field(3).fill('0');await calc();assert.ok(await exportBtn().isDisabled());await reset();
+              await field(2).fill('2');await calc();await eq('Guard band acceptance limit',0);assert.equal(await metric('Decision'),'REVIEW');
+              await reset();await eq('Combined standard uncertainty',uc);
+              await open(workTitles[1]);assert.equal(await p.locator('.dpUnitSelect').count(),0);
+              await eq('Command change',25);await eq('Independent travel change',-2);await eq('Final position deviation',-28);
+              const row=label=>p.locator('.worktable tbody tr').filter({has:p.getByText(label,{exact:true})});
+              assert.match(await row('Feedback − demand').innerText(),/REVIEW/);
+              assert.match(await row('Independent travel − feedback').innerText(),/WITHIN THRESHOLD/);
+              assert.match(await csv(),/B − A \(pp\)/);assert.match(await csv(),/percentage points/);
+              await field(6).fill('63');await field(7).fill('63');await calc();
+              await eq('Final position deviation',-2);assert.match(await row('Feedback − demand').innerText(),/WITHIN THRESHOLD/);
+              await field(6).fill('62');await calc();assert.match(await row('Feedback − demand').innerText(),/REVIEW/);
+              await field(6).fill('101');await calc();assert.ok(await exportBtn().isDisabled());await reset();
+              await eq('Final position deviation',-28);
+              await p.setViewportSize({width:390,height:844});
+              for(const [title] of cases){await open(title);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),title);}
+              for(const title of workTitles){await open(title);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),title);}
+              assert.deepEqual(errors,[]);
+              console.log('PASS C04 19 fixed quick conversions and 2 percent-only workbenches');
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
