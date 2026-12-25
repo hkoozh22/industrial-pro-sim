@@ -1,0 +1,66 @@
+name: C02 shared measurement basis acceptance
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  shared-basis:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Shared basis, references, limits, reset and mobile
+        run: |
+          python3 -m http.server 8765 > /tmp/sa-c02-http.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const p=await browser.newPage({viewport:{width:1440,height:900}});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              const open=async title=>{
+                await p.locator('#q').fill(title);
+                await p.locator('.entry').filter({has:p.getByText(title,{exact:true})}).first().click();
+              };
+              const read=async()=> (await p.locator('#result').innerText()).replace(/,/g,'');
+              const near=async expected=>assert.ok(Math.abs(Number(await read())-expected)<1e-7*Math.max(1,Math.abs(expected)));
+              const fill=async values=>{for(let i=0;i<values.length;i++)await p.locator('#f'+i).fill(String(values[i]));};
+              const cases=[
+                ['Error % of span',1,[510,500,0,1000],1,[51,50,0,0],['Measured (EU)','Reference (EU)','LRV (EU)','URV (EU)']],
+                ['Signed measurement error',1,[510,500],10,null,['Measured (EU)','Reference (EU)']],
+                ['Error % of reading',2,[510,500],2,[51,0],['Measured (EU)','Reference (EU)']],
+                ['Tolerance in engineering units',.5,[.5,0,1000],5,[.5,0,0],['Tolerance (%)','LRV (EU)','URV (EU)']],
+                ['Hysteresis % span',.3,[502,499,0,1000],.3,[50.2,49.9,0,0],['Upscale value (EU)','Downscale value (EU)','LRV (EU)','URV (EU)']],
+                ['Range span',100,[-200,800],1000,[1,1],['LRV (EU)','URV (EU)']],
+                ['Turndown ratio',10,[180,18],10,[100,0],['Reference maximum span (EU)','Configured span (EU)']],
+                ['Test uncertainty ratio',5,[.9,.18],5,[.5,0],['Tolerance half-width (EU)','Expanded uncertainty (EU)']],
+                ['Linear interpolation',50,[50,0,100,100,300],200,[5,1,1,0,100],['x (x units)','x1 (x units)','x2 (x units)','y1 (y units)','y2 (y units)']]
+              ];
+              for(const [title,def,scaled,expected,invalid,labels] of cases){
+                await open(title);
+                assert.equal(await p.locator('.dpUnitSelect').count(),0,title);
+                for(let i=0;i<labels.length;i++)assert.equal(await p.locator('label[for="f'+i+'"]').innerText(),labels[i]);
+                await near(def);await fill(scaled);await near(expected);
+                if(invalid){await fill(invalid);assert.equal(await read(),'—',title);}
+                await p.locator('#f0').fill('');assert.equal(await read(),'—',title);
+                await p.getByRole('button',{name:'Reset values',exact:true}).click();await near(def);
+              }
+              await open('Error % of reading');assert.ok(await p.getByText(/Offset conversions/).isVisible());
+              await fill([33.8,32]);await near(5.625);
+              await open('Linear interpolation');await fill([15,0,10,0,100]);await near(150);assert.ok(await p.getByText(/Extrapolation beyond/).isVisible());
+              await p.setViewportSize({width:390,height:844});
+              for(const [title] of cases){await open(title);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),title);}
+              assert.deepEqual(errors,[]);
+              console.log('PASS C02: nine shared-basis calculators, default/reference/invalid/reset and mobile');
+            } finally {await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
