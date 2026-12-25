@@ -1,0 +1,3 @@
+# C05 engineering review — provisional unit field matrix
+
+Internal audit only. The CSV enumerates every input and output selector group for 117 calculators. `keep`, `remove`, and `fixed` are provisional review actions, not applied changes; `add` remains available when a practical omitted unit is identified. A remove candidate means consolidate independent selectors only after functional, reference-basis, default and export acceptance. Separate output conventions may be justified. Fixed fields without a reviewed physical justification still need engineering review. The matrix is not final KPI acceptance. Existing focused regression suites and 38 independently specified numerical reference cases are required; external specialist A04 remains separate.
