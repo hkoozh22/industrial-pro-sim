@@ -1,0 +1,92 @@
+name: UX02 shared workbench unit acceptance
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  workbench-units:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Shared units, reference values, boundaries and CSV
+        run: |
+          python3 -m http.server 8765 > /tmp/sa-ux02-http.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          const fs=require('node:fs/promises');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try {
+              const p=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
+              const errors=[];p.on('pageerror',e=>errors.push(e.message));
+              await p.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              const open=async title=>{
+                await p.locator('#q').fill(title);
+                await p.locator('.entry').filter({has:p.getByText(title,{exact:true})}).first().click();
+              };
+              const field=i=>p.locator('#w'+i);
+              const num=async i=>Number(await field(i).inputValue());
+              const near=(a,b)=>assert.ok(Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(b)),a+' != '+b);
+              const metric=async label=>{
+                const m=p.locator('.metrics .metric').filter({has:p.getByText(label,{exact:true})});
+                return Number(await m.locator('strong').innerText());
+              };
+              const select=async(g,u)=>p.getByLabel(g+' unit',{exact:true}).selectOption(u);
+              const reset=()=>p.getByRole('button',{name:'Reset',exact:true}).click();
+              const calculate=()=>p.getByRole('button',{name:'Calculate',exact:true}).click();
+              const exportBtn=()=>p.getByRole('button',{name:'Export CSV',exact:true});
+              const csv=async()=>{
+                const download=p.waitForEvent('download');
+                await exportBtn().click();
+                const d=await download;
+                return fs.readFile(await d.path(),'utf8');
+              };
+              const table=()=>p.locator('.worktable table');
+              await open('Radar level — reference distance & blind zone');
+              assert.equal(await p.locator('.dpUnitSelect').count(),1);
+              near(await metric('Level'),50);near(await metric('Liquid height above 0%'),2.5);
+              await select('Length','mm');for(const [i,v] of [[0,6000],[1,1000],[2,3500],[3,400],[4,10000]])near(await num(i),v);
+              near(await metric('Level'),50);near(await metric('Liquid height above 0%'),2500);
+              assert.match(await table().innerText(),/Distance \(mm\)/);
+              const radarCsv=await csv();assert.match(radarCsv,/Reference plane to 0% level \(mm\)/);assert.match(radarCsv,/Liquid height above 0%","2500","mm"/);
+              await select('Length','ft');await select('Length','m');near(await num(0),6);near(await metric('Level'),50);
+              await field(1).fill('6');await calculate();assert.ok(await exportBtn().isDisabled());await reset();near(await metric('Level'),50);
+              await open('Displacer — level / interface equivalent weights');
+              assert.equal(await p.locator('.dpUnitSelect').count(),4);
+              near(await metric('Apparent load at 0%'),9.80665*1.3);near(await metric('Equivalent mass span'),0.3);
+              const immersion=await metric('Interface / immersion');
+              await select('Density','g/cm³');near(await num(2),.7);near(await num(3),1);
+              await select('Volume','L');near(await num(0),1);
+              await select('Mass','lb');near(await num(1),2/.45359237);
+              await select('Force','lbf');near(await num(5),11/4.4482216152605);near(await metric('Apparent load at 0%'),9.80665*1.3/4.4482216152605);
+              near(await metric('Interface / immersion'),immersion);
+              assert.match(await table().innerText(),/Equivalent load \(lbf\)/);assert.match(await table().innerText(),/Ideal torque \(N·m\)/);
+              assert.match(await csv(),/Equivalent mass span","[^"]+","lb"/);
+              await select('Density','kg/m³');await select('Volume','cm³');await select('Mass','kg');await select('Force','N');
+              near(await num(2),700);near(await num(3),1000);near(await metric('Equivalent mass span'),.3);
+              await field(3).fill('700');await calculate();assert.ok(await exportBtn().isDisabled());await reset();near(await metric('Equivalent mass span'),.3);
+              await open('Sample transport — ideal residence time');
+              assert.equal(await p.locator('.dpUnitSelect').count(),2);
+              const volume=Math.PI*4*4/4*30+50,seconds=60*volume/500;
+              near(await metric('Total swept volume'),volume);near(await metric('Ideal residence time'),seconds);
+              await select('Volume','L');near(await num(2),.05);near(await metric('Total swept volume'),volume/1000);
+              await select('Actual volumetric flow','L/min');near(await num(3),.5);near(await metric('Ideal residence time'),seconds);
+              assert.match(await table().innerText(),/Flow \(L\/min\)/);
+              assert.match(await csv(),/Actual volumetric flow at line conditions \(L\/min\)/);
+              await select('Volume','mL');await select('Actual volumetric flow','mL/min');near(await num(2),50);near(await num(3),500);
+              await field(3).fill('0');await calculate();assert.ok(await exportBtn().isDisabled());await reset();near(await metric('Ideal residence time'),seconds);
+              await p.setViewportSize({width:390,height:844});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              await open('Radar level — reference distance & blind zone');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              assert.deepEqual(errors,[]);
+              console.log('PASS 3 workbenches: shared selectors, reference calculations, round trips, invalid boundaries, reset, CSV, mobile');
+            } finally {await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
