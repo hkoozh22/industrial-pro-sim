@@ -3,7 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ['index.html', 'public/cad/**', 'tests/cad-viewer.cjs', '.github/workflows/cad-viewer.yml']
+    paths: ['index.html', 'public/cad/**', 'tests/cad-viewer.cjs', 'tests/cad-reference.cjs', '.github/workflows/cad-viewer.yml']
 permissions:
   contents: read
 jobs:
@@ -22,6 +22,7 @@ jobs:
           python3 -m http.server 8766 --directory public >/tmp/cad-server.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8766/cad/ >/dev/null && break; sleep 1; done
           node tests/cad-viewer.cjs
+          node tests/cad-reference.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
