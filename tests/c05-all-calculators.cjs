@@ -635,7 +635,7 @@ const work=[
 ];
 const near=(actual,expected,context)=>assert.ok(Number.isFinite(actual)&&Math.abs(actual-expected)<=Math.max(1e-12,Math.abs(expected)*2e-7),context+': '+actual+' expected '+expected);
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const html=await fs.readFile('index.html','utf8');const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];const {C,F,ARCHIVED_CATALOG_IDS}=new Function(source.slice(0,source.indexOf('const icons='))+'return {C,F,ARCHIVED_CATALOG_IDS};')();const publicQuick=quick.filter(c=>!ARCHIVED_CATALOG_IDS.has(c.id));assert.equal(publicQuick.length,46);for(const q of quick){const i=C.findIndex(c=>c.id===q.id);assert.ok(i>=0,q.id);near(F[i](...C[i].fields.map(f=>f.value)),q.expected,q.id+' legacy formula');}const browser=await chromium.launch({headless:true});
  try {
   const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -647,7 +647,7 @@ const near=(actual,expected,context)=>assert.ok(Number.isFinite(actual)&&Math.ab
   const metric=async label=>{const m=page.locator('.metrics .metric').filter({has:page.getByText(label,{exact:true})});return Number(await m.locator('strong').innerText());};
   const checkWork=async w=>{assert.ok(await page.locator('.metrics .metric').count()>0,w.id+' no metrics');assert.ok(await page.locator('.worktable tbody tr').count()>0,w.id+' no rows');assert.ok(await button('Export CSV').isEnabled(),w.id+' export disabled');assert.doesNotMatch(await page.locator('.metrics').innerText(),/\b(?:NaN|Infinity)\b/,w.id);};
   const csv=async()=>{const pending=page.waitForEvent('download');await button('Export CSV').click();return fs.readFile(await (await pending).path(),'utf8');};
-  for(const c of quick){
+  for(const c of publicQuick){
    await open(c.title);await readQuick(c);
    await page.locator('#f0').fill('');assert.equal(await result(),'—',c.id);
    await button('Reset values').click();await readQuick(c);
@@ -663,12 +663,12 @@ const near=(actual,expected,context)=>assert.ok(Number.isFinite(actual)&&Math.ab
    console.log('PASS workbench default/empty/reset/CSV '+w.id+' '+w.title);
   }
   await page.setViewportSize({width:390,height:844});
-  for(const c of [...quick,...work]){
+  for(const c of [...publicQuick,...work]){
    await open(c.title);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),c.id+' horizontal page overflow');
    if(c.id.startsWith('c'))await readQuick(c);else await checkWork(c);
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS 79 quick reference vectors, 40 workbench browser/default/CSV checks, 119 mobile and reset/empty cases. Workbench numerical references remain in focused suites; not independent engineering certification.');
+  console.log('PASS all 79 underlying quick numerical reference vectors, 46 public quick and 40 public workbench browser/CSV checks, 86 mobile and reset/empty cases. Workbench numerical references remain in focused suites; not independent engineering certification.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
