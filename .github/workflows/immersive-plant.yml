@@ -75,7 +75,7 @@ jobs:
             await page.getByLabel('Go to plant station',{exact:true}).selectOption('entry');
             await page.waitForFunction(()=>Math.abs(Number(document.querySelector('#app').dataset.pitch)-.10)<.02);
 
-            const visibleMarker=page.getByRole('button',{name:'Inspect FS-501 Flame detector observation',exact:true});await visibleMarker.waitFor({state:'visible',timeout:30000});await visibleMarker.click();assert.equal(await page.locator('#toolPanel').isVisible(),true);assert.ok((await page.locator('#panelTitle').innerText()).length>3);await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
+            const visibleMarker=page.getByRole('button',{name:'Inspect FS-501 Flame scanner observation',exact:true});await visibleMarker.waitFor({state:'visible',timeout:30000});await visibleMarker.click();assert.equal(await page.locator('#toolPanel').isVisible(),true);assert.ok((await page.locator('#panelTitle').innerText()).length>3);await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
             const before=(await app.getAttribute('data-position')).split(',').map(Number);
             await page.locator('#world').focus();await page.keyboard.down('w');
             try{await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.distance)>.40,null,{timeout:25000});}finally{await page.keyboard.up('w');}
