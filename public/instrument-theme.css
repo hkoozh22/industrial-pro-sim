@@ -72,3 +72,20 @@ body.instrument-console,body.instrument-cad{background-color:#e4eef0;background-
 .instrument-cad footer{color:#466973}
 @media(max-width:760px){.instrument-console .disciplineCode{height:45px;width:45px;flex-basis:45px;font-size:11px}.instrument-console .disciplineIntro{padding:13px}.instrument-console .disciplinePlate{gap:10px}.instrument-console .entry{gap:8px;padding:11px 9px}.instrument-console .entry .ioTag{width:32px;height:32px;flex-basis:32px;font-size:9px}.instrument-console .tile .ico{width:32px;height:32px;font-size:9px}.instrument-console .rail nav button{min-height:42px}.instrument-cad header{padding:13px}.instrument-console .metric strong{overflow-wrap:anywhere}}
 @media print{body.instrument-console,body.instrument-cad{background:white}.instrument-console .panel,.instrument-console .result,.instrument-console .metric{box-shadow:none;background:#fff;color:#15354b}.instrument-console .result output,.instrument-console .result .unit,.instrument-console .result small{color:#15354b}.instrument-console .saDetailMeta{display:none}}
+
+/* Provider-independent photo preview and local educational links. */
+.saReferenceStage{position:relative;min-height:340px;display:grid;place-items:center;background:#e1e9ef;padding:0;overflow:hidden}
+.saModelPreviewPanel{padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.saModelPreviewPanel[hidden],.saModelPhotoPreview[hidden],.reference-quick-actions [hidden],#model-empty[hidden]{display:none!important}
+.saModelPhotoPreview{min-width:0;max-width:100%;margin:0;text-align:center}
+.saModelPhotoPreview img{display:block;width:min(100%,540px);height:clamp(160px,30vh,260px);object-fit:contain;margin:auto;background:#f8fbfb;border:1px solid #b1c6cc;border-radius:6px}
+.saModelPhotoPreview figcaption{font-size:11px;line-height:1.4;margin:6px auto;max-width:660px;color:#365963}
+.saModelPhotoPreview a{color:#205d70;font-weight:650}.saModelPreviewPanel .note{text-align:center}
+.instrument-cad #load-panel{overflow:auto;gap:7px;align-content:center;padding:10px}
+.instrument-cad .reference-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.instrument-cad .reference-quick-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.instrument-cad #local-workspace{margin:0;font-size:12px}
+.instrument-cad #model-search{min-width:0;flex:1;max-width:350px;padding:8px;border:1px solid #9bb8c2;border-radius:5px;font:inherit}
+.instrument-cad #model-count{color:#375b67;font:600 12px var(--sa-codefont)}
+.instrument-cad #model-empty{margin:10px 14px;color:#486b75}
+@media(max-width:760px){.saModelPhotoPreview img{height:clamp(130px,25vh,180px)}.instrument-cad #model-search{max-width:100%}.instrument-cad .reference-quick-actions{width:100%}.saModelPreviewPanel{padding:8px}}
