@@ -134,3 +134,10 @@ body.instrument-console,body.instrument-cad{background-color:#e4eef0;background-
 .plantSceneInfo h3{margin:0 0 3px;font-size:14px}.plantReadout{color:#b9ead8;font:800 15px ui-monospace,monospace}.plantSceneInfo p{margin:4px 0;color:#abc3c7;font-size:12px;line-height:1.4}.plantSceneInfo .chip{flex-shrink:0;color:#dceeed;background:#254650;border:1px solid #567884;border-radius:7px;padding:8px 10px;cursor:pointer}
 @media(max-width:870px){.loopLayout.sceneActive .loopFaceGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.plantViewport{height:410px}.plantSceneTools small{margin-left:0;width:100%;font-size:9px}.plantTag{font-size:10px;padding:4px 5px;min-width:44px}.plantTagValue{display:none}.plantTag[aria-pressed=true] small{display:block;font-size:8px}.plantSceneInfo{flex-direction:column;align-items:flex-start;gap:6px}.loopLayout.sceneActive .loopFaceGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Fit-to-equipment camera and immersive plant viewport. */
+.plantScene.plantExpanded{position:fixed;inset:0;z-index:10050;background:#102530;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-width:0}
+.plantScene.plantExpanded .plantViewport{height:auto;flex:1 1 auto;min-height:240px;max-height:none}
+.plantScene.plantExpanded .plantSceneInfo{flex-shrink:0}.plantScene.plantExpanded .loopNote{flex-shrink:0;margin:0}
+.plantScene.plantExpanded .plantSceneTools{flex-shrink:0}.plantSceneTools button[aria-pressed=true]{background:#8acfc9;color:#12333b;border-color:#9de1d6}
+@media(max-width:600px){.plantScene.plantExpanded .plantViewport{min-height:240px}.plantScene.plantExpanded .plantSceneInfo{padding:8px 10px}.plantScene.plantExpanded .plantSceneInfo h3{font-size:13px}.plantScene.plantExpanded .plantSceneInfo p{font-size:11px}.plantScene.plantExpanded .loopNote{font-size:11px}}
