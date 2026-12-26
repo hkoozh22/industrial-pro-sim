@@ -1,5 +1,6 @@
 import {createLoopNetwork,stages,channels,loopTerminals,loopEdges,loopInternal} from './loop-network.mjs';
 import {colors} from './wire-rig-core.mjs';
+import {mountScadaPanel} from './scada-panel.mjs';
 const NS='http://www.w3.org/2000/svg';
 const el=(p,tag,text,cls)=>{let e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;p.append(e);return e;};
 const svg=(p,tag,attrs={})=>{let e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);p.append(e);return e;};
@@ -26,6 +27,7 @@ export function mountLoopLab(host,network=createLoopNetwork(),options={}){
  const src=el(proc,'select');src.setAttribute('aria-label','Loop command source');for(const [id,l] of [['local','Local station'],['remote','SCADA']]){const o=el(src,'option',l);o.value=id;}src.onchange=()=>{network.selectMode(src.value);draw();};
  const ctr=el(proc,'div',null,'loop-actionbar');for(const [s,a,l] of [['local','start','Local start'],['local','stop','Local stop'],['remote','start','Remote start'],['remote','stop','Remote stop']])button(ctr,l,'Loop '+l,()=>{const r=network.command(s,a);message=r.ok?'Command accepted':r.reason;draw();});
  button(ctr,'+5 s','Advance loop model five seconds',()=>{network.advance(5);paint();});button(ctr,'Reset','Reset loop fault',()=>{message=network.resetFault()?'Fault reset':'Reset blocked until signal paths restored';draw();});button(ctr,'Lose PV','Inject loop level loss',()=>{network.setLevelValid(false);draw();});button(ctr,'Restore PV','Restore loop level signal',()=>{network.setLevelValid(true);draw();});
+ const scadaRoot=el(main,'section',null,'loop-scada-full');scadaRoot.id='scada';const scada=mountScadaPanel(scadaRoot,network,{onChange:()=>draw(),prepare:()=>network.prepareCircuit()});
  const note=el(host,'p','Original isolated educational network. Colours and terminal IDs are fictional. No live PLC, real wiring or plant operating procedure.','loop-note');
  function chooseChannel(id){const c=channels.find(x=>x.id===id);if(!c)return;selectedChannel=id;activeType=c.type;first=null;selected=null;selectedWire=null;confirm=false;message='Selected '+c.label;draw();}
  function selectTerminal(id){
@@ -62,8 +64,8 @@ export function mountLoopLab(host,network=createLoopNetwork(),options={}){
   stageReadings.replaceChildren();for(const stage of stages){const terminals=loopTerminals.filter(t=>t.stage===stage.id&&t.channel===c.id);const row=el(stageReadings,'div',null,'loop-row');el(row,'span',stage.label);el(row,'b',terminals.map(t=>{const r=network.read(t.id);return r.value==null?'—':r.value+(r.unit==='mA'?' mA':'');}).join(' / '));}
   const values={'Status':p.reason,'Pump':p.pump?'RUNNING':'STOPPED','Flow':p.flow.toFixed(2)+' u/s','Level':p.level.toFixed(1)+' %','Valve':p.valve.toFixed(0)+' %','PV':p.levelPV==null?'NO DATA':p.levelPV.toFixed(1)+' %','Complete paths':s.channels.filter(x=>x.complete).length+'/5'};
   for(const [k,node] of Object.entries(processFields))node.textContent=values[k];src.value=p.mode;
-  options.onChange?.(s,{channel:c.id,selected,first,tool,selectedWire});
+  scada.paint();options.onChange?.(s,{channel:c.id,selected,first,tool,selectedWire});
  }
  draw();
- return {network,canvas,fallback,draw,paint,selectTerminal,chooseChannel,selectWire,advance:seconds=>{network.advance(seconds);paint();}};
+ return {network,canvas,fallback,draw,paint,selectTerminal,chooseChannel,selectWire,scada,clockEnabled:scada.clockEnabled,advance:seconds=>{network.advance(seconds);paint();}};
 }

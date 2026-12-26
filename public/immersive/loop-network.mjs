@@ -77,5 +77,6 @@ export function createLoopNetwork(){
    channels:channels.map(c=>({...c,complete:routeComplete(c.id),segments:loopEdges.filter(e=>e.channel===c.id).map(e=>({...e,connected:wires.has(e.id)})),readings:Object.fromEntries(loopTerminals.filter(t=>t.channel===c.id).map(t=>[t.id,read(t.id)]))})),
    process:process.snapshot()};
  }
- return {connect,disconnect,undoLast,read,snapshot,command:(...args)=>process.command(...args),selectMode:v=>process.selectMode(v),setLevelValid:v=>process.setLevelValid(v),resetFault:()=>process.resetFault(),advance:s=>process.advance(s)};
+ function prepareCircuit(){let added=0;for(const e of loopEdges)if(!wires.has(e.id)){const r=connect(e.a,e.b,colors[0]);if(!r.ok)return r;added++;}return {ok:true,added};}
+ return {connect,disconnect,undoLast,read,snapshot,prepareCircuit,command:(...args)=>process.command(...args),selectMode:v=>process.selectMode(v),setLevelValid:v=>process.setLevelValid(v),resetFault:()=>process.resetFault(),advance:s=>process.advance(s),selectControlMode:v=>process.selectControlMode(v),setSetpoint:v=>process.setSetpoint(v),setManualOutput:v=>process.setManualOutput(v),setDemand:v=>process.setDemand(v),acknowledgeAlarms:()=>process.acknowledgeAlarms()};
 }

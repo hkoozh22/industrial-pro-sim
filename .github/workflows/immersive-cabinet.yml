@@ -66,6 +66,11 @@ jobs:
             await page.locator('[data-tool="rig"]').click();await page.getByRole('button',{name:'Open integrated wiring workbench',exact:true}).click();await rig.getByRole('button',{name:'Select listed wire W1',exact:true}).click();await rig.getByRole('button',{name:'Remove selected wire',exact:true}).click();await rig.getByRole('button',{name:'Confirm wire removal',exact:true}).click();
             assert.equal(await app.getAttribute('data-training-pump'),'false');assert.equal(await app.getAttribute('data-training-fault'),'true');assert.equal(await app.getAttribute('data-training-flow'),'0');
             await page.getByRole('button',{name:'Return from wiring workbench',exact:true}).click();await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
+            // The main scene SCADA tool directly opens the SAME physical training rig state.
+            await page.locator('[data-tool="dcs"]').click();const integrated=page.locator('#rigScadaPanel');await integrated.waitFor({state:'visible'});
+            assert.equal(await integrated.getAttribute('data-scada-fault'),'true');assert.equal(await integrated.getAttribute('data-scada-pump'),'false');assert.ok(Number(await integrated.getAttribute('data-scada-unacked'))>0);
+            await integrated.getByRole('button',{name:'SCADA acknowledge alarms',exact:true}).click();assert.equal(await integrated.getAttribute('data-scada-unacked'),'0');assert.equal(await integrated.getAttribute('data-scada-fault'),'true');
+            await page.screenshot({timeout:90000,path:'immersive-scada-fault.png'});await page.getByRole('button',{name:'Return from wiring workbench',exact:true}).click();await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
             console.log('Physical cabinet door, terminal picks and LCS buttons share actual wire graph, process, I/O and fault state with workbench.');
 
             assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);await browser.close();
