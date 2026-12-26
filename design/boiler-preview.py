@@ -16,15 +16,28 @@ yellow=mat("SAFETY YELLOW","d5a332",.15,.43);red=mat("SIGNAL RED","a73a32",.12,.
 # Batch original meshes by component/material without repeated Blender scene updates.
 objects=defaultdict(list)
 def v(p): return Vector((p[0],-p[2],p[1]))
-def meshpart(bm,m,cat,transform,smooth=False,be=0):
+def meshpart(bm,m,cat,transform,smooth=False,be=0,uvshape="box",radius=1):
  if be>0:
-  try: bmesh.ops.bevel(bm,geom=list(bm.edges),offset=be,segments=2,affect='EDGES')
-  except ValueError: pass
- bm.transform(transform)
- bm.verts.ensure_lookup_table();bm.verts.index_update()
- verts=[tuple(q.co) for q in bm.verts]
+  try:bmesh.ops.bevel(bm,geom=list(bm.edges),offset=be,segments=2,affect='EDGES')
+  except ValueError:pass
+ bm.normal_update();bm.verts.ensure_lookup_table();bm.verts.index_update()
+ coords=[q.co.copy() for q in bm.verts]
  faces=[tuple(q.index for q in f.verts) for f in bm.faces]
- objects[(cat,m.name)].append((verts,faces,smooth));bm.free()
+ flags=[];uvs=[]
+ for face in bm.faces:
+  axis=max(range(3),key=lambda ax:abs(face.normal[ax]));dims=[t for t in range(3) if t!=axis];pts=[coords[q.index] for q in face.verts]
+  if uvshape=="cylinder" and abs(face.normal.z)<.8:
+   angles=[math.atan2(p.y,p.x)/(2*pi)+.5 for p in pts]
+   if max(angles)-min(angles)>.5:angles=[a+1 if a<.5 else a for a in angles]
+   uv=[(a*2*pi*radius*.65,p.z*.65) for a,p in zip(angles,pts)]
+  elif uvshape=="sphere":
+   angles=[math.atan2(p.y,p.x)/(2*pi)+.5 for p in pts]
+   if max(angles)-min(angles)>.5:angles=[a+1 if a<.5 else a for a in angles]
+   uv=[(a*2*pi*radius*.65,(math.asin(max(-1,min(1,p.z)))+.5*pi)*radius*.65) for a,p in zip(angles,pts)]
+  else:uv=[(p[dims[0]]*.65,p[dims[1]]*.65) for p in pts]
+  flags.append(bool(smooth and not(uvshape=="cylinder" and abs(face.normal.z)>.92)));uvs.append(uv)
+ verts=[tuple(transform@p) for p in coords]
+ objects[(cat,m.name)].append((verts,faces,flags,uvs));bm.free()
 def box(p,sz,m,cat="YARD",be=.015,rx=0):
  bm=bmesh.new();bmesh.ops.create_cube(bm,size=1)
  bm.transform(Matrix.Diagonal((sz[0],sz[2],sz[1],1)))
@@ -34,10 +47,10 @@ def cyl(a,b,r,m,cat="YARD",r2=None,vertices=40,be=.008):
  if d.length < 1e-6:return
  bm=bmesh.new();n=min(vertices,16) if cat=="BOILER_CONTEXT" and r<.13 else vertices
  bmesh.ops.create_cone(bm,cap_ends=True,cap_tris=False,segments=n,radius1=r,radius2=r if r2 is None else r2,depth=d.length)
- meshpart(bm,m,cat,Matrix.Translation((A+B)/2)@d.to_track_quat('Z','Y').to_matrix().to_4x4(),True, min(be,r*.12,d.length*.12) if r>.07 else 0)
+ meshpart(bm,m,cat,Matrix.Translation((A+B)/2)@d.to_track_quat('Z','Y').to_matrix().to_4x4(),n>8, min(be,r*.12,d.length*.12) if r>.07 else 0, 'cylinder',r)
 def sphere(p,scale,m,cat="YARD",seg=40):
  bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=seg,v_segments=20,radius=1)
- meshpart(bm,m,cat,Matrix.Translation(v(p))@Matrix.Diagonal((scale[0],scale[2],scale[1],1)),True)
+ meshpart(bm,m,cat,Matrix.Translation(v(p))@Matrix.Diagonal((scale[0],scale[2],scale[1],1)),True,0,'sphere',max(scale))
 def tube(points,r,m,cat="YARD",res=4):
  pts=[v(x) for x in points]; path=[]
  for i in range(len(pts)-1):
@@ -54,13 +67,13 @@ def tube(points,r,m,cat="YARD",res=4):
  for k in range(len(path)-1):
   for i in range(n):fs.append((k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i))
  fs.append(tuple(reversed(range(n))));fs.append(tuple((len(path)-1)*n+i for i in range(n)))
- objects[(cat,m.name)].append((vs,fs,True))
+ objects[(cat,m.name)].append((vs,fs,True,None))
 def torus(p,r,minor,axis,m,cat="YARD"):
  n=32 if cat=="BOILER_CONTEXT" else 48;k=8 if cat=="BOILER_CONTEXT" else 10
  R=v(axis).to_track_quat('Z','Y').to_matrix();P=v(p)
  vs=[tuple(P+R@Vector(((r+minor*cos(2*pi*j/k))*cos(2*pi*i/n),(r+minor*cos(2*pi*j/k))*sin(2*pi*i/n),minor*sin(2*pi*j/k)))) for i in range(n) for j in range(k)]
  fs=[(i*k+j,((i+1)%n)*k+j,((i+1)%n)*k+(j+1)%k,i*k+(j+1)%k) for i in range(n) for j in range(k)]
- objects[(cat,m.name)].append((vs,fs,True))
+ objects[(cat,m.name)].append((vs,fs,True,None))
 def add(a,b):return tuple(x+y for x,y in zip(a,b))
 def mul(a,k):return tuple(x*k for x in a)
 def flange(p,axis,r,cat,bolts=8):
@@ -522,21 +535,21 @@ for j in range(5):
 # One mesh per material and group; preserve editable component identities and door pivot.
 groups={}
 for (cat,mn),parts in objects.items():
- verts=[];faces=[];flags=[]
+ verts=[];faces=[];flags=[];faceuvs=[]
  pivot=v((jx-.345,jy,jz+.258)) if cat=="DOOR" else Vector((0,0,0))
- for vs,fs,smooth in parts:
+ for vs,fs,smooth,uvs in parts:
   off=len(verts);verts.extend(tuple(Vector(q)-pivot) for q in vs)
-  faces.extend(tuple(i+off for i in f) for f in fs);flags.extend([smooth]*len(fs))
+  faces.extend(tuple(i+off for i in f) for f in fs);flags.extend(smooth if isinstance(smooth,list) else [smooth]*len(fs));faceuvs.extend(uvs if uvs else [None]*len(fs))
  name=cat+'__'+mn.replace(' ','_')
  mesh=bpy.data.meshes.new(name);mesh.from_pydata(verts,[],faces);mesh.update()
  for f,flag in zip(mesh.polygons,flags):f.use_smooth=flag
  mesh.materials.append(bpy.data.materials[mn])
  # Planar UVs support material layers; local projection preserves surface scale.
  uv=mesh.uv_layers.new(name='UVMap')
- for poly in mesh.polygons:
+ for poly,coords in zip(mesh.polygons,faceuvs):
   ax=max(range(3),key=lambda t:abs(poly.normal[t]));dims=[t for t in range(3) if t!=ax]
-  for li in poly.loop_indices:
-   p=mesh.vertices[mesh.loops[li].vertex_index].co;uv.data[li].uv=(p[dims[0]]*.22,p[dims[1]]*.22)
+  for i,li in enumerate(poly.loop_indices):
+   p=mesh.vertices[mesh.loops[li].vertex_index].co;uv.data[li].uv=coords[i] if coords else (p[dims[0]]*.65,p[dims[1]]*.65)
  o=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(o);groups.setdefault(cat,[]).append(o)
 for cat,os in groups.items():
  root=bpy.data.objects.new(cat,None);bpy.context.collection.objects.link(root)
