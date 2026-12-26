@@ -16,7 +16,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright@1.52.0
       - run: npx playwright install --with-deps chromium
-      - name: All 117 calculators — browser, defaults, invalid input, reset, CSV and mobile
+      - name: All 119 calculators — browser, defaults, invalid input, reset, CSV and mobile
         run: |
           python3 -m http.server 8765 > /tmp/sa-c05-http.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
