@@ -127,13 +127,41 @@ function rotor(p,rad,n,axis){const g=new THREE.Group();g.position.set(...p);cons
 function measureFrame(now,active){if(!active)return;if(!perfStart){perfStart=now;perfFrames=0;return;}perfFrames++;const span=now-perfStart;if(span<1500)return;const fps=perfFrames*1000/span;app.dataset.measuredFps=fps.toFixed(1);app.dataset.frameMs=(1000/fps).toFixed(1);perfStart=now;perfFrames=0;if(!software){perfSlowWindows=fps<25?perfSlowWindows+1:0;if(perfSlowWindows>=2&&qualityDpr>.78){qualityDpr=Math.max(.75,qualityDpr-.12);renderer.setPixelRatio(qualityDpr);app.dataset.resolutionScale=qualityDpr.toFixed(2);perfSlowWindows=0;markDirty();}}}
 // Two authored detail levels from the same original scene. Distant groups use the
 // reduced mesh; a selected instrument and its nearby installation retain the detailed mesh.
-let lodPairs=[],overviewMerged=null;
+let lodPairs=[],overviewMerged=null,selectiveMerged=null,selectiveSignature='';
+const DISPLAY_LAYER=0,PICK_ONLY_LAYER=1;
+// Original low-detail source meshes remain independently ray-pickable while the equivalent
+// rendered surfaces are batched by material. Nothing about equipment selection is simulated.
+ray.layers.enable(PICK_ONLY_LAYER);
+function dropSelectiveBatch(){
+ if(selectiveMerged){scene.remove(selectiveMerged);selectiveMerged.traverse(o=>{if(o.isMesh)o.geometry.dispose();});selectiveMerged=null;}
+ selectiveSignature='';
+}
+function makeSelectiveBatch(entries){
+ const key=entries.map(e=>e.name).join(',');
+ if(key===selectiveSignature&&selectiveMerged)return true;
+ dropSelectiveBatch();const batches=new Map();
+ for(const e of entries)for(const o of e.lowMeshes){
+  const center=e.bounds.getCenter(new THREE.Vector3());const sector=Math.floor(center.x/10)+':'+Math.floor(center.y/5)+':'+Math.floor(center.z/10);
+  const id=sector+'|'+o.material.uuid+'|'+o.castShadow+'|'+Object.keys(o.geometry.attributes).sort().join(',')+'|'+!!o.geometry.index;
+  let v=batches.get(id);if(!v){v={material:o.material,cast:o.castShadow,parts:[]};batches.set(id,v);}
+  v.parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld));
+ }
+ const group=new THREE.Group();group.name='ORIGINAL_SELECTIVE_BACKGROUND_BATCHES';
+ let ok=true;
+ for(const v of batches.values()){
+  const g=mergeGeometries(v.parts,false);if(!g){ok=false;break;}
+  const m=new THREE.Mesh(g,v.material);m.castShadow=v.cast;m.receiveShadow=true;group.add(m);
+ }
+ for(const v of batches.values())v.parts.forEach(q=>q.dispose());
+ if(!ok){group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});return false;}
+ selectiveMerged=group;selectiveSignature=key;scene.add(group);return true;
+}
 function setupLOD(low,materials){
  const original=root.children.slice(), lookup=new Map(original.map(o=>[o.name,o]));
  const groups=low.children.slice();
  if(groups.length!==original.length||groups.some(o=>!lookup.has(o.name)))throw new Error('Overview detail group mismatch');
  low.traverse(o=>{if(!o.isMesh)return;const shared=materials.get(o.material.name);if(shared)o.material=shared;o.castShadow=!/GROUND|ROAD/.test(o.name);o.receiveShadow=true;});
- for(const b of groups){const name=b.name,a=lookup.get(name),bounds=new THREE.Box3().setFromObject(a);b.name=name+'__LOD';lodPairs.push({name,a,b,bounds,high:true});}
+ for(const b of groups){const name=b.name,a=lookup.get(name),bounds=new THREE.Box3().setFromObject(a);b.name=name+'__LOD';const lowMeshes=[];b.traverse(o=>{if(o.isMesh)lowMeshes.push(o);});lodPairs.push({name,a,b,bounds,high:true,lowMeshes});}
  root.add(low);root.updateMatrixWorld(true);
  const batches=new Map();
  for(const e of lodPairs){if(e.name==='DOOR')continue;e.b.traverse(o=>{if(!o.isMesh)return;const key=o.material.uuid+'|'+o.castShadow+'|'+Object.keys(o.geometry.attributes).sort().join(',')+'|'+!!o.geometry.index;let b=batches.get(key);if(!b){b={material:o.material,cast:o.castShadow,parts:[]};batches.set(key,b);}b.parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld));});}
@@ -142,18 +170,42 @@ function setupLOD(low,materials){
  for(const v of batches.values())v.parts.forEach(q=>q.dispose());
  overviewMerged=merged;scene.add(merged);app.dataset.overviewBatches=String(merged.children.length);app.dataset.lodModel='adaptive';app.dataset.lodPairs=String(lodPairs.length);
 }
+const inspectionContext={
+ level:['LT','LT_MOUNT','LT_TUBING','STEAM_DRUM','ACCESS','LG_DRUM'],
+ gauge:['LG_DRUM','STEAM_DRUM','ACCESS','LT_MOUNT','LT_TUBING','LT'],
+ waterControl:['FEEDWATER_CONTROL','FEED_LINE','FEED_PUMP','FT_WATER','JB'],
+ gasControl:['GAS_CONTROL','FUEL_VISUAL','MAIN_GAS_VALVES','PILOT_GAS','FURNACE','BURNER','BE_FLAME'],
+ mainGas:['MAIN_GAS_VALVES','GAS_CONTROL','FUEL_VISUAL','PILOT_GAS','FURNACE','BURNER'],
+ pilot:['PILOT_GAS','FUEL_VISUAL','MAIN_GAS_VALVES','FURNACE','BURNER'],
+ box:['JB','DOOR','FEED_LINE','FEEDWATER_CONTROL','FT_WATER'],
+ local:['LCS','FURNACE','BURNER','FD_FAN','FAN_TURBINE'],
+ flame:['BE_FLAME','FURNACE','BURNER','CABLE_RACEWAY'],
+};
 function updateLOD(){
  if(!lodPairs.length)return;
- const explicitlySelected=S[selected]?.group,overview=!walkMode&&selected==='overview';let hi=0,lo=0,changed=false;const names=[];
+ const explicitlySelected=S[selected]?.group,overview=!walkMode&&selected==='overview';let hi=0,lo=0,changed=false;const names=[],lowEntries=[];const priority=!walkMode&&!cameraTween&&orb.radius<4.4?inspectionContext[selected]:null;
  if(overviewMerged){if(overviewMerged.visible!==overview)changed=true;overviewMerged.visible=overview;}
  physicalLabels.visible=!overview;if(detailDecor)detailDecor.visible=!overview;
  for(const e of lodPairs){
+  // Keep the selected equipment and close physical context at original detail. During
+  // camera motion and walking, bounds-based selection remains responsive.
   const near=e.bounds.distanceToPoint(camera.position)<(walkMode?4.0:3.2);
-  const high=e.name==='DOOR'||(!walkMode&&selected!=='overview'&&e.name===explicitlySelected)||((walkMode||selected!=='overview')&&near);
+  const high=e.name==='DOOR'||(!walkMode&&selected!=='overview'&&e.name===explicitlySelected)||((walkMode||selected!=='overview')&&near&&(!priority||priority.includes(e.name)));
   const useLow=!high&&!overview;if(high!==e.high||e.a.visible!==high||e.b.visible!==useLow){e.high=high;e.a.visible=high;e.b.visible=useLow;changed=true;}
-  if(high){hi++;names.push(e.name);}else lo++;
+  if(high){hi++;names.push(e.name);}else{lo++;if(useLow)lowEntries.push(e);}
+ }
+ // Rebuild only at settled orbit views, never allocate/merge every animation frame.
+ // Walking and transition frames use the independent source surfaces.
+ let batched=false;
+ if(!overview&&!walkMode&&!cameraTween&&lowEntries.length&&overviewMerged)batched=makeSelectiveBatch(lowEntries);
+ if(selectiveMerged){if(selectiveMerged.visible!==batched)changed=true;selectiveMerged.visible=batched;}
+ const lowSet=new Set(lowEntries);
+ for(const e of lodPairs)for(const o of e.lowMeshes){
+  const layer=batched&&lowSet.has(e)?PICK_ONLY_LAYER:DISPLAY_LAYER;
+  if(o.layers.mask!==(1<<layer)){o.layers.set(layer);changed=true;}
  }
  app.dataset.lodHigh=String(hi);app.dataset.lodLow=String(lo);app.dataset.lodMode=overview?'batched-overview':'selective-detail';app.dataset.lodHighGroups=names.join(',');
+ app.dataset.focusDetail=priority?'equipment-context':'distance';app.dataset.selectiveBatch=batched?'active':'inactive';app.dataset.selectiveBatchDraws=batched?String(selectiveMerged.children.length):'0';
  if(changed)renderer.shadowMap.needsUpdate=true;
 }
 function tick(now){if(!ready)return;const dt=last?Math.min(.22,(now-last)/1000):0;last=now;advanceCameraTween(now);walkStep(dt);const moving=motion&&((walkMode&&walkKeys.size>0)||['air','motor','turbine'].includes(selected));if(door&&doorStart){const t=THREE.MathUtils.clamp((now-doorStart)/400,0,1);door.rotation.y=THREE.MathUtils.lerp(doorFrom,doorOpen?-1.65:0,t*t*(3-2*t));renderer.shadowMap.needsUpdate=true;markDirty();if(t===1)doorStart=0;}if(door)app.dataset.doorAngle=door.rotation.y.toFixed(3);if(moving){if(fanRotor)fanRotor.rotateZ(dt*5.2);if(coupling)coupling.rotateZ(dt*4);}const benchmark=frame<3||!app.dataset.measuredFps;const active=moving||!!cameraTween||!!doorStart||walkKeys.size>0||benchmark;
