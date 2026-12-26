@@ -2,7 +2,7 @@ name: Live site verification
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'public/library-photos/**', 'public/cad/**', '.github/workflows/live-site.yml']
+    paths: ['index.html', 'public/library-photos/**', 'public/cad/**', 'public/instrument-theme.css', '.github/workflows/live-site.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,7 @@ jobs:
           verify_release() {
             verify_file index.html / || return 1
             verify_file public/learning-video.js /learning-video.js || return 1
+            verify_file public/instrument-theme.css /instrument-theme.css || return 1
             verify_file public/cad/index.html /cad/ || return 1
             verify_file public/cad/viewer.js /cad/viewer.js || return 1
             verify_file public/cad/reference/index.html /cad/reference/ || return 1
@@ -40,10 +41,13 @@ jobs:
             for name in vortexphoto.jpg usonicmeter.jpg usonicprobes.png usonicspool.jpg thermalphoto.jpg accelphoto.jpg accelparts.png afrcut.jpg rackact.jpg shutdown.jpg conductivitybench.jpg proximityswitch.png swingcheck.jpg siemenspressure.jpg gaugepressure.jpg; do
               verify_file "public/library-photos/$name" "/library-photos/$name" || return 1
             done
+            for name in butterflyindustrial.jpg checkparts.jpg controllogixpanel.jpg gatephoto.jpg glassgauge.jpg maglevelphoto.jpg phcomponents.jpg phfield.jpg s71200.jpg s71500.jpg venturiphoto.jpg; do
+              verify_file "public/library-photos/$name" "/library-photos/$name" || return 1
+            done
           }
           for i in $(seq 1 12); do
             if verify_release; then
-              echo "LIVE HTTPS root, 41 photos, 5 CAD files and shared learning player verified against exact commit"
+              echo "LIVE HTTPS root, 52 photos, 5 CAD files, shared theme and learning player verified against exact commit"
               echo "Third-party embed rendering is not asserted by byte comparison"
               exit 0
             fi
