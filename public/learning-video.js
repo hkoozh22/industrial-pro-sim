@@ -88,6 +88,7 @@ const items={
   }
 };
 Object.assign(items,{"bn-probes":{"title":"Proximity Probes and Other Sensors","maker":"Bently Nevada · Baker Hughes","url":"https://www.youtube.com/watch?v=4dfgGg0lJoI","youtube":"4dfgGg0lJoI"},"bn3500":{"title":"Introduction to 3500","maker":"Bently Nevada · Baker Hughes","url":"https://www.youtube.com/watch?v=mACErK4rtFw","youtube":"mACErK4rtFw"},"bn-phase":{"title":"Everything you ever wanted to know about Keyphasors","maker":"Bently Nevada · Baker Hughes","url":"https://www.youtube.com/watch?v=C3-l0jYMAXE","youtube":"C3-l0jYMAXE"}});
+Object.assign(items,{"bn-runout":{"title":"Glitch & Runout","maker":"Bently Nevada · Baker Hughes","url":"https://www.youtube.com/watch?v=0YJa9zckd3c","youtube":"0YJa9zckd3c"},"bn-plots":{"title":"Interpreting Turbomachinery Plots","maker":"Bently Nevada · Baker Hughes","url":"https://www.youtube.com/watch?v=jWis3PMUON4","youtube":"jWis3PMUON4"},"bn-recip":{"title":"Reciprocating Compressor Sensors","maker":"Bently Nevada · Baker Hughes","url":"https://www.youtube.com/watch?v=EeGfkN3mbTs","youtube":"EeGfkN3mbTs"}});
 const live=new Set();
 function n(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
 function stopAll(){for(const stop of Array.from(live))stop(false)}
