@@ -67,7 +67,24 @@ for x in [-15.2,15.2]:
 # Boiler furnace proper: ribbed insulated/waterwall enclosure, steel structure, access panels.
 fx,fy,fz=-4,3.35,-2.2
 box((fx,.27,fz),(7.3,.48,6.5),base,"FURNACE",.07)
-box((fx,fy,fz),(5.8,5.50,5.2),grey,"FURNACE",.09)
+# Original shell panels with one educational side inspection cutaway,
+# not a real furnace construction or maintenance opening.
+box((fx,fy,fz+2.53),(5.8,5.50,.15),grey,"FURNACE",.045)
+box((fx,fy,fz-2.53),(5.8,5.50,.15),grey,"FURNACE",.045)
+box((fx+2.82,fy,fz),(.15,5.50,5.06),grey,"FURNACE",.045)
+box((fx-2.82,fy,fz-1.86),(.15,5.50,1.33),grey,"FURNACE",.025)
+box((fx-2.82,fy,fz+1.86),(.15,5.50,1.33),grey,"FURNACE",.025)
+for y in [1.02,5.69]:box((fx-2.82,y,fz),(.15,.84,2.43),grey,"FURNACE",.025)
+box((fx,6.06,fz),(5.8,.14,5.2),grey,"FURNACE",.03)
+box((fx,0.68,fz),(5.8,.14,5.2),darksteel,"FURNACE",.03)
+# Dark recessed lining and membrane tube demonstration in the visible side panel.
+box((fx-2.52,3.30,fz),(.07,3.90,2.39),black,"WATER_WALL",.015)
+for i in range(17):
+ zz=fz-1.12+i*.14
+ cyl((fx-2.70,1.43,zz),(fx-2.70,5.37,zz),.056,steel,"WATER_WALL",vertices=18)
+ if i<16:box((fx-2.675,3.4,zz+.070),(.045,3.83,.038),darksteel,"WATER_WALL",.003)
+for y in [1.40,5.39]:pipe((fx-2.70,y,fz-1.24),(fx-2.70,y,fz+1.24),.13,"WATER_WALL",steel)
+for y in [1.28,5.52]:box((fx-2.94,y,fz),(.20,.14,2.55),darksteel,"WATER_WALL")
 for x in [fx-2.87,fx+2.87]:
  for z in [fz-2.6,fz+2.6]:box((x,3.32,z),(.22,5.65,.23),darksteel,"FURNACE")
 for y in [.80,3.25,6.04]:
@@ -75,7 +92,8 @@ for y in [.80,3.25,6.04]:
  for x in [fx-2.92,fx+2.92]:box((x,y,fz),(.19,.16,5.25),darksteel,"FURNACE")
 for i in range(23):
  x=fx-2.75+i*.25;box((x,3.42,fz+2.624),(.045,5.1,.068),steel,"FURNACE",.004)
-for z in [fz-2.4+i*.25 for i in range(20)]:box((fx-2.93,3.42,z),(.064,5.1,.045),steel,"FURNACE",.004)
+for z in [fz-2.4+i*.25 for i in range(20)]:
+ if abs(z-fz)>1.25:box((fx-2.93,3.42,z),(.064,5.1,.045),steel,"FURNACE",.004)
 for x in [fx-1.75,fx+1.60]:
  for y in [1.45,3.75]:
   box((x,y,fz+2.72),(.82,.88,.12),darksteel,"FURNACE",.035)
@@ -236,6 +254,62 @@ box((flx,.24,flz),(2.7,.47,2.7),base,"FLARE_CONTEXT")
 cyl((flx,.5,flz),(flx,15.5,flz),.57,steel,"FLARE_CONTEXT",r2=.38,vertices=48)
 for y,m in [(11,red),(12,white),(13,red),(14,white)]:cyl((flx,y,flz),(flx,y+.6,flz),.44,m,"FLARE_CONTEXT",vertices=40)
 torus((flx,14.8,flz),.75,.035,(0,1,0),yellow,"FLARE_CONTEXT")
+
+# Distinct illustrative steam-side superheater bank on upper furnace side.
+shx,shy,shz=-.75,5.61,-2.25
+for x in [shx-.62,shx+.62]:
+ for z in [shz-1.03,shz+1.03]:box((x,shy,z),(.12,1.57,.12),darksteel,"SUPERHEATER")
+for y in [shy-.71,shy+.71]:box((shx,y,shz),(1.49,.12,2.38),steel,"SUPERHEATER",.015)
+for i in range(7):
+ z=shz-.86+i*.285
+ tube([(shx-.48,shy-.48,z),(shx-.48,shy+.25,z),(shx-.24,shy+.52,z),(shx+.24,shy+.52,z),(shx+.48,shy+.25,z),(shx+.48,shy-.48,z)],.055,bright,"SUPERHEATER",2)
+for xx in [shx-.49,shx+.49]:pipe((xx,shy-.62,shz-1.05),(xx,shy-.62,shz+1.05),.13,"SUPERHEATER",steel)
+box((shx+.64,shy,shz),(.08,1.42,2.15),darksteel,"SUPERHEATER",.015)
+# Visual external steam / water line dressing and support, not a certified piping design.
+for zz in [-3.05,-1.52]:
+ tube([(-6.72,6.9,zz),(-7.05,6.5,zz),(-7.17,5.9,zz),(-7.17,1.1,zz),(-6.85,.85,zz),(-6.55,.85,zz)],.14,steel,"STEAM_LINE",3)
+ for y in [1.13,3.1,5.32]:flange((-7.17,y,zz),(0,1,0),.21,"STEAM_LINE",8)
+# Air preheater housing and distinct induced-draft fan, separate from forced-draft fan.
+ax,az=-8.9,-2.75
+box((ax,.16,az),(2.70,.30,2.65),base,"AIR_PREHEATER")
+box((ax,1.73,az),(2.10,2.90,2.12),grey,"AIR_PREHEATER",.08)
+for i in range(9):box((ax-.94+i*.235,1.74,az+1.08),(.046,2.70,.06),steel,"AIR_PREHEATER",.006)
+for y in [.54,2.94]:box((ax,y,az),(2.22,.14,2.25),steel,"AIR_PREHEATER")
+box((ax,3.35,az),(1.40,.64,1.35),steel,"AIR_PREHEATER")
+box((ax+.85,3.72,az+.85),(1.20,.81,.82),steel,"AIR_PREHEATER")
+box((ax+1.60,3.72,az+1.35),(1.42,.82,.85),steel,"AIR_PREHEATER")
+ix2,iz2=4.6,-5.4
+box((ix2,.15,iz2),(3.20,.30,2.18),base,"ID_FAN")
+box((ix2,.35,iz2),(3.0,.10,1.98),darksteel,"ID_FAN")
+sphere((ix2-.45,1.15,iz2),(.40,.74,.77),darksteel,"ID_FAN",48)
+cyl((ix2-.88,1.15,iz2),(ix2-.14,1.15,iz2),.49,steel,"ID_FAN",vertices=48)
+flange((ix2-.89,1.15,iz2),(1,0,0),.55,"ID_FAN",10)
+cyl((ix2+.20,.93,iz2),(ix2+1.23,.93,iz2),.38,blue,"ID_FAN")
+for i in range(20):
+ a=2*pi*i/20;o=box((ix2+.74,.93+.40*cos(a),iz2+.40*sin(a)),(.86,.075,.042),blue,"ID_FAN",.006);o.rotation_euler.x=-a
+box((ix2-.48,1.94,iz2),(.82,.77,.83),steel,"ID_FAN")
+box((ix2-.48,2.52,iz2-1.0),(.84,.72,2.2),steel,"ID_FAN",.04)
+# Generic fictional fuel-service visual skid, not a real fuel train or sequence.
+box((-2.15,.13,1.85),(2.46,.25,.52),base,"FUEL_VISUAL")
+pipe((-3.25,.70,1.85),(-.98,.70,1.85),.061,"FUEL_VISUAL",yellow)
+for xx in [-2.87,-2.25,-1.62]:
+ for yy in [.70]:
+  cyl((xx-.11,yy,1.85),(xx+.11,yy,1.85),.095,steel,"FUEL_VISUAL")
+  flange((xx-.12,yy,1.85),(1,0,0),.12,"FUEL_VISUAL",6)
+  flange((xx+.12,yy,1.85),(1,0,0),.12,"FUEL_VISUAL",6)
+  box((xx,.86,1.85),(.19,.18,.17),darksteel,"FUEL_VISUAL")
+for xx in [-3.1,-1.12]:pipe((xx,.24,1.85),(xx,.67,1.85),.028,"FUEL_VISUAL",steel)
+# Connect visual steam-cycle condensate and feedwater sections so major equipment is not floating.
+tube([(7.22,.91,-1.05),(7.22,.97,-.7),(7.22,1.12,.25),(6.8,1.1,1.0),(6.25,1.10,2.1),(6.35,1.10,2.55)],.24,steel,"CONDENSATE_LINE",3)
+tube([(-.8,1.85,2.2),(-.45,1.85,1.62),(0.55,1.85,.68),(1.05,1.85,-1.69),(1.05,1.85,-1.92)],.16,teal,"FEED_LINE",3)
+tube([(-5.1,2.66,1.62),(-4.95,2.35,1.65),(-4.7,2.28,1.6),(-4.45,2.28,1.6)],.33,steel,"AIR_DUCT",3)
+# Additional generic field instrumentation, local display bodies and pipe positions.
+for cat,x,y,z in [('PT_STEAM',-2.0,7.92,-1.47),('FT_AIR',-7.65,4.43,3.14),('BE_FLAME',-3.10,2.75,1.04)]:
+ pipe((x,y-.24,z),(x,y-.08,z),.032,cat,bright)
+ cyl((x,y,z-.07),(x,y,z+.075),.125,blue,cat,vertices=40)
+ torus((x,y,z+.075),.119,.010,(0,0,1),bright,cat)
+ cyl((x,y,z+.075),(x,y,z+.092),.098,black,cat,vertices=40)
+
 # Join objects by component/material for efficient WebGL and original authoring metadata.
 groups={}
 for (cat,mn),os in objects.items():

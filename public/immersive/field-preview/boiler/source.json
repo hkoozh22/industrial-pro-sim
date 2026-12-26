@@ -1,25 +1,26 @@
 {
-  "purpose": "Original fictional boiler workshop visual design. No real engineering design or operating sequence.",
+  "purpose": "Original fictional boiler workshop visual design v2. No real engineering design or operating sequence.",
   "source_file": "design/boiler-preview.py",
-  "source_sha256": "d5252ce6b70ee5d1d9f0178e42cc56ef78eb49cd183fd1575fd0a3eca1d37472",
+  "source_sha256": "cc93f3483ffbf9dead0be161f68ed62a0f067dd2e722a4969e46305961ae14d7",
   "blender_generator": "Khronos glTF Blender I/O v4.3.47",
-  "uncompressed_bytes": 8717520,
-  "uncompressed_sha256": "81fe10ed14b453a21b30fd59a046566dcc16f3b6dbbeb5694a69dc6c9b8bc967",
+  "uncompressed_bytes": 12674900,
+  "uncompressed_sha256": "d0fc947f0cc3cebd5f26d11fccf54b47c35cc2f7309f47a82fe54c4520ac6e86",
   "compression_source": "design/field-preview-compress.mjs",
   "compression_versions": {
     "gltf_transform": "4.2.1",
     "draco3dgltf": "1.5.7"
   },
   "model": "boiler.glb",
-  "compressed_bytes": 813152,
-  "compressed_sha256": "075e6ecb405dba5e3d9b6f30ec76ff90d840edd6fda447769a9171cb12288799",
-  "nodes": 109,
-  "meshes": 86,
+  "compressed_bytes": 1244952,
+  "compressed_sha256": "952dcd4a894e7f340cb853efaffe297eb6b481c58620f06b9e7fea98cb4398a3",
+  "nodes": 149,
+  "meshes": 115,
   "components": [
     "GROUND",
     "YARD",
     "ROAD",
     "FURNACE",
+    "WATER_WALL",
     "BURNER",
     "FD_FAN",
     "FAN_MOTOR",
@@ -38,7 +39,15 @@
     "LT",
     "JB",
     "DOOR",
-    "FLARE_CONTEXT"
+    "FLARE_CONTEXT",
+    "SUPERHEATER",
+    "AIR_PREHEATER",
+    "ID_FAN",
+    "FUEL_VISUAL",
+    "CONDENSATE_LINE",
+    "PT_STEAM",
+    "FT_AIR",
+    "BE_FLAME"
   ],
   "license_note": "Original SA Engineering geometry. Context and local surfaces use documented CC0 sources. Illustrative visual dimensions only."
 }
