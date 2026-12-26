@@ -6,7 +6,7 @@ import * as THREE from './vendor/three-r185/three.module.min.js';
 export const revision=THREE.REVISION;
 
 const palettes=new Map([
- ['154,179,186',[0.82,0.29]],['209,223,224',[0.88,0.23]],
+ ['154,179,186',[0.80,0.35]],['209,223,224',[0.86,0.29]],
  ['48,74,84',[0.34,0.52]],['48,99,128',[0.22,0.37]],
  ['37,121,103',[0.24,0.42]],['190,145,54',[0.45,0.36]],
  ['223,174,63',[0.12,0.48]],['37,158,158',[0.20,0.36]],
@@ -51,8 +51,33 @@ export function configureCamera(camera,frame,w,h,dx,dy){
  return camera;
 }
 
+// Average only adjacent normals within a 35° crease threshold; hard edges remain sharp.
+export function blendFaceNormal(base,neighbors,cutoff=Math.cos(35*Math.PI/180)){
+ const sum=[0,0,0];let count=0;
+ for(const n of neighbors){if(n[0]*base[0]+n[1]*base[1]+n[2]*base[2]>=cutoff){
+  sum[0]+=n[0];sum[1]+=n[1];sum[2]+=n[2];count++;
+ }}
+ const len=Math.hypot(...sum);
+ return count&&len>1e-9?sum.map(x=>x/len):base;
+}
+function vertexKey(v,key){return key+'|'+v.map(n=>Math.round(n*100000)).join(',');}
+function originalConcrete(){
+ const size=128,data=new Uint8Array(size*size*4);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const h=((x*374761393)^(y*668265263))>>>0;
+  const noise=((h^(h>>>13))*1274126177)>>>0;
+  const seam=(x===0||y===0||x===64||y===64)?11:0;
+  const v=195+(noise%23)-seam,i=(y*size+x)*4;
+  data[i]=v;data[i+1]=v;data[i+2]=v;data[i+3]=255;
+ }
+ const tex=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);
+ tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.repeat.set(3,2);tex.generateMipmaps=true;tex.minFilter=THREE.LinearMipmapLinearFilter;
+ tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;return tex;
+}
 function groupFaces(faces,materials){
- const grouped=new Map();
+ const grouped=new Map(),buckets=new Map();
+ for(const f of faces){if(!Array.isArray(f.points)||!Array.isArray(f.normal)||!Array.isArray(f.color))continue;const key=f.color.join(',');for(const v of f.points){const id=vertexKey(v,key);let list=buckets.get(id);if(!list){list=[];buckets.set(id,list);}list.push(f.normal);}}
  for(const f of faces){
   if(!Array.isArray(f.points)||f.points.length<3||!Array.isArray(f.color))continue;
   const key=f.color.join(',');
@@ -60,7 +85,7 @@ function groupFaces(faces,materials){
   if(!group){group={positions:[],normals:[]};grouped.set(key,group);}
   for(let n=1;n<f.points.length-1;n++){
    for(const v of [f.points[0],f.points[n],f.points[n+1]]){
-    group.positions.push(...v);group.normals.push(...f.normal);
+    group.positions.push(...v);group.normals.push(...blendFaceNormal(f.normal,buckets.get(vertexKey(v,key))||[f.normal]));
    }
   }
  }
@@ -86,7 +111,7 @@ function destroyGeometry(group){if(group)group.traverse(o=>{if(o.isMesh&&o.geome
 
 export function createOilRenderer(canvas,baseFaces,{onLost=()=>{}}={}){
  // An actual WebGL2 context must initialize before the UI can claim enhanced rendering.
- let renderer,scene,environment,base,dynamic,floor,key,disposed=false;
+ let renderer,scene,environment,base,dynamic,floor,floorTexture,key,disposed=false;
  const materials=new Map(),camera=new THREE.PerspectiveCamera();
  const lost=e=>{e.preventDefault();if(!disposed)onLost();};
  canvas.addEventListener('webglcontextlost',lost);
@@ -94,7 +119,7 @@ export function createOilRenderer(canvas,baseFaces,{onLost=()=>{}}={}){
   if(disposed)return;disposed=true;canvas.removeEventListener('webglcontextlost',lost);
   destroyGeometry(base);destroyGeometry(dynamic);
   for(const m of materials.values())m.dispose();materials.clear();
-  floor?.geometry.dispose();floor?.material.dispose();key?.shadow?.dispose?.();
+  floor?.geometry.dispose();floor?.material.dispose();floorTexture?.dispose();key?.shadow?.dispose?.();
   environment?.dispose();scene?.clear();renderer?.dispose();
   try{renderer?.forceContextLoss();}catch{}
  }
@@ -102,21 +127,21 @@ export function createOilRenderer(canvas,baseFaces,{onLost=()=>{}}={}){
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.20;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+  renderer.toneMappingExposure=1.04;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap??THREE.PCFShadowMap;
   scene=new THREE.Scene();scene.background=new THREE.Color(0x152e3a);
-  try{environment=reflectionEnvironment(renderer);scene.environment=environment.texture;scene.environmentIntensity=.85;}
+  try{environment=reflectionEnvironment(renderer);scene.environment=environment.texture;scene.environmentIntensity=.75;}
   catch{/* direct lights remain valid if the reflection target cannot initialize */}
-  const ambient=new THREE.HemisphereLight(0xd5eaf2,0x60746c,2.1);scene.add(ambient);
-  key=new THREE.DirectionalLight(0xfff2de,3.0);key.position.set(-4.5,9,5.5);
+  const ambient=new THREE.HemisphereLight(0xd5eaf2,0x60746c,1.65);scene.add(ambient);
+  key=new THREE.DirectionalLight(0xfff2de,2.40);key.position.set(-4.5,9,5.5);
   key.target.position.set(0,0,0);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
   key.shadow.camera.left=-7;key.shadow.camera.right=7;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;
-  key.shadow.camera.near=.2;key.shadow.camera.far=24;key.shadow.bias=-.00025;key.shadow.normalBias=.025;
+  key.shadow.camera.near=.2;key.shadow.camera.far=24;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=2.0;
   scene.add(key,key.target);
-  const fill=new THREE.DirectionalLight(0xa5d6fc,1.35);fill.position.set(5,3.8,-5.5);scene.add(fill);
-  const rim=new THREE.DirectionalLight(0xffffff,.9);rim.position.set(.5,6,-6);scene.add(rim);
-  floor=new THREE.Mesh(new THREE.PlaneGeometry(11,6),new THREE.MeshStandardMaterial({
-   color:0x71808a,metalness:.07,roughness:.88
+  const fill=new THREE.DirectionalLight(0xa5d6fc,1.0);fill.position.set(5,3.8,-5.5);scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xffffff,.65);rim.position.set(.5,6,-6);scene.add(rim);
+  floorTexture=originalConcrete();floor=new THREE.Mesh(new THREE.PlaneGeometry(11,6),new THREE.MeshStandardMaterial({
+   color:0x52626b,map:floorTexture,metalness:.04,roughness:.90
   }));floor.rotation.x=-Math.PI/2;floor.position.y=-.025;floor.receiveShadow=true;scene.add(floor);
   base=groupFaces(baseFaces,materials);scene.add(base);
  }catch(err){dispose();throw err;}
