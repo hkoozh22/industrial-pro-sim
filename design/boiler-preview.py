@@ -1,7 +1,7 @@
 """Original fictional boiler visual sample for SA Engineering. Dimensions are illustrative geometry only; no real plant operating instructions or certified engineering design."""
-import bpy, math, sys
+import bpy, math, sys, bmesh
 from collections import defaultdict
-from mathutils import Vector
+from mathutils import Vector, Matrix
 from math import sin,cos,pi
 bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
 for m in list(bpy.data.materials): bpy.data.materials.remove(m)
@@ -11,37 +11,56 @@ def mat(name,h,metal=0,rough=.48):
  p.inputs["Base Color"].default_value=(*rgb(h),1);p.inputs["Metallic"].default_value=metal;p.inputs["Roughness"].default_value=rough
  m.diffuse_color=(*rgb(h),1);return m
 steel=mat("BRUSHED STEEL","8b9499",.78,.31);bright=mat("MACHINED STAINLESS","bfc7c8",.83,.28);darksteel=mat("STRUCTURAL STEEL","475761",.44,.43)
-blue=mat("BLUE CAST PAINT","275e86",.24,.42);teal=mat("PUMP PAINT","176c63",.28,.42);grey=mat("CABINET PAINT","a7ada9",.15,.44);black=mat("RUBBER","181d20",.0,.66);glass=mat("LCD GLASS","728c75",.04,.22)
+blue=mat("BLUE CAST PAINT","275e86",.24,.42);teal=mat("PUMP PAINT","176a45",.24,.36);grey=mat("CABINET PAINT","a7ada9",.15,.44);black=mat("RUBBER","181d20",.0,.66);glass=mat("LCD GLASS","728c75",.04,.22)
 yellow=mat("SAFETY YELLOW","d5a332",.15,.43);red=mat("SIGNAL RED","a73a32",.12,.43);white=mat("LABEL WHITE","dce4de",.08,.55);concrete=mat("CONCRETE_FLOOR","9c9c91",0,.85);base=mat("CONCRETE_BASE","8e9089",0,.91);road=mat("ROAD ASPHALT","454a4b",0,.98);gravel=mat("YARD GRAVEL","a4a397",0,.96);copper=mat("BRASS","b38b4b",.78,.29);green=mat("LAMP GREEN","307f42",.12,.28)
+# Batch original meshes by component/material without repeated Blender scene updates.
 objects=defaultdict(list)
 def v(p): return Vector((p[0],-p[2],p[1]))
-def assign(o,m,cat,name=None,smooth=False):
- o.name=name or cat+"_" + m.name;o.data.materials.append(m)
- if smooth:
-  for poly in o.data.polygons:poly.use_smooth=True
- objects[(cat,m.name)].append(o);return o
-def bevel(o,b=.015,seg=3):
- if b<=0:return
- mod=o.modifiers.new("Machined edge","BEVEL");mod.width=b;mod.segments=seg;mod.limit_method='ANGLE'
- bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier=mod.name)
- mod=o.modifiers.new("Weighted normals","WEIGHTED_NORMAL");mod.keep_sharp=True
- bpy.ops.object.modifier_apply(modifier=mod.name)
-def box(p,sz,m,cat="YARD",be=.015):
- bpy.ops.mesh.primitive_cube_add(size=1,location=v(p));o=bpy.context.object;o.dimensions=(sz[0],sz[2],sz[1]);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);bevel(o,min(be,min(sz)/4));return assign(o,m,cat)
+def meshpart(bm,m,cat,transform,smooth=False,be=0):
+ if be>0:
+  try: bmesh.ops.bevel(bm,geom=list(bm.edges),offset=be,segments=2,affect='EDGES')
+  except ValueError: pass
+ bm.transform(transform)
+ bm.verts.ensure_lookup_table();bm.verts.index_update()
+ verts=[tuple(q.co) for q in bm.verts]
+ faces=[tuple(q.index for q in f.verts) for f in bm.faces]
+ objects[(cat,m.name)].append((verts,faces,smooth));bm.free()
+def box(p,sz,m,cat="YARD",be=.015,rx=0):
+ bm=bmesh.new();bmesh.ops.create_cube(bm,size=1)
+ bm.transform(Matrix.Diagonal((sz[0],sz[2],sz[1],1)))
+ meshpart(bm,m,cat,Matrix.Translation(v(p))@Matrix.Rotation(rx,4,"X"),False,min(be,min(sz)/4))
 def cyl(a,b,r,m,cat="YARD",r2=None,vertices=40,be=.008):
  A,B=v(a),v(b);d=B-A
- bpy.ops.mesh.primitive_cone_add(vertices=vertices,radius1=r,radius2=r if r2 is None else r2,depth=d.length,location=(A+B)/2)
- o=bpy.context.object;o.rotation_mode='QUATERNION';o.rotation_quaternion=d.to_track_quat('Z','Y');bevel(o,be);return assign(o,m,cat,smooth=True)
+ if d.length < 1e-6:return
+ bm=bmesh.new();n=min(vertices,16) if cat=="BOILER_CONTEXT" and r<.13 else vertices
+ bmesh.ops.create_cone(bm,cap_ends=True,cap_tris=False,segments=n,radius1=r,radius2=r if r2 is None else r2,depth=d.length)
+ meshpart(bm,m,cat,Matrix.Translation((A+B)/2)@d.to_track_quat('Z','Y').to_matrix().to_4x4(),True, min(be,r*.12,d.length*.12) if r>.07 else 0)
 def sphere(p,scale,m,cat="YARD",seg=40):
- bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=24,location=v(p));o=bpy.context.object;o.scale=(scale[0],scale[2],scale[1]);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);return assign(o,m,cat,smooth=True)
+ bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=seg,v_segments=20,radius=1)
+ meshpart(bm,m,cat,Matrix.Translation(v(p))@Matrix.Diagonal((scale[0],scale[2],scale[1],1)),True)
 def tube(points,r,m,cat="YARD",res=4):
- c=bpy.data.curves.new(cat+" pipe","CURVE");c.dimensions="3D";c.resolution_u=16;c.bevel_depth=r;c.bevel_resolution=res
- sp=c.splines.new("BEZIER");sp.bezier_points.add(len(points)-1)
- for p,b in zip(points,sp.bezier_points):b.co=v(p);b.handle_left_type='AUTO';b.handle_right_type='AUTO'
- o=bpy.data.objects.new(cat+" pipe",c);bpy.context.collection.objects.link(o);bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.convert(target='MESH');o=bpy.context.object;o.select_set(False);return assign(o,m,cat,smooth=True)
+ pts=[v(x) for x in points]; path=[]
+ for i in range(len(pts)-1):
+  p0,p1,p2,p3=pts[max(0,i-1)],pts[i],pts[i+1],pts[min(i+2,len(pts)-1)]
+  for j in range(8):
+   t=j/8;path.append(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t))
+ path.append(pts[-1]);n=12 if r<.10 else 18
+ vs=[];fs=[]
+ for i,p in enumerate(path):
+  d=(path[min(len(path)-1,i+1)]-path[max(0,i-1)]).normalized()
+  R=d.to_track_quat('Z','Y').to_matrix()
+  for j in range(n):
+   a=2*pi*j/n;vs.append(tuple(p+R@Vector((r*cos(a),r*sin(a),0))))
+ for k in range(len(path)-1):
+  for i in range(n):fs.append((k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i))
+ fs.append(tuple(reversed(range(n))));fs.append(tuple((len(path)-1)*n+i for i in range(n)))
+ objects[(cat,m.name)].append((vs,fs,True))
 def torus(p,r,minor,axis,m,cat="YARD"):
- bpy.ops.mesh.primitive_torus_add(major_segments=48,minor_segments=10,location=v(p),major_radius=r,minor_radius=minor)
- o=bpy.context.object;o.rotation_mode='QUATERNION';o.rotation_quaternion=v(axis).to_track_quat('Z','Y');return assign(o,m,cat,smooth=True)
+ n=32 if cat=="BOILER_CONTEXT" else 48;k=8 if cat=="BOILER_CONTEXT" else 10
+ R=v(axis).to_track_quat('Z','Y').to_matrix();P=v(p)
+ vs=[tuple(P+R@Vector(((r+minor*cos(2*pi*j/k))*cos(2*pi*i/n),(r+minor*cos(2*pi*j/k))*sin(2*pi*i/n),minor*sin(2*pi*j/k)))) for i in range(n) for j in range(k)]
+ fs=[(i*k+j,((i+1)%n)*k+j,((i+1)%n)*k+(j+1)%k,i*k+(j+1)%k) for i in range(n) for j in range(k)]
+ objects[(cat,m.name)].append((vs,fs,True))
 def add(a,b):return tuple(x+y for x,y in zip(a,b))
 def mul(a,k):return tuple(x*k for x in a)
 def flange(p,axis,r,cat,bolts=8):
@@ -122,7 +141,7 @@ for i in range(9):
 # motor to the side
 cyl((fanx-1.67,fany,fanz),(fanx-.15,fany,fanz),.53,teal,"FAN_MOTOR")
 for i in range(28):
- a=2*pi*i/28;obj=box((fanx-.92,fany+cos(a)*.56,fanz+sin(a)*.56),(1.26,.10,.055),teal,"FAN_MOTOR",.008);obj.rotation_euler.x=-a
+ a=2*pi*i/28;box((fanx-.92,fany+cos(a)*.56,fanz+sin(a)*.56),(1.26,.10,.055),teal,"FAN_MOTOR",.008,rx=-a)
 sphere((fanx-1.67,fany,fanz),(.18,.55,.55),teal,"FAN_MOTOR")
 box((fanx-.92,fany+.64,fanz),(.67,.21,.39),teal,"FAN_MOTOR")
 box((fanx-.92,fany+.77,fanz),(.72,.075,.43),teal,"FAN_MOTOR")
@@ -221,21 +240,36 @@ box((px,.14,pz),(3.8,.28,1.8),base,"FEED_PUMP")
 box((px,.34,pz),(3.45,.10,1.45),darksteel,"FEED_PUMP")
 cyl((px-1.53,.83,pz),(px-.26,.83,pz),.39,blue,"FEED_PUMP")
 for i in range(24):
- a=2*pi*i/24;o=box((px-.90,.83+.405*cos(a),pz+.405*sin(a)),(1.05,.085,.045),blue,"FEED_PUMP",.007);o.rotation_euler.x=-a
+ a=2*pi*i/24;box((px-.90,.83+.405*cos(a),pz+.405*sin(a)),(1.05,.085,.045),blue,"FEED_PUMP",.007,rx=-a)
 sphere((px+.51,.9,pz),(.43,.58,.55),teal,"FEED_PUMP")
 pipe((px-.28,.83,pz),(px+.18,.83,pz),.12,"FEED_PUMP",bright)
 flange((px+.92,.9,pz),(1,0,0),.36,"FEED_PUMP")
 tube([(px+.9,.9,pz),(.45,.9,pz),(1.7,.9,pz),(1.96,.95,pz-.25),(1.96,1.52,3.80),(1.1,1.85,2.2),(-.8,1.85,2.2)],.16,teal,"FEED_LINE")
 # Local transmitter station and cabinet, visual-only fittings.
-ix,iy,iz=-1.7,1.67,2.63
-box((ix,.12,iz),(.50,.14,.50),base,"LT")
-pipe((ix,.24,iz),(ix,1.36,iz),.05,"LT",steel)
-cyl((ix,iy,iz-.16),(ix,iy,iz+.17),.20,blue,"LT",vertices=64)
-torus((ix,iy,iz+.17),.195,.018,(0,0,1),bright,"LT")
-cyl((ix,iy,iz+.165),(ix,iy,iz+.188),.168,black,"LT",vertices=64)
-box((ix,iy-.32,iz),(.31,.19,.23),steel,"LT",.025)
-box((ix,iy-.48,iz),(.35,.13,.23),bright,"LT")
-for xx in [ix-.13,ix+.13]:cyl((xx,iy-.48,iz+.08),(xx,iy-.48,iz+.16),.028,bright,"LT",vertices=6)
+ix,iy,iz=-2.8,7.03,-.73
+# Original instrument specimen on drum platform: cast housing, display cover, manifold, bracket and cable gland.
+box((ix,6.43,iz),(.32,.10,.31),base,"LT")
+pipe((ix,6.47,iz),(ix,6.81,iz),.035,"LT",steel)
+box((ix,iy-.22,iz),(.30,.12,.20),steel,"LT",.012)
+box((ix,iy-.31,iz),(.35,.10,.23),bright,"LT",.016)
+cyl((ix,iy-.16,iz),(ix,iy-.075,iz),.067,bright,"LT",vertices=32)
+sphere((ix,iy,iz),(.16,.16,.14),blue,"LT",48)
+cyl((ix,iy,iz-.11),(ix,iy,iz+.15),.145,blue,"LT",vertices=64)
+torus((ix,iy,iz+.15),.137,.013,(0,0,1),blue,"LT")
+cyl((ix,iy,iz+.149),(ix,iy,iz+.165),.116,black,"LT",vertices=64)
+for xx in [ix-.11,ix+.11]:
+ cyl((xx,iy-.31,iz+.065),(xx,iy-.31,iz+.135),.023,bright,"LT",vertices=6)
+ cyl((xx,iy-.31,iz+.11),(xx,iy-.31,iz+.155),.016,steel,"LT",vertices=20)
+ box((xx,iy-.31,iz+.167),(.063,.011,.012),darksteel,"LT",.003)
+cyl((ix,iy-.31,iz+.08),(ix,iy-.31,iz+.148),.021,bright,"LT",vertices=6)
+box((ix,iy-.31,iz+.159),(.046,.012,.010),darksteel,"LT",.003)
+cyl((ix+.14,iy,iz),(ix+.22,iy,iz),.041,darksteel,"LT",vertices=6)
+tube([(ix+.22,iy,iz),(ix+.35,iy-.09,iz+.05),(ix+.43,6.66,iz+.13),(ix+.52,6.45,iz+.17)],.012,black,"LT",2)
+for xx,yy in [(ix-.43,7.53),(ix+.40,6.71)]:
+ cyl((xx,yy,-1.60),(xx,yy,-1.44),.025,bright,"LT",vertices=24)
+ box((xx,yy+.035,-1.435),(.070,.012,.023),darksteel,"LT",.004)
+tube([(ix-.11,iy-.33,iz+.04),(ix-.20,6.62,iz+.10),(ix-.46,6.82,-1.04),(ix-.43,7.53,-1.44)],.010,bright,"LT",2)
+tube([(ix+.11,iy-.33,iz+.04),(ix+.29,6.56,iz+.03),(ix+.42,6.62,-1.12),(ix+.40,6.71,-1.44)],.010,bright,"LT",2)
 # Local JB cabinet and field pushbuttons.
 jx,jy,jz=2.7,1.44,5.8
 box((jx,.15,jz),(.58,.18,.58),base,"JB")
@@ -289,7 +323,7 @@ cyl((ix2-.88,1.15,iz2),(ix2-.14,1.15,iz2),.49,steel,"ID_FAN",vertices=48)
 flange((ix2-.89,1.15,iz2),(1,0,0),.55,"ID_FAN",10)
 cyl((ix2+.20,.93,iz2),(ix2+1.23,.93,iz2),.38,blue,"ID_FAN")
 for i in range(20):
- a=2*pi*i/20;o=box((ix2+.74,.93+.40*cos(a),iz2+.40*sin(a)),(.86,.075,.042),blue,"ID_FAN",.006);o.rotation_euler.x=-a
+ a=2*pi*i/20;box((ix2+.74,.93+.40*cos(a),iz2+.40*sin(a)),(.86,.075,.042),blue,"ID_FAN",.006,rx=-a)
 box((ix2-.48,1.94,iz2),(.82,.77,.83),steel,"ID_FAN")
 box((ix2-.48,2.52,iz2-1.0),(.84,.72,2.2),steel,"ID_FAN",.04)
 # Distinct, recognizable educational valve bodies and observation instruments.
@@ -301,12 +335,17 @@ def control_valve(x,y,z,r,cat,paint):
  cyl((x,y+r*.98,z),(x,y+r*1.70,z),r*.55,bright,cat)
  for xx in [x-.09,x+.09]:box((xx,y+r*2.05,z),(.038,r*1.28,.10),paint,cat,.007)
  cyl((x,y+r*1.79,z),(x,y+r*2.48,z),.027,bright,cat)
- cyl((x,y+r*2.42,z),(x,y+r*2.57,z),r*1.30,paint,cat,vertices=48)
- sphere((x,y+r*2.57,z),(r*1.31,r*.46,r*1.31),paint,cat,48)
- torus((x,y+r*2.49,z),r*1.30,.019,(0,1,0),darksteel,cat)
+ cyl((x,y+r*2.42,z),(x,y+r*2.57,z),r*1.58,paint,cat,vertices=48)
+ sphere((x,y+r*2.57,z),(r*1.60,r*.62,r*1.60),paint,cat,48)
+ sphere((x,y+r*2.38,z),(r*1.55,r*.35,r*1.55),paint,cat,48)
+ torus((x,y+r*2.49,z),r*1.58,.019,(0,1,0),darksteel,cat)
  for i in range(8):
-  aa=2*pi*i/8;anchor((x+r*1.14*cos(aa),y+r*2.5,z+r*1.14*sin(aa)),.017,cat)
- box((x+.19,y+r*1.83,z+.14),(.19,.26,.13),darksteel,cat,.025)
+  aa=2*pi*i/8;anchor((x+r*1.44*cos(aa),y+r*2.5,z+r*1.44*sin(aa)),.017,cat)
+ box((x+.19,y+r*1.83,z+.14),(.22,.27,.15),darksteel,cat,.027)
+ box((x+.19,y+r*1.83,z+.221),(.17,.21,.014),black,cat,.008)
+ box((x+.19,y+r*1.83,z+.230),(.09,.035,.006),glass,cat,.003)
+ for dx in [-.075,.075]:
+  for dy in [-.09,.09]:cyl((x+.19+dx,y+r*1.83+dy,z+.22),(x+.19+dx,y+r*1.83+dy,z+.238),.008,bright,cat,vertices=6,be=0)
  for yy in [y+r*1.80,y+r*2.03]:
   cyl((x+.25,yy,z+.21),(x+.25,yy,z+.25),.043,bright,cat,vertices=24)
  tube([(x+.17,y+r*1.85,z+.2),(x+.39,y+r*2.14,z+.2),(x+.45,y+r*2.45,z+.08)],.013,bright,cat,2)
@@ -317,7 +356,13 @@ def isolation_valve(x,y,z,r,cat,paint=red):
  box((x,y+r*2.08,z),(.19,.13,.18),darksteel,cat,.02)
  cyl((x-.22,y+r*2.53,z),(x+.22,y+r*2.53,z),r*.83,paint,cat,vertices=32)
  box((x,y+r*3.21,z),(.14,.10,.12),darksteel,cat,.01)
- box((x,y+r*3.26,z+.065),(.088,.065,.018),yellow,cat,.004)
+ box((x,y+r*3.26,z+.065),(.044,.065,.018),red,cat,.004)
+ box((x-.046,y+r*3.26,z+.065),(.044,.065,.018),green,cat,.004)
+ for xx in [x-.22,x+.22]:
+  cyl((xx-.028,y+r*2.53,z),(xx+.028,y+r*2.53,z),r*.88,bright,cat,vertices=40)
+  for i in range(4):
+   a=2*pi*i/4;yy=y+r*2.53+r*.62*cos(a);zz=z+r*.62*sin(a);cyl((xx-.036,yy,zz),(xx+.036,yy,zz),.012,darksteel,cat,vertices=6,be=0)
+ tube([(x+.16,y+r*2.62,z+.14),(x+.35,y+r*2.25,z+.18),(x+.41,y+r*1.4,z+.08)],.012,bright,cat,2)
  box((x+.17,y+r*2.66,z+.10),(.105,.14,.084),darksteel,cat,.012)
 # Water control valve and visible positioner along the illustrative feedwater equipment.
 control_valve(1.04,.90,5.4,.16,"FEEDWATER_CONTROL",teal)
@@ -413,20 +458,90 @@ for dx in [-.19,.19]:
 for y in [1.65,4.95]:
  for z in [fz-1.15,fz+1.15]:cyl((fx-2.98,y,z),(fx-2.89,y,z),.035,bright,"WATER_WALL",vertices=6)
 
-# Join objects by component/material for efficient WebGL and original authoring metadata.
+# Independent original surrounding process silhouettes. These are scenery only, not functional piping.
+# Closer tall vertical vessels provide recognizable industrial depth without copying another scene.
+for k,(xx,zz,h,rad) in enumerate([(-17.3,-20.6,18.5,1.13),(-10.5,-23.5,23.8,1.23),(-4.5,-20.8,17.8,1.06),(3.8,-25.1,25.5,1.30),(10.5,-20.6,20.8,1.16),(17.0,-23.4,17.3,.95)]):
+ cat="BOILER_CONTEXT"
+ box((xx,.11,zz),(rad*2.9,.20,rad*2.9),base,cat,.04)
+ cyl((xx,.16,zz),(xx,1.35,zz),rad*1.06,darksteel,cat,vertices=40)
+ cyl((xx,1.35,zz),(xx,h-.50,zz),rad,steel,cat,vertices=48,be=.012)
+ sphere((xx,h-.50,zz),(rad,rad*.4,rad),bright,cat,32)
+ for yy in [2.1,4.8,8.5,12.2,16.0,20.2]:
+  if yy<h-.55:torus((xx,yy,zz),rad+.012,.016,(0,1,0),bright,cat)
+ for yy in [5.0,10.7,15.5,20.0]:
+  if yy>h-1.2:continue
+  rr=rad+.39
+  cyl((xx,yy-.055,zz),(xx,yy+.055,zz),rr,darksteel,cat,vertices=48)
+  for level in [yy+.48,yy+.94]:torus((xx,level,zz),rr-.035,.024,(0,1,0),yellow,cat)
+  for j in range(12):
+   a=j*2*pi/12;pipe((xx+rr*cos(a),yy,zz+rr*sin(a)),(xx+rr*cos(a),yy+.96,zz+rr*sin(a)),.019,cat,yellow)
+  for j in range(4):
+   a=j*pi/2;pipe((xx+(rad-.02)*cos(a),yy-.64,zz+(rad-.02)*sin(a)),(xx+(rr-.03)*cos(a),yy,zz+(rr-.03)*sin(a)),.027,cat,darksteel)
+ for dx in [-.18,.18]:pipe((xx+dx,.30,zz+rad+.15),(xx+dx,h-1.1,zz+rad+.15),.023,cat,yellow)
+ for j in range(int((h-1.5)/.36)):
+  yy=.65+j*.36;pipe((xx-.18,yy,zz+rad+.15),(xx+.18,yy,zz+rad+.15),.016,cat,yellow)
+ # Original decorative insulated pipe stubs (no actual system topology).
+ for yy in [3.7,7.3,12.0]:
+  if yy<h-2:
+   tube([(xx+rad,yy,zz),(xx+rad+.35,yy,zz),(xx+rad+.78,yy-.25,zz),(xx+rad+.80,yy-.90,zz)],.12,steel,cat,2)
+ # Background perimeter supports and concrete yard wall.
+for x in [-17.5,-13.5,-9.5,-5.5,-1.5,2.5,6.5,10.5,14.5,18.5]:
+ box((x,1.0,-16.7),(.23,2.0,.30),base,"BOILER_CONTEXT",.025)
+ if x<18:box((x+2.0,.85,-16.7),(3.82,1.70,.18),concrete,"BOILER_CONTEXT",.015)
+# Original visual cable raceway beside the furnace and drum, not an electrical design.
+for xx in [-6.5,-4.2,-1.2,1.9]:
+ box((xx,.15,3.15),(.25,.25,.25),base,"CABLE_RACEWAY")
+ box((xx,1.88,3.15),(.06,3.4,.06),steel,"CABLE_RACEWAY",.008)
+ box((xx,3.58,3.15),(.40,.065,.15),steel,"CABLE_RACEWAY")
+for z in [3.02,3.28]:box((-2.3,3.66,z),(8.7,.10,.045),steel,"CABLE_RACEWAY",.008)
+for i in range(35):box((-6.5+i*.245,3.62,3.15),(.045,.035,.31),darksteel,"CABLE_RACEWAY",.003)
+for z in [3.08,3.16,3.23]:pipe((-6.55,3.61,z),(1.97,3.61,z),.025,"CABLE_RACEWAY",black)
+# Drum relief valve specimen pair and visible level indicator. Visual identification only; no ratings or operation.
+for xx in [-5.65,-4.90]:
+ y,z=8.05,-2.35
+ pipe((xx,7.90,z),(xx,y+.22,z),.09,"PSV_DRUM",bright)
+ flange((xx,y+.09,z),(0,1,0),.145,"PSV_DRUM",8)
+ cyl((xx,y+.15,z),(xx,y+.38,z),.12,red,"PSV_DRUM",vertices=40)
+ sphere((xx,y+.40,z),(.14,.14,.15),red,"PSV_DRUM",32)
+ cyl((xx,y+.44,z),(xx,y+.78,z),.10,red,"PSV_DRUM",r2=.084,vertices=40)
+ cyl((xx,y+.78,z),(xx,y+.86,z),.12,darksteel,"PSV_DRUM",vertices=32)
+ pipe((xx,y+.37,z),(xx,y+.37,z+.22),.08,"PSV_DRUM",steel)
+ flange((xx,y+.37,z+.21),(0,0,1),.12,"PSV_DRUM",6)
+lgx,lgy,lgz=-5.20,7.03,-1.40
+for yy in [lgy-.45,lgy+.45]:
+ tube([(lgx,yy,lgz-.15),(lgx,yy,lgz+.05),(lgx+.24,yy,lgz+.05)],.033,steel,"LG_DRUM",2)
+ cyl((lgx+.24,yy-.085,lgz+.05),(lgx+.24,yy+.085,lgz+.05),.066,steel,"LG_DRUM",vertices=24)
+ box((lgx+.24,yy,lgz+.11),(.19,.06,.05),red,"LG_DRUM",.006)
+box((lgx+.24,lgy,lgz+.05),(.18,.76,.12),steel,"LG_DRUM",.018)
+box((lgx+.24,lgy,lgz+.115),(.105,.65,.014),black,"LG_DRUM",.005)
+box((lgx+.24,lgy-.08,lgz+.126),(.075,.37,.009),teal,"LG_DRUM",.005)
+for j in range(5):
+ yy=lgy-.26+j*.13
+ for xx in [lgx+.18,lgx+.30]:cyl((xx,yy,lgz+.12),(xx,yy,lgz+.145),.013,bright,"LG_DRUM",vertices=6)
+
+# One mesh per material and group; preserve editable component identities and door pivot.
 groups={}
-for (cat,mn),os in objects.items():
- bpy.ops.object.select_all(action='DESELECT')
- for o in os:o.select_set(True)
- bpy.context.view_layer.objects.active=os[0]
- if len(os)>1:bpy.ops.object.join()
- o=bpy.context.object;o.name=cat+'__'+mn.replace(' ','_');bpy.ops.object.transform_apply(location=False,rotation=True,scale=True);groups.setdefault(cat,[]).append(o)
+for (cat,mn),parts in objects.items():
+ verts=[];faces=[];flags=[]
+ pivot=v((jx-.345,jy,jz+.258)) if cat=="DOOR" else Vector((0,0,0))
+ for vs,fs,smooth in parts:
+  off=len(verts);verts.extend(tuple(Vector(q)-pivot) for q in vs)
+  faces.extend(tuple(i+off for i in f) for f in fs);flags.extend([smooth]*len(fs))
+ name=cat+'__'+mn.replace(' ','_')
+ mesh=bpy.data.meshes.new(name);mesh.from_pydata(verts,[],faces);mesh.update()
+ for f,flag in zip(mesh.polygons,flags):f.use_smooth=flag
+ mesh.materials.append(bpy.data.materials[mn])
+ # Planar UVs support material layers; local projection preserves surface scale.
+ uv=mesh.uv_layers.new(name='UVMap')
+ for poly in mesh.polygons:
+  ax=max(range(3),key=lambda t:abs(poly.normal[t]));dims=[t for t in range(3) if t!=ax]
+  for li in poly.loop_indices:
+   p=mesh.vertices[mesh.loops[li].vertex_index].co;uv.data[li].uv=(p[dims[0]]*.22,p[dims[1]]*.22)
+ o=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(o);groups.setdefault(cat,[]).append(o)
 for cat,os in groups.items():
  root=bpy.data.objects.new(cat,None);bpy.context.collection.objects.link(root)
  if cat=="DOOR":root.location=v((jx-.345,jy,jz+.258))
- bpy.context.view_layer.update()
- for o in os:
-  mx=o.matrix_world.copy();o.parent=root;o.matrix_world=mx
+ for o in os:o.parent=root
 out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/boiler-preview.glb'
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_apply=True,export_yup=True,export_materials='EXPORT',export_animations=False)
 print('SA ORIGINAL BOILER SAMPLE',len(groups),'component groups',len(bpy.data.objects),'objects',out)

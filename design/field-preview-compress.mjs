@@ -1,8 +1,6 @@
-import { NodeIO } from '@gltf-transform/core';
-import { KHRDracoMeshCompression } from '@gltf-transform/extensions';
-import { draco, dedup } from '@gltf-transform/functions';
+import {NodeIO} from '@gltf-transform/core';
+import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
+import {dedup,prune,weld,draco} from '@gltf-transform/functions';
 import draco3d from 'draco3dgltf';
-const io=new NodeIO().registerExtensions([KHRDracoMeshCompression]).registerDependencies({'draco3d.encoder':await draco3d.createEncoderModule()});
-const d=await io.read(process.argv[2]);
-await d.transform(dedup(),draco({method:'edgebreaker',encodeSpeed:5,decodeSpeed:5,quantizePosition:14,quantizeNormal:10,quantizeTexcoord:12}));
-await io.write(process.argv[3],d);
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'draco3d.encoder':await draco3d.createEncoderModule(),'draco3d.decoder':await draco3d.createDecoderModule()});
+const doc=await io.read(process.argv[2]);await doc.transform(weld(),dedup(),prune(),draco({method:'edgebreaker',quantizePosition:14,quantizeNormal:10,quantizeTexcoord:12}));await io.write(process.argv[3],doc);
