@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "source": "Original SA Engineering Blender geometry; conceptual training models; not OEM files",
+  "modules": [
+    {
+      "name": "bearing.glb",
+      "size": 31696,
+      "sha256": "06afb4e74c585b3622fe98665f2e9c5de8156a4c2872439487fe394981a1990f",
+      "nodes": 6,
+      "meshes": 5
+    },
+    {
+      "name": "cond.glb",
+      "size": 43464,
+      "sha256": "bf318db1701b7dd7b66e70e6d55babd9897c7cd4cc99f556b73337d2d29145b7",
+      "nodes": 10,
+      "meshes": 8
+    },
+    {
+      "name": "fd.glb",
+      "size": 94252,
+      "sha256": "cfcf4e0853ce2baa988e2c55cdea24928554ad5cdda481313fd87b4c5d0089cd",
+      "nodes": 66,
+      "meshes": 13
+    },
+    {
+      "name": "feed.glb",
+      "size": 55444,
+      "sha256": "8ead66451dba3f5e928ebeaa7418b80fc027ca9b8f6fe15f2c092fea4e6f221f",
+      "nodes": 15,
+      "meshes": 10
+    },
+    {
+      "name": "localLT.glb",
+      "size": 55648,
+      "sha256": "4e759cc6c121eb14d4cac9cc9eab610ab157519abd5344afea8d6b2670f378fd",
+      "nodes": 15,
+      "meshes": 10
+    },
+    {
+      "name": "lt.glb",
+      "size": 55556,
+      "sha256": "f417e38a70fc4a0166774711b0a6e3e7b469955ca9d91a9dc9a9ef385330d792",
+      "nodes": 15,
+      "meshes": 10
+    },
+    {
+      "name": "lube.glb",
+      "size": 43436,
+      "sha256": "a9da859cc48a29c94ebe7cf9889fa81c45998e9010de7cf0f07439c07d42051b",
+      "nodes": 10,
+      "meshes": 8
+    },
+    {
+      "name": "lv.glb",
+      "size": 108944,
+      "sha256": "8158d793bf58a58046348a46e0a2c7952bfdf4a1fc8e69059d87f09240e63554",
+      "nodes": 59,
+      "meshes": 14
+    },
+    {
+      "name": "pt.glb",
+      "size": 43440,
+      "sha256": "474e76f8acb06525710743106290dabae21dd8526c355266823b7f59586a2e95",
+      "nodes": 10,
+      "meshes": 8
+    },
+    {
+      "name": "pump.glb",
+      "size": 149640,
+      "sha256": "c027af8fff94c4aa990466b68f80ba337ed5a0c4efa83a14ebf9285eb80a397e",
+      "nodes": 113,
+      "meshes": 24
+    },
+    {
+      "name": "speed.glb",
+      "size": 31480,
+      "sha256": "25eff3ff71d53bf861799a887c1ae6383834d90cccf5cf21cc3895f989101a23",
+      "nodes": 6,
+      "meshes": 5
+    },
+    {
+      "name": "steam.glb",
+      "size": 55528,
+      "sha256": "90f2572524781c984e9bec69d6c21e1271e7bb00550bcbd480797175a0a8e867",
+      "nodes": 15,
+      "meshes": 10
+    },
+    {
+      "name": "turbine.glb",
+      "size": 118960,
+      "sha256": "2de4e5c1d3f266bd5360012d69cd1eb824022680da32d5d6bdce06541594c17c",
+      "nodes": 180,
+      "meshes": 17
+    },
+    {
+      "name": "tv.glb",
+      "size": 107740,
+      "sha256": "edc36d149edddde1c6f5c45b597001f31e526a95144253eac41e9bbabc6907b9",
+      "nodes": 59,
+      "meshes": 14
+    },
+    {
+      "name": "vib.glb",
+      "size": 31496,
+      "sha256": "db8f904787bf6797087f0bc2dd441b3c4bac814617792fe3018333a997d4dce0",
+      "nodes": 6,
+      "meshes": 5
+    }
+  ]
+}

@@ -493,3 +493,27 @@ bpy.context.view_layer.objects.active=next(iter(bpy.context.scene.objects))
 out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/openplant/plant.glb'
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_yup=True,export_materials='EXPORT',export_animations=False,export_cameras=False,export_lights=False,export_extras=True)
 print('SA_ORIGINAL_OPEN_PLANT', len(bpy.context.scene.objects),'objects',len(meshes),'reusable meshes',os.path.getsize(out),'bytes')
+
+# Optional modular inspection files: export original component geometry from
+# this authored scene only. No downloaded meshes or competitor assets.
+module_prefixes={
+ 'localLT':['LOCAL_LT_DISPLAY'], 'lt':['LT501_DRUM'], 'pt':['PT501_DRUM'],
+ 'feed':['BFW_FT501'], 'steam':['MAIN_STEAM_FT502'],
+ 'cond':['CONDENSER_PT502'], 'lube':['LUBE_PT504'],
+ 'lv':['BFW_LV501'], 'tv':['STEAM_TV501'],
+ 'pump':['BFW_P501'], 'speed':['TURBINE_ST501'],'vib':['TURBINE_VT501'],
+ 'bearing':['TURBINE_TT503'], 'fd':['FD_FAN_MOTOR','FAN_VOLUTE','FAN_SUCTION','FAN_DUCT','FAN_FOUNDATION'],
+ 'turbine':['TURBINE_CASING','TURBINE_SPLIT_RING','TURBINE_CASTING_REINFORCEMENT','TURBINE_CAST_TRANSITION','TURBINE_SPLIT_FLANGE','TURBINE_SPLIT_STUD','CASING_HORIZONTAL_SPLIT','SPLIT_LINE_BOLT','BEARING_PEDESTAL','BEARING_HOUSING','TURBINE_SHAFT','COUPLING_GUARD','GENERATOR','TURBINE_BASEFRAME'],
+}
+if '--' in sys.argv and len(sys.argv)>sys.argv.index('--')+2:
+    module_dir=sys.argv[sys.argv.index('--')+2]
+    os.makedirs(module_dir,exist_ok=True)
+    for key,prefixes in module_prefixes.items():
+        bpy.ops.object.select_all(action='DESELECT')
+        chosen=[obj for obj in bpy.context.scene.objects if any(obj.name==p or obj.name.startswith(p+'_') or obj.name.startswith(p+'.') for p in prefixes)]
+        if not chosen:raise RuntimeError('No original geometry for '+key)
+        for obj in chosen:obj.select_set(True)
+        bpy.context.view_layer.objects.active=chosen[0]
+        target=os.path.join(module_dir,key+'.glb')
+        bpy.ops.export_scene.gltf(filepath=target,export_format='GLB',use_selection=True,export_yup=True,export_materials='EXPORT',export_animations=False,export_cameras=False,export_lights=False,export_extras=True)
+        print('SA_ORIGINAL_COMPONENT',key,len(chosen),'objects',os.path.getsize(target),'bytes')
