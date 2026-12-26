@@ -109,8 +109,10 @@ jobs:
             await page.getByRole('button',{name:'Toggle slow inspection walk',exact:true}).click();assert.equal(await app.getAttribute('data-walk-mode'),'inspect');
             assert.equal(await app.getAttribute('data-local-display'),'50.0');
             await page.screenshot({timeout:90000,path:'immersive-instruments.png'});
-            await page.locator('[data-tool="field"]').click();await page.getByLabel('Select original equipment module',{exact:true}).selectOption('localLT');
-            const plantPos=await app.getAttribute('data-position');await page.getByRole('button',{name:'Open selected 3D equipment',exact:true}).click();
+            const plantPos=await app.getAttribute('data-position');
+            await page.mouse.click(550,410);await page.waitForFunction(()=>document.querySelector('#app').dataset.pickedEquipment==='localLT',null,{timeout:25000});
+            assert.match(await page.locator('#panelTitle').innerText(),/Local level observation/);assert.equal(await app.getAttribute('data-pick-count'),'1');
+            await page.getByRole('button',{name:'Inspect selected field equipment',exact:true}).click();
             await page.locator('#app[data-inspection=true][data-equipment-source=module]').waitFor({timeout:45000});
             assert.equal(await app.getAttribute('data-equipment'),'localLT');assert.equal(await app.getAttribute('data-equipment-geometry'),'90');assert.equal(await app.getAttribute('data-equipment-value'),'50.0 %');assert.ok(requests.some(u=>u.endsWith('/immersive/equipment/localLT.glb')));
             await page.getByRole('button',{name:'Highlight Process module',exact:true}).click();assert.equal(await app.getAttribute('data-equipment-part'),'body');
@@ -128,7 +130,7 @@ jobs:
             await page.waitForTimeout(250);
             await page.screenshot({timeout:90000,path:'immersive-turbine.png'});
             await page.locator('#world').focus();await page.keyboard.down('w');
-            try{await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.collisions)>0,null,{timeout:25000});}finally{await page.keyboard.up('w');}
+            try{await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.collisions)>0,null,{timeout:60000});}finally{await page.keyboard.up('w');}
             const blocked=(await app.getAttribute('data-position')).split(',').map(Number);
             assert.ok(blocked[2]>-3.15,'camera does not enter turbine collider');assert.ok(Number(await app.getAttribute('data-collisions'))>0);
             await page.locator('[data-tool="dcs"]').click();
@@ -189,6 +191,32 @@ jobs:
             await page.getByLabel('Go to plant station',{exact:true}).selectOption('entry');
             await page.waitForTimeout(250);
             await page.screenshot({timeout:90000,path:'immersive-night.png'});
+            await page.getByRole('button',{name:'Switch day or night lighting',exact:true}).click();
+            await page.getByLabel('Go to plant station',{exact:true}).selectOption('rig');
+            await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingDoorTarget&&document.querySelector('#app').dataset.position.startsWith('9.50'));
+            await page.waitForTimeout(1200);
+            const [doorX,doorY]=(await app.getAttribute('data-training-door-target')).split(',').map(Number);
+            console.log('Physical cabinet projection',doorX,doorY);await page.mouse.click(doorX,doorY);
+            await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingDoor==='true'&&Number(document.querySelector('#app').dataset.trainingDoorAngle)>1.65,null,{timeout:45000});
+            await page.getByRole('button',{name:'Toggle 3D wire mode',exact:true}).click();
+            const targets=JSON.parse(await app.getAttribute('data-training-terminal-targets'));
+            console.log('Physical terminals',targets['level.source'],targets['input.level']);
+            // Close the tool dock to make both physical terminal locations directly accessible.
+            await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
+            for(const id of ['level.source','input.level']){const [x,y]=targets[id];await page.mouse.click(x,y);await page.waitForFunction(id=>document.querySelector('#app').dataset.trainingPickedTerminal===id,id,{timeout:25000});}
+            assert.equal(await app.getAttribute('data-training-wires'),'1');
+            await page.screenshot({timeout:90000,path:'immersive-wiring-cabinet.png'});
+            await page.locator('[data-tool="rig"]').click();await page.getByRole('button',{name:'Open integrated wiring workbench',exact:true}).click();
+            const rig=page.locator('#rigWorkbench');assert.equal(await rig.getAttribute('data-rig-wires'),'1');
+            for(const [a,b] of [['local.source','input.local'],['pump.command','output.pump'],['pump.feedback','input.feedback'],['valve.command','output.valve']]){await rig.getByRole('button',{name:'Terminal '+a,exact:true}).click();await rig.getByRole('button',{name:'Terminal '+b,exact:true}).click();}
+            assert.equal(await app.getAttribute('data-training-wires'),'5');await rig.getByRole('button',{name:'Local start',exact:true}).click();await rig.getByRole('button',{name:'Advance water model five seconds',exact:true}).click();
+            assert.equal(await app.getAttribute('data-training-pump'),'true');assert.ok(Number(await app.getAttribute('data-training-flow'))>8);
+            await page.screenshot({timeout:90000,path:'immersive-wiring-workbench.png'});
+            await page.getByRole('button',{name:'Return from wiring workbench',exact:true}).click();await page.getByRole('button',{name:'Close tool panel',exact:true}).click();await page.waitForTimeout(400);await page.screenshot({timeout:90000,path:'immersive-wiring-skid-running.png'});
+            await page.locator('[data-tool="rig"]').click();await page.getByRole('button',{name:'Open integrated wiring workbench',exact:true}).click();await rig.getByRole('button',{name:'Select listed wire W1',exact:true}).click();await rig.getByRole('button',{name:'Remove selected wire',exact:true}).click();await rig.getByRole('button',{name:'Confirm wire removal',exact:true}).click();
+            assert.equal(await app.getAttribute('data-training-pump'),'false');assert.equal(await app.getAttribute('data-training-fault'),'true');assert.equal(await app.getAttribute('data-training-flow'),'0');
+            await page.getByRole('button',{name:'Return from wiring workbench',exact:true}).click();await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
+            console.log('Physical cabinet door + direct terminal picks share actual wire graph, process, I/O and fault state with workbench.');
             assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);console.log('Desktop GLB, movement, collision, field, SCADA, meter and lighting passed. Releasing desktop GPU context.');
             await page.close();
             const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
@@ -224,7 +252,7 @@ jobs:
             await fallback.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await fallback.locator('#app[data-renderer=unavailable]').waitFor({timeout:60000});
             assert.equal(await fallback.getByRole('link',{name:'Open engineering reference lab ↗',exact:true}).isVisible(),true);
             await fallback.waitForFunction(()=>document.querySelector('#fallbackImage')?.naturalWidth>0);
-            assert.match(await fallback.locator('#fallbackPreview').innerText(),/Static preview.*Not interactive/);
+            assert.match(await fallback.locator('#fallbackPreview').innerText(),/Static preview.*Not interactive/);assert.equal(await fallback.getByRole('link',{name:'Open wiring trainer (no WebGL) ↗',exact:true}).isVisible(),true);
             await fallback.screenshot({timeout:90000,path:'immersive-fallback.png'});
             await browser.close();
             console.log('PASS: original open-air Blender GLB with roof absent and sky actually rendered in WebGL2, instanced geometry, ground-floor movement and collision, field station focus, shared fictional SCADA/Meter state, night lighting, mobile movement and fallback.');

@@ -33,3 +33,6 @@
 #app[data-inspection=true] .telemetry{display:none!important}
 
 #rendererState{cursor:pointer;padding:7px 8px;line-height:1.1}#rendererState:disabled{cursor:default;opacity:.8}@media(max-width:700px){#rendererState{font-size:8px;padding:6px 5px}}
+
+.rig-overlay{position:absolute;inset:0;z-index:40;background:#0c1922;overflow:auto;padding:16px max(12px,calc((100vw - 1320px)/2));overscroll-behavior:contain;touch-action:pan-y}.rig-overlay[hidden]{display:none}.rig-overlay-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 2px 12px;color:#afd1d9}.rig-overlay-top button{background:#244650;color:#d9f3ee;border:1px solid #57818a;border-radius:6px;padding:9px 12px;cursor:pointer}.rig-overlay-top small{font-size:10px;letter-spacing:.1em}.rig-overlay .wire-rig h1{font-size:clamp(18px,3vw,30px)}.rig-overlay .wire-rig svg{touch-action:pan-y}.rig-overlay .wire-rig button{touch-action:manipulation}
+@media(max-width:700px){.rig-overlay{padding:8px}.rig-overlay-top small{font-size:9px}}
