@@ -171,5 +171,5 @@ function mount(parent,ctx){
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>queue()):null;observer?.observe(world);
  paintInfo();queue();return {available:true,update(r){readings={...readings,...r};paintInfo();queue();},render:queue,destroy(){observer?.disconnect();if(raf)cancelAnimationFrame(raf);raf=0;}};
 }
-window.SA_PLANT_SCENE={mount,geometry:()=>buildGeometry(),project,camera,fitDistance};
+window.SA_PLANT_SCENE={mount,geometry:()=>buildGeometry(),project,camera,fitDistance,primitives:Object.freeze({V,add,sub,mul,dot,cross,unit,clamp,face,box,cyl,ellipsoid,pipe,flange})};
 })();
