@@ -60,6 +60,8 @@ jobs:
             assert.equal(await lab.locator('[data-lube-metric="difference"]').innerText(),'0.3 bar');
             const error=await page.evaluate(async()=>{
               const m=await import('/lube-gpu.js'),T=await import('/vendor/three-r185/three.module.min.js'),e=window.SA_PLANT_SCENE;
+              const smoothed=m.blendFaceNormal([1,0,0],[[1,0,0],[Math.cos(Math.PI/9),Math.sin(Math.PI/9),0],[0,0,1]]);
+              if(!(smoothed[0]>.9&&smoothed[1]>.1&&Math.abs(smoothed[2])<1e-12))throw Error('smooth rounded faces without softening hard edges');
               let max=0;
               for(const [w,h] of [[1020,510],[1300,580],[350,345]])for(const yaw of [.48,-.2,1.1])for(const pitch of [.3,.7]){
                 const camera=e.camera(yaw,pitch,13);camera.pos=e.primitives.add(camera.pos,[0,-.65,0]);
