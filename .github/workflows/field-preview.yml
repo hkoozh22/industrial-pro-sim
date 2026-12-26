@@ -1,0 +1,96 @@
+name: Original field workshop sample acceptance
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['public/immersive/**','public/vendor/three-r185/**','design/field-preview.py','.github/workflows/field-preview.yml']
+permissions:
+  contents: read
+jobs:
+  field-visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Original independent compressed Blender scene
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json, struct, hashlib
+          p=Path('public/immersive/field-preview/field.glb')
+          b=p.read_bytes()
+          assert b[:4]==b'glTF' and len(b)==struct.unpack_from('<I',b,8)[0]
+          j=json.loads(b[20:20+struct.unpack_from('<I',b,12)[0]])
+          manifest=json.loads(p.with_name('source.json').read_text())
+          assert 'Blender' in manifest['blender_generator'] and 'glTF-Transform' in j['asset']['generator']
+          assert len(b)==manifest['compressed_bytes'] and hashlib.sha256(b).hexdigest()==manifest['compressed_sha256']
+          for source_key,hash_key in [('source_file','source_sha256'),('compression_source','compression_source_sha256')]:
+              assert hashlib.sha256(Path(manifest[source_key]).read_bytes()).hexdigest()==manifest[hash_key]
+          assert len(j['nodes'])==80 and len(j['meshes'])==64
+          assert 'KHR_draco_mesh_compression' in j.get('extensionsUsed',[])
+          assert len(b)<3000000
+          names={n['name'] for n in j['nodes']}
+          assert {'LT','PUMP','VALVE','JB','DOOR','VESSEL','ROTOR','GROUND','BACKGROUND'}<=names
+          print('Original fictional sample',len(b),'bytes',hashlib.sha256(b).hexdigest())
+          PY
+          node --input-type=module --check < public/immersive/field-preview/field.js
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Actual original interactive field GPU sample and mobile
+        shell: bash
+        run: |
+          cp index.html public/index.html
+          python -m http.server 8123 --bind 127.0.0.1 --directory public >/tmp/field-preview-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do if curl -fs http://127.0.0.1:8123/immersive/field-preview/ >/dev/null; then break; fi; sleep .2; done
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const url='http://127.0.0.1:8123/immersive/field-preview/';
+            for(const mobile of [false,true]){
+              const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
+              page.setDefaultTimeout(90000);const errors=[],requests=[];
+              page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram|GL_INVALID|could not render/i.test(m.text()))errors.push(m.text())});
+              page.on('response',r=>{if(r.ok())requests.push(r.url())});
+              await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')||r.request().url().startsWith('blob:')?r.continue():r.abort());
+              await page.goto(url,{waitUntil:'domcontentloaded'});
+              const app=page.locator('#app[data-ready=true][data-model=original-glb][data-photo=ready][data-sky=ready]');await app.waitFor();
+              await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.frame)>2);
+              assert.equal(await app.getAttribute('data-meshes'),'64');assert.equal(await app.getAttribute('data-pump'),'true');assert.ok(Number(await app.getAttribute('data-flow'))>0);
+              assert.ok(requests.some(x=>x.endsWith('field.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));
+              const prefix=mobile?'field-mobile':'field-desktop';
+              await page.screenshot({path:prefix+'-overview.png',timeout:90000});
+              await page.getByRole('button',{name:'LT-701',exact:true}).click();
+              assert.equal(await app.getAttribute('data-view'),'level');assert.ok(await page.getByRole('heading',{name:'Level transmitter'}).isVisible());
+              await page.screenshot({path:prefix+'-level.png',timeout:90000});
+              if(!mobile){
+                await page.getByRole('button',{name:'Simulate bad signal',exact:true}).click();assert.equal(await app.getAttribute('data-level'),'BAD');assert.equal(await app.getAttribute('data-pump'),'false');assert.equal(await app.getAttribute('data-fault'),'true');
+                await page.screenshot({path:prefix+'-fault.png',timeout:90000});
+                await page.getByRole('button',{name:'Restore signal',exact:true}).click();await page.getByRole('button',{name:'Reset virtual fault',exact:true}).click();assert.equal(await app.getAttribute('data-fault'),'false');
+              }
+              await page.getByRole('button',{name:'Pump',exact:true}).click();
+              await page.getByRole('button',{name:'Stop',exact:true}).click();assert.equal(await app.getAttribute('data-pump'),'false');
+              await page.getByRole('button',{name:'Start virtual pump',exact:true}).click();assert.equal(await app.getAttribute('data-pump'),'true');
+              await page.screenshot({path:prefix+'-pump.png',timeout:90000});
+              await page.getByRole('button',{name:'Valve',exact:true}).click();await page.getByRole('button',{name:'Close virtual valve',exact:true}).click();assert.equal(Number(await app.getAttribute('data-valve')),0);assert.equal(Number(await app.getAttribute('data-flow')),0);
+              await page.getByRole('button',{name:'Open 72%',exact:true}).click();assert.ok(Number(await app.getAttribute('data-valve'))>=71);assert.ok(Number(await app.getAttribute('data-flow'))>0);
+              await page.screenshot({path:prefix+'-valve.png',timeout:90000});
+              await page.getByRole('button',{name:'JB',exact:true}).click();await page.getByRole('button',{name:'Open / close cover',exact:true}).click();assert.equal(await app.getAttribute('data-door'),'true');
+              await page.waitForTimeout(1300);await page.screenshot({path:prefix+'-box.png',timeout:90000});
+              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
+              await page.close();
+            }
+            await browser.close();console.log('PASS actual GLB, local photo PBR, mobile and desktop, shared virtual signals, field display/flow/pump/valve, opening enclosure');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-field-workshop-sample
+          path: field-*.png
