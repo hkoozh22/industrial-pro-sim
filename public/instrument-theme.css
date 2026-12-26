@@ -1,0 +1,74 @@
+/* SA Engineering — unified instrumentation console. Functional charts retain their own units and meanings. */
+:root{--sa-console:#102531;--sa-panel:#193745;--sa-steel:#294a59;--sa-grid:#cadde0;--sa-ink:#173943;--sa-signal:#216b80;--sa-cyan:#88d2d7;--sa-paper:#f8fbfb;--sa-line:#b2c9d0;--sa-amber:#d69d54;--sa-codefont:ui-monospace,SFMono-Regular,Consolas,monospace;}
+body.instrument-console,body.instrument-cad{background-color:#e4eef0;background-image:linear-gradient(#4f89950a 1px,transparent 1px),linear-gradient(90deg,#4f89950a 1px,transparent 1px);background-size:24px 24px;color:var(--sa-ink)}
+/* Control-cabinet rail and workstation toolbar. */
+.instrument-console .rail{background:linear-gradient(170deg,#142b35,#10232e 68%,#0e1d27);border-right:1px solid #456875;box-shadow:4px 0 22px #17364324}
+.instrument-console .rail .saBrand{border-bottom:1px solid #4c6975}
+.instrument-console .rail nav button{min-height:42px;border-radius:5px;gap:10px;color:#d4e3e5;border:1px solid transparent}
+.instrument-console .rail nav button .navTag{display:inline-grid;place-items:center;flex:0 0 37px;width:37px;height:25px;border:1px solid #65838d;border-radius:5px;background:#142a36;font:700 10px var(--sa-codefont);letter-spacing:.2px;color:#b3d8dc;margin:0}
+.instrument-console .rail nav button.active{background:#234656;border-color:#588390;box-shadow:inset 3px 0 #88d2d7;color:#fff}
+.instrument-console .rail nav button.active .navTag{background:#b2dfe1;color:#12333e;border-color:#b2dfe1}
+.instrument-console .rail nav button:hover{background:#244450;border-color:#597987}
+.instrument-console .rail .bottom{border-top-color:#4e6974;letter-spacing:.12em;font-family:var(--sa-codefont)}
+.instrument-console .top{background:linear-gradient(110deg,#17323f,#234955);border-bottom:2px solid #6c929e;box-shadow:0 5px 16px #112c3a24;color:#e3f4f5}
+.instrument-console .crumb{color:#e1f4f5;font-size:12px;font-weight:750;letter-spacing:.04em}
+.instrument-console .search{background:#f1f7f8;border:1px solid #88a8b3;border-radius:6px;color:#214351}
+.instrument-console .search input{color:#173943}.instrument-console .search input::placeholder{color:#58737d}
+.instrument-console .saFocusBtn,.instrument-console .menu{background:#294c5a;color:#e5f5f5;border:1px solid #6e949a;border-radius:5px}
+.instrument-console .status{color:#d4e8e9;font-size:11px;letter-spacing:.03em}.instrument-console .status .dot{background:#94bac2}
+.instrument-console .content{position:relative}
+.instrument-console .pageTitle{color:#183c48;letter-spacing:-.75px}
+.instrument-console .disciplineIntro{position:relative;overflow:hidden;background-color:#1b3b49;background-image:linear-gradient(#83c9d60b 1px,transparent 1px),linear-gradient(90deg,#83c9d60b 1px,transparent 1px),linear-gradient(125deg,#17323f,#254d59);background-size:22px 22px,22px 22px,100% 100%;border:1px solid #638a96;border-radius:9px;box-shadow:0 5px 16px #1636431c;padding:17px 19px;color:#e7f4f5}
+.instrument-console .disciplinePlate{display:flex;align-items:center;gap:15px;min-width:0}
+.instrument-console .disciplineCode{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border:2px solid #99d1d5;background:#112b38;color:#d0f5f4;border-radius:50%;font:700 13px var(--sa-codefont);box-shadow:0 0 0 5px #acd8dc14}
+.instrument-console .disciplineIntro small{color:#a3dade;font-family:var(--sa-codefont);font-size:10px;letter-spacing:.14em}
+.instrument-console .disciplineIntro p{color:#e4f2f3;margin:6px 0 0;line-height:1.55}
+.instrument-console .disciplineIntro .disciplineLinks .chip{background:#2b4d5b;border:1px solid #6c909b;border-radius:5px;color:#edfafa;font-weight:600}
+.instrument-console .disciplineIntro .disciplineLinks .chip:hover{background:#39616b;border-color:#a9d9db}
+/* Tag plates and terminal-strip resource lists. */
+.instrument-console .tile{background:linear-gradient(155deg,#fdfefe,#edf5f6);border:1px solid #b9cfd3;border-top:3px solid #4f8290;border-radius:8px;box-shadow:0 4px 11px #173f4710}
+.instrument-console .tile .ico{font:700 11px var(--sa-codefont);width:45px;height:45px;border:2px solid #608d98;color:#174b59;background:#e3f1f2;border-radius:50%;letter-spacing:.01em}
+.instrument-console .tile .count{font-family:var(--sa-codefont);background:#e0ecee;border:1px solid #b6cdd1;border-radius:4px;color:#274e5b}
+.instrument-console .entry{position:relative;gap:11px;justify-content:flex-start;background:linear-gradient(100deg,#fcfefe,#f0f7f8);border:1px solid #c1d4d8;border-left:3px solid #658f99;border-radius:7px;box-shadow:0 3px 9px #173f4709;min-width:0}
+.instrument-console .entry .entryCopy{flex:1;min-width:0;overflow-wrap:anywhere}.instrument-console .entry>b{margin-left:auto;color:#326d7b}
+.instrument-console .entry strong{color:#193f4b}.instrument-console .entry small{color:#53727c}.instrument-console .entry:hover{background:#eaf6f6;border-color:#629aa5}
+.instrument-console .entry .ioTag,.instrument-console .saDetailMeta .ioTag{display:inline-grid;place-items:center;flex:0 0 39px;width:39px;height:39px;color:#265d69;border:1.5px solid #6899a5;border-radius:50%;background:#e8f4f5;font:700 10px var(--sa-codefont);letter-spacing:.01em}
+.instrument-console .entry[data-kind="visual"] .ioTag{border-radius:5px;border-color:#6598a1}.instrument-console .entry[data-kind="tool"] .ioTag{border-radius:5px;border-color:#688b94}
+.instrument-console .saCompact .entry .ioTag{height:26px;width:32px;flex-basis:32px;font-size:9px}
+.instrument-console .chip{border-color:#bacfd4;border-radius:5px}.instrument-console .chip.on,.instrument-console .chip[aria-pressed="true"]{background:#dceeee;border-color:#6396a2;color:#174754}
+.instrument-console .saListTools{border-color:#b7cdd1;border-radius:6px;background:#f5fafb}
+.instrument-console .saDetailMeta{background:#e5eff1;border-color:#b5ccd1;border-radius:6px;color:#385e69}.instrument-console .saDetailMeta .ioTag{width:31px;height:31px;flex-basis:31px}
+.instrument-console .saFooter{border-top:1px solid #91aeb6;color:#476773}
+.instrument-console .panel,.instrument-console .rmPanel{border-color:#aec6ce;border-radius:8px;box-shadow:0 5px 16px #183e4810;background:#fcfefe}
+.instrument-console .panel>h2,.instrument-console .rmHeader>h2{color:#234e5b;padding-left:9px;border-left:3px solid #4c8997}
+.instrument-console .field input,.instrument-console .field select,.instrument-console .rmInputs input{border-color:#a5c1c9;border-radius:5px}
+.instrument-console .field input:focus,.instrument-console .field select:focus{outline:2px solid #62a0ac;outline-offset:1px}
+.instrument-console .metric,.instrument-console .vlPrecisionCell,.instrument-console .rmReadout{border-radius:6px;border-color:#a8c4ca;background:linear-gradient(145deg,#eff7f7,#dcebed)}
+.instrument-console .metric strong,.instrument-console .vlPrecisionCell strong,.instrument-console .rmReadout strong{color:#154d5a;font-family:var(--sa-codefont);font-variant-numeric:tabular-nums}
+.instrument-console .result{background:linear-gradient(130deg,#183c4b,#255967);color:#eefcfa;border:1px solid #719da5;border-radius:8px}
+.instrument-console .result .unit,.instrument-console .result small{color:#c3e5e5}.instrument-console .result output{font-family:var(--sa-codefont);font-variant-numeric:tabular-nums;color:#f1fbf9}
+.instrument-console .worktable th{background:#d8e8eb;color:#254f5b}
+.instrument-console .worktable{border-color:#b5cbd1;border-radius:6px}
+.instrument-console .dpPlantView{border-radius:8px;border-color:#a4c0c8;background-color:#e3eff0;background-image:linear-gradient(#557e8a10 1px,transparent 1px),linear-gradient(90deg,#557e8a10 1px,transparent 1px);background-size:18px 18px}
+.instrument-console .dpPlantView>.field{border-radius:5px;background:#fcfefe}
+.instrument-console .dpPlantView>.field.dpHP{border-left-color:#2386aa}.instrument-console .dpPlantView>.field.dpLP{border-right-color:#bf7c18}.instrument-console .dpPlantView>.field.dpReading{border-right-color:#35765a}
+.instrument-console .rmCanvas,.instrument-console .instrumentSignalPanel{border-radius:8px}
+.instrument-console .saVideoPlayer,.instrument-console .learningVideo{border-color:#b4cbd1;border-radius:7px}
+/* Standalone CAD and external model pages share the same design language. */
+.instrument-cad header{background:linear-gradient(115deg,#132d3a,#254b58);border-bottom:3px solid #6b9ba5;box-shadow:0 4px 16px #173f4822;color:#f3fbfa}
+.instrument-cad header a{color:#b9e5e6}.instrument-cad header p{color:#c6dfe1;font-family:var(--sa-codefont);letter-spacing:.09em}
+.instrument-cad header .tag{background:#1a3845;border-color:#799ca4;color:#e1f0f1}
+.instrument-cad .viewport,.instrument-cad aside{background:#fcfefe;border-color:#adc5cc;border-radius:8px}
+.instrument-cad .toolbar{background:#e3eff1;border-bottom:1px solid #b4cbd1}.instrument-cad .toolgroup{border-color:#a7c3ca}
+.instrument-cad button{background:#f6fbfb;border-color:#9ebbc4;border-radius:5px;color:#1c4854}
+.instrument-cad button[aria-pressed=true],.instrument-cad button[aria-pressed=true]:hover,.instrument-cad #load-model{background:#245d6d;color:#fff;border-color:#245d6d}
+.instrument-cad #reference-stage{background-color:#d9e8eb;background-image:linear-gradient(#527d8b12 1px,transparent 1px),linear-gradient(90deg,#527d8b12 1px,transparent 1px);background-size:24px 24px}
+.instrument-cad .reference-heading,.instrument-cad .catalog-filter{background:#ecf5f6;border-color:#bbd0d5}
+.instrument-cad .reference-heading h2,.instrument-cad aside h2,.instrument-cad .model-photos h2{color:#24515c}
+.instrument-cad aside h2{padding-left:7px;border-left:3px solid #5b929e}
+.instrument-cad .model-photos{background:#edf5f6}.instrument-cad .photo-grid figure{border-radius:6px;border-color:#b9cfd3}
+.instrument-cad .controls{background:#f0f7f7;border-color:#b8cdd3}.instrument-cad input[type=range]{accent-color:#397b89}
+.instrument-cad .stage-caption,.instrument-cad .legend,.instrument-cad .view-hint{color:#365f6b}
+.instrument-cad footer{color:#466973}
+@media(max-width:760px){.instrument-console .disciplineCode{height:45px;width:45px;flex-basis:45px;font-size:11px}.instrument-console .disciplineIntro{padding:13px}.instrument-console .disciplinePlate{gap:10px}.instrument-console .entry{gap:8px;padding:11px 9px}.instrument-console .entry .ioTag{width:32px;height:32px;flex-basis:32px;font-size:9px}.instrument-console .tile .ico{width:32px;height:32px;font-size:9px}.instrument-console .rail nav button{min-height:42px}.instrument-cad header{padding:13px}.instrument-console .metric strong{overflow-wrap:anywhere}}
+@media print{body.instrument-console,body.instrument-cad{background:white}.instrument-console .panel,.instrument-console .result,.instrument-console .metric{box-shadow:none;background:#fff;color:#15354b}.instrument-console .result output,.instrument-console .result .unit,.instrument-console .result small{color:#15354b}.instrument-console .saDetailMeta{display:none}}
