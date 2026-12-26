@@ -81,11 +81,11 @@ function camera(yaw,pitch,distance){const target=V(-.1,1.72,0);const dir=V(Math.
 function project(p,cam,w,h){const v=sub(p,cam.pos),depth=dot(v,cam.forward);if(depth<=.08)return null;const focal=Math.min(w,h)*1.65;return {x:w*.50+dot(v,cam.right)*focal/depth,y:h*.53-dot(v,cam.up)*focal/depth,z:depth};}
 function fitDistance(w,h,yaw,pitch){const corners=[V(-3.5,2,.15),V(-2.45,4.08,.15),V(-2.45,.03,1.02),V(-1.10,1.0,.92),V(3.82,1.4,-1.7),V(3.34,2.58,-1.27),V(3.34,.05,-1.27),V(3.65,.5,.51),V(1.75,.08,.51),V(.55,3.4,.27),V(-4.2,.55,1.56)];const mx=Math.max(12,w*.045),my=Math.max(12,h*.055);let d=11.8;for(let i=0;i<18;i++){const c=camera(yaw,pitch,d),all=corners.map(v=>project(v,c,w,h));if(all.every(v=>v&&v.x>=mx&&v.x<=w-mx&&v.y>=my&&v.y<=h-my))return d;d*=1.075;if(d>=24)return 24;}return Math.min(d,24);}
 const TAGS=[
- {id:'vessel',tag:'V-101',label:'Process vessel',point:V(-2.45,2.05,1.2),reference:'a29',desc:'Inventory integrates the difference between the fictional inlet and outlet flow.',read:r=>fmt(r.level)+' % reference'},
+ {id:'vessel',tag:'V-101',label:'Process vessel',point:V(-2.45,2.05,1.2),reference:'a29',desc:'Inventory integrates the difference between the fictional inlet and outlet flow.',read:r=>fmt(r.level)+' % · '+fmt(r.volume,0)+' L'},
  {id:'lt',tag:'LT-101',label:'Level transmitter',point:V(-2.45,4.02,.3),reference:'a29',desc:'Compare sensed level and output current with the independent vessel reference.',read:r=>r.ma===null?'No current':fmt(r.ma,2)+' mA'},
- {id:'lv',tag:'LV-101',label:'Inlet control valve',point:V(.55,3.37,.35),reference:'a72',desc:'Modeled actuator travel lags the sample command; actual field valve characteristics vary.',read:r=>fmt(r.valve)+' % travel'},
+ {id:'lv',tag:'LV-101',label:'Inlet control valve',point:V(.55,3.37,.35),reference:'a72',desc:'Modeled actuator travel lags the sample command; actual field valve characteristics vary.',read:r=>r.valveState+' · '+fmt(r.valve)+'%'},
  {id:'fi',tag:'FI-101',label:'Inlet flow observation',point:V(1.62,3.1,.31),reference:'a33',desc:'Calculated inlet flow in the training model; not actual sensor calibration.',read:r=>fmt(r.inflow)+' L/min'},
- {id:'pump',tag:'P-101',label:'Inlet pump context',point:V(2.74,.91,.65),reference:null,desc:'Generic mechanical context only. No pump electrical controls or performance curve are represented.',read:r=>'Context only'},
+ {id:'pump',tag:'P-101',label:'Inlet pump context',point:V(2.74,.91,.65),reference:null,desc:'Sample pump RUN/STOP gates inlet flow in the fictional process model. No motor electrical controls or real pump curve are represented.',read:r=>(r.pump?'RUNNING':'STOPPED')+' · '+fmt(r.inflow)+' L/min'},
  {id:'cabinet',tag:'AI-01',label:'Analog I/O cabinet',point:V(3.34,2.55,-1.34),reference:'w37',desc:'Normalized demonstration count and scaled PV; not the actual input module coding.',read:r=>r.raw===null?'BAD · no sample':fmt(r.raw,0)+' count'},
  {id:'ctrl',tag:'LIC-101',label:'Level control faceplate',point:V(3.34,1.77,-1.118),reference:'a138',desc:'Compare the scaled process variable, setpoint and simulated output command.',read:r=>r.pv===null?'PV BAD':fmt(r.pv)+' % PV'}
 ];
@@ -94,23 +94,40 @@ function mount(parent,ctx){
  const node=document.createElement('section');node.className='plantScene';node.setAttribute('aria-label','Original interactive three-dimensional process scene');parent.append(node);
  const toolbar=document.createElement('div');toolbar.className='plantSceneTools';node.append(toolbar);
  function button(p,txt,aria,fn){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=txt;b.setAttribute('aria-label',aria);b.onclick=fn;p.append(b);return b;}
- let yaw=.52,pitch=.36,distance=11.8,needsFit=true,selected='lt',readings={level:50,ma:12,valve:50,inflow:45,raw:5000,pv:50},raf=0;
+ let yaw=.52,pitch=.36,distance=11.8,needsFit=true,selected='lt',readings={level:50,ma:12,valve:50,valveState:'PART OPEN',inflow:45,outflow:45,volume:500,raw:5000,pv:50,pump:true,command:50,setpoint:50,mode:'auto',manual:50,scenario:'healthy',time:0,running:false},raf=0;
  const LEFT=button(toolbar,'↶','Orbit left',()=>{yaw-=.22;queue();}),RIGHT=button(toolbar,'↷','Orbit right',()=>{yaw+=.22;queue();});
  button(toolbar,'−','Zoom out',()=>{distance=clamp(distance*1.13,6.5,24);queue();});button(toolbar,'+','Zoom in',()=>{distance=clamp(distance*.88,6.5,24);queue();});
  button(toolbar,'Reset view','Reset plant view',()=>{yaw=.52;pitch=.36;needsFit=true;queue();});
  let expanded=false;const expand=button(toolbar,'Full view','Expand plant view',()=>{expanded=!expanded;node.classList.toggle('plantExpanded',expanded);expand.textContent=expanded?'Close view':'Full view';expand.setAttribute('aria-label',expanded?'Close full plant view':'Expand plant view');expand.setAttribute('aria-pressed',String(expanded));needsFit=true;queue();});expand.setAttribute('aria-pressed','false');node.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded){e.preventDefault();expand.click();}});
  const mode=document.createElement('small');mode.textContent='ORIGINAL 3D · SOFTWARE RENDER';toolbar.append(mode);
- const stage=document.createElement('div');stage.className='plantViewport';node.append(stage);const canvas=document.createElement('canvas');canvas.className='plantCanvas';canvas.setAttribute('aria-label','Drag to orbit, scroll or pinch to zoom the fictional plant');canvas.setAttribute('role','img');stage.append(canvas);
- const overlay=document.createElement('div');overlay.className='plantTags';overlay.setAttribute('aria-label','Plant equipment tags');stage.append(overlay);
+ const stage=document.createElement('div');stage.className='plantViewport plantLiveViewport';node.append(stage);
+ const hud=document.createElement('div');hud.className='plantLiveHUD';hud.setAttribute('aria-label','Live training process readings');stage.append(hud);
+ const metricEls={};for(const [key,label] of [['level','V-101 · LEVEL'],['flow','FI-101 · INLET FLOW'],['outflow','OUTLET DEMAND'],['pump','P-101 · PUMP'],['valve','LV-101 · VALVE'],['time','SIMULATION TIME']]){const card=document.createElement('div');card.className='plantHUDMetric';card.dataset.plantMetric=key;const small=document.createElement('small');small.textContent=label;card.append(small);const val=document.createElement('strong');card.append(val);hud.append(card);metricEls[key]=val;}
+ const world=document.createElement('div');world.className='plantWorld';stage.append(world);
+ const canvas=document.createElement('canvas');canvas.className='plantCanvas';canvas.setAttribute('aria-label','Drag to orbit, scroll or pinch to zoom the fictional plant');canvas.setAttribute('role','img');world.append(canvas);
+ const overlay=document.createElement('div');overlay.className='plantTags';overlay.setAttribute('aria-label','Plant equipment tags');world.append(overlay);
  const tags=new Map();for(const t of TAGS){const b=button(overlay,t.tag,'Inspect '+t.tag+' '+t.label,()=>{selected=t.id;paintInfo();queue();});b.className='plantTag';b.dataset.plantTag=t.id;const val=document.createElement('small');val.className='plantTagValue';b.append(val);tags.set(t.id,b);}
+ const strip=document.createElement('div');strip.className='plantSceneControls';strip.setAttribute('aria-label','Controls inside the training scene');stage.append(strip);
+ const section=document.createElement('div');section.className='plantQuickActions';strip.append(section);
+ const pumpRun=button(section,'Pump RUNNING','Toggle simulated pump',()=>ctx.setControl('pump',String(!readings.pump)));
+ const runBtn=button(section,'Run','Run or pause simulation inside scene',()=>ctx.toggleRun());
+ button(section,'+5 s','Advance simulation inside scene 5 seconds',()=>ctx.advance());
+ button(section,'Reset','Reset simulation inside scene',()=>ctx.reset());
+ const details=document.createElement('details');details.className='plantControlDrawer';strip.append(details);const summary=document.createElement('summary');summary.textContent='Adjust setpoint, load, valve and signal';details.append(summary);
+ const grid=document.createElement('div');grid.className='plantControlGrid';details.append(grid);
+ const sceneFields={};
+ function sceneField(k,label,opts,min,max){const lab=document.createElement('label');lab.textContent=label;const control=document.createElement(opts?'select':'input');if(opts){for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;control.append(o);}}else{control.type='number';control.min=String(min);control.max=String(max);control.step='1';}lab.append(control);grid.append(lab);control.setAttribute('aria-label','Scene '+label);sceneFields[k]=control;control.addEventListener('change',()=>ctx.setControl(k,control.value));}
+ sceneField('setpoint','Setpoint (%)',null,5,95);sceneField('outflow','Outlet demand (L/min)',null,0,90);sceneField('mode','Controller mode',[['auto','AUTO'],['manual','MANUAL']]);sceneField('manual','Manual valve demand (%)',null,0,100);sceneField('scenario','Measurement condition',[['healthy','Healthy'],['bias','Sensor bias +10 pp'],['open','Signal open']]);
  const foot=document.createElement('div');foot.className='plantSceneInfo';node.append(foot);
  const desc=document.createElement('div');foot.append(desc);const h=document.createElement('h3');desc.append(h);const r=document.createElement('strong');r.className='plantReadout';desc.append(r);const cap=document.createElement('p');desc.append(cap);
  const open=button(foot,'Related reference','Open selected equipment reference',()=>{const t=TAGS.find(x=>x.id===selected);if(t.reference)ctx.openReference(t.reference);});
  const note=document.createElement('p');note.className='loopNote';note.textContent='Drag to orbit · pinch or scroll to zoom · tap an equipment tag. Original conceptual geometry and sample values; not an OEM drawing or real plant configuration.';node.append(note);
  const faces=buildGeometry(),g=canvas.getContext('2d');
  if(!g){canvas.hidden=true;note.textContent='3D drawing is unavailable in this browser. Use the P&ID view.';return {available:false,update(){},render(){}};}
- function paintInfo(){const t=TAGS.find(x=>x.id===selected);h.textContent=t.tag+' · '+t.label;r.textContent=t.read(readings);cap.textContent=t.desc;open.hidden=!t.reference;for(const [id,b] of tags){b.setAttribute('aria-pressed',String(id===selected));b.querySelector('.plantTagValue').textContent=TAGS.find(z=>z.id===id).read(readings);}}
- function paint(){raf=0;if(!node.isConnected||node.hidden)return;const b=stage.getBoundingClientRect(),w=b.width,h=b.height;if(w<10||h<10)return;
+ function paintInfo(){const metrics={level:fmt(readings.level)+' % · '+fmt(readings.volume,0)+' L',flow:fmt(readings.inflow)+' L/min',outflow:fmt(readings.outflow)+' L/min',pump:readings.pump?'RUNNING':'STOPPED',valve:readings.valveState+' · '+fmt(readings.valve)+'%',time:(readings.running?'RUNNING':'PAUSED')+' · '+fmt(readings.time,0)+' s'};for(const [key,el] of Object.entries(metricEls)){el.textContent=metrics[key];el.parentElement.classList.toggle('plantStatusOff',key==='pump'&&!readings.pump||key==='valve'&&readings.valveState==='CLOSED');el.parentElement.classList.toggle('plantStatusOn',key==='pump'&&readings.pump||key==='valve'&&readings.valveState==='OPEN');}
+ pumpRun.textContent=readings.pump?'Stop pump':'Start pump';pumpRun.setAttribute('aria-pressed',String(readings.pump));runBtn.textContent=readings.running?'Pause':'Run';runBtn.setAttribute('aria-pressed',String(readings.running));for(const [k,f] of Object.entries(sceneFields)){if(document.activeElement!==f)f.value=String(readings[k]);}sceneFields.manual.disabled=readings.mode!=='manual';
+ const t=TAGS.find(x=>x.id===selected);h.textContent=t.tag+' · '+t.label;r.textContent=t.read(readings);cap.textContent=t.desc;open.hidden=!t.reference;for(const [id,b] of tags){b.setAttribute('aria-pressed',String(id===selected));b.querySelector('.plantTagValue').textContent=TAGS.find(z=>z.id===id).read(readings);}}
+ function paint(){raf=0;if(!node.isConnected||node.hidden)return;const b=world.getBoundingClientRect(),w=b.width,h=b.height;if(w<10||h<10)return;
  const dpi=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi);}
  g.setTransform(dpi,0,0,dpi,0,0);const back=g.createLinearGradient(0,0,0,h);back.addColorStop(0,'#152e39');back.addColorStop(.7,'#44606a');back.addColorStop(1,'#253f4b');g.fillStyle=back;g.fillRect(0,0,w,h);
  if(needsFit){distance=fitDistance(w,h,yaw,pitch);needsFit=false;}
@@ -122,6 +139,8 @@ function mount(parent,ctx){
  // Simple projected floor shadows improve visual depth without WebGL.
  for(const [x,z,rx,rz] of [[-2.45,.15,1.35,1.22],[2.58,.51,1.08,.56],[3.34,-1.70,.80,.61]]){const poly=Array.from({length:20},(_,i)=>V(x+rx*Math.cos(i*Math.PI/10),.006,z+rz*Math.sin(i*Math.PI/10)));path(poly,'#18364054',null);}
  const dynamic=[];const level=clamp(Number.isFinite(readings.level)?readings.level:0,0,100);if(level>0)cyl(dynamic,V(-1.22,1.01,.985),V(-1.22,1.01+2.02*level/100,.985),.068,mat.liquid,12);
+ ellipsoid(dynamic,2.64,.88,.68,.075,.06,.075,readings.pump?[83,226,153]:[218,66,65],14,7);
+ ellipsoid(dynamic,.78,2.95,.50,.072,.06,.073,readings.valveState==='CLOSED'?[218,66,65]:readings.valveState==='OPEN'?[83,226,153]:[244,190,84],14,7);
  const projected=[];for(const item of [...faces,...dynamic]){const ps=item.points.map(P);if(ps.some(x=>!x))continue;const z=ps.reduce((s,v)=>s+v.z,0)/ps.length;projected.push({item,ps,z});}projected.sort((a,b)=>b.z-a.z);
  const light=unit(V(-.45,.88,.6));
  for(const {item,ps} of projected){const center=item.points.reduce((a,b)=>add(a,b),V()).map(n=>n/item.points.length),view=unit(sub(cam.pos,center)),n=dot(item.normal,view)<0?mul(item.normal,-1):item.normal,half=unit(add(light,view));const shade=.62+.43*Math.max(0,dot(n,light)),spec=.23*Math.pow(Math.max(0,dot(n,half)),18);const color=item.color.map(v=>Math.round(clamp(v*shade+spec*95,0,255)));g.beginPath();ps.forEach((s,i)=>i?g.lineTo(s.x,s.y):g.moveTo(s.x,s.y));g.closePath();g.fillStyle='rgb('+color.join(',')+')';g.fill();g.strokeStyle=g.fillStyle;g.lineWidth=.38;g.stroke();}
@@ -135,7 +154,7 @@ function mount(parent,ctx){
  else{yaw+=-(e.clientX-old.x)*.008;pitch=clamp(pitch+(e.clientY-old.y)*.006,.10,1.10);}queue();});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>pointers.delete(e.pointerId));
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance*Math.exp(e.deltaY*.0012),6.5,24);queue();},{passive:false});
- const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>queue()):null;observer?.observe(stage);
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(()=>queue()):null;observer?.observe(world);
  paintInfo();queue();return {available:true,update(r){readings={...readings,...r};paintInfo();queue();},render:queue,destroy(){observer?.disconnect();if(raf)cancelAnimationFrame(raf);raf=0;}};
 }
 window.SA_PLANT_SCENE={mount,geometry:()=>buildGeometry(),project,camera,fitDistance};
