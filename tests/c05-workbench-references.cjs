@@ -80,3 +80,73 @@ const reverse=WF[4](80,20,1,.2);check(reverse,'Travel span',60,'w5 reverse');che
 // Incompressible square-root flow: equal densities, 25% design DP -> 50% flow.
 const flow=WF[6](100,25,300,900,900);check(flow,'Density-corrected volume',150,'w7');check(flow,'Density-corrected mass',135000,'w7');check(flow,'Square-root output at design density',12,'w7');
 console.log('PASS additional non-default level, interface, calibration, travel and flow engineering invariants');
+
+
+/* Second independent batch — field basis, endpoints and adverse cases. */
+// w6: one-way cable length must account for both conductors; fault-current margin.
+const loop=WF[5](24,12,250,0,500,20,1,22);
+check(loop,'Cable resistance',20,'w6');check(loop,'Worst-case margin',5.06,'w6');
+assert.equal(metric(WF[5](18,12,250,0,500,20,1,22),'Voltage budget'),'INSUFFICIENT');
+// w8: same flow, decreasing outlet pressure; choked case is capped, flashing flagged.
+const cv=WF[7](1,.5,.2,200,10,5,4.5,10,5,2,10,5,.1);
+const cap=.25*(5-(.96-.28*Math.sqrt(.2/200))*.2);
+near(cv.rows[0][3],10/Math.sqrt(.5),1e-8,'w8 nonchoked');
+near(cv.rows[1][3],10/Math.sqrt(cap),1e-8,'w8 choked');near(cv.rows[2][3],cv.rows[1][3],1e-8,'w8 flashing cap');
+assert.equal(cv.rows[1][5],'CHOKED');assert.equal(cv.rows[2][5],'FLASHING');
+assert.throws(()=>WF[7](1,.5,.2,200,10,5,5,10,5,2,10,5,.1));
+// w9: half-full straight cylinder, complementary volumes, exact full endpoint.
+const tank=WF[8](2,5,1,900,20);check(tank,'Actual volume',2.5*Math.PI,'w9');check(tank,'Inventory',2250*Math.PI,'w9');
+near(tank.rows[1][2]+tank.rows[4][2],5*Math.PI,1e-8,'w9 complementary volumes');
+assert.equal(tank.rows.at(-1)[0],100);assert.throws(()=>WF[8](2,5,2.1,900,20));
+// w10: IEC nominal Pt1000 at 100 C: 1385.055 Ω plus 2 Ω lead.
+const rtd=WF[9](1000,0,200,1387.055,2);check(rtd,'Corrected resistance',1385.055,'w10');check(rtd,'Calculated temperature',100,'w10');check(rtd,'Expected linear output',12,'w10');
+assert.throws(()=>WF[9](500,0,200,1387.055,2));assert.throws(()=>WF[9](100,0,200,1,2));
+// w19: 40 mA flows in first trunk; only 20 mA in second; unloaded node not a device.
+const ff=WF[18](24,100,40,40,5,500,1,20,100,500,1,20,100,500,0,20,100,10,15);
+check(ff,'Segment load',45,'w19');check(ff,'Spare after reserve',40,'w19');check(ff,'Lowest device voltage',22.72,'w19');assert.equal(ff.rows[2][4],'N/A');
+assert.equal(metric(WF[18](24,50,40,40,5,500,1,20,100,500,1,20,100,500,0,20,100,10,15),'DC budget'),'INSUFFICIENT');
+// w20: change DP by four times at constant fluid properties -> twice actual flow.
+const ori1=WF[19](100,50,5,800,.61,1,1,600),ori2=WF[19](100,50,20,800,.61,1,1,600);
+check(ori2,'Beta ratio',.5,'w20');near(metric(ori2,'Mass flow'),2*metric(ori1,'Mass flow'),1e-8,'w20 DP ratio');
+near(metric(ori2,'Upstream volume flow')*800,metric(ori2,'Mass flow'),1e-8,'w20 mass/volume');
+assert.throws(()=>WF[19](100,100,20,800,.61,1,1,600));
+// w21: same actual/reference temperature and Z; absolute pressure ratio sets flow.
+const gas=WF[20](100,4,20,1,2,20,1,28);
+check(gas,'Reference flow',200,'w21');check(gas,'Conversion factor',2,'w21');
+near(gas.rows[0][4]*gas.rows[0][5],gas.rows[1][4]*gas.rows[1][5],1e-8,'w21 mass conservation');
+assert.throws(()=>WF[20](100,0,20,1,2,20,1,28));
+// w22: reference expanded 0.2% / k=2 -> 0.1% standard; output k=2 -> 0.2%.
+const budget=e=>WF[21](e,.5,.2,2,0,1,0,0,0,2);
+check(budget(.2),'Expanded uncertainty',.2,'w22');check(budget(.2),'Guard band acceptance limit',.3,'w22');
+assert.equal(metric(budget(.2),'Decision'),'PASS (guard band)');assert.equal(metric(budget(.4),'Decision'),'REVIEW');assert.equal(metric(budget(-.6),'Decision'),'FAIL (outside tolerance)');
+// w23: 100 cm² area gives 1000 N/bar, preload 200 N, 10 N/mm x 20 mm.
+const act=WF[22](100,10,200,20,30,.2,.4);
+check(act,'Ideal start pressure',.2,'w23');check(act,'Ideal end pressure',.4,'w23');near(act.rows[2][4]-act.rows[2][5],.06,1e-8,'w23 friction band');
+// w24: radar distance decreases as indicated level rises; invalid limits remain flagged.
+const radar=WF[23](10,2,6,1,12);
+check(radar,'Level',50,'w24');check(radar,'Expected linear level output',12,'w24');assert.equal(radar.rows[0][1],10);assert.equal(radar.rows[4][1],2);
+assert.equal(metric(WF[23](10,.5,.5,1,12),'Actual echo distance'),'OUTSIDE LIMITS');
+// w25: 1 L displacement, densities 0 and 1000 kg/m³ -> 1 kg buoyancy span.
+const dis=WF[24](1000,2,0,1000,100,1.5*g);check(dis,'Buoyancy span',g,'w25');check(dis,'Interface / immersion',50,'w25');check(dis,'Linear output',12,'w25');
+// w26: negative gain; 5 s dead time and 10 s time constant.
+const fop=WF[25](20,30,80,60,5,15);check(fop,'Process gain',-2,'w26');check(fop,'Time constant',10,'w26');
+near(fop.rows[4][1],80-20*(1-Math.exp(-1)),1e-8,'w26 response');assert.equal(fop.rows[1][1],80);
+// w27: signed negative slope, pH7 zero output; 30 mV corresponds to pH6.5.
+const ph=WF[26](4,7,180,0,25,30);check(ph,'Signed slope',-60,'w27');check(ph,'Sample pH estimate',6.5,'w27');
+assert.throws(()=>WF[26](7,7,180,0,25,30));
+// w28: conductance × cell constant; 2%/°C, sample 35°C and reference 25°C.
+const cond=WF[27](600,2,35,25,2);check(cond,'Actual conductivity',1200,'w28');check(cond,'Reference conductivity',1000,'w28');check(cond,'Reference resistivity',1000,'w28');
+assert.throws(()=>WF[27](600,2,0,100,2));
+// w29: 2 mm ID, 1 m tube plus 1 mL; volume in mL, flow in mL/min.
+const sample=WF[28](2,1,1,60);check(sample,'Tube volume',Math.PI,'w29');check(sample,'Ideal residence time',Math.PI+1,'w29');near(sample.rows[3][2],(Math.PI+1)/2,1e-8,'w29 doubling flow');
+// w30: negative calibrated voltage slope, positive displacement.
+const prox=WF[29](1,-8,-8,-12,.5,2);check(prox,'Calculated gap',1.5,'w30');check(prox,'Gap change',500,'w30');
+assert.equal(metric(WF[29](1,-8,-8,-20,.5,2),'Range check'),'OUTSIDE ENTERED LIMITS');
+// w31: 100 µm peak-to-peak, 10 Hz, sine-wave RMS (never treat p-p as peak).
+const vib=WF[30](10,100);check(vib,'Displacement peak',50,'w31');
+check(vib,'Velocity RMS',Math.PI/Math.SQRT2,'w31');near(vib.rows[2][1],2*Math.PI**2/100/Math.SQRT2,1e-8,'w31 acceleration RMS');
+// w32: 60 pulses per rev, 3000 Hz -> 3000 rpm, no factor-60 mistake.
+const speed=WF[31](3000,60,3000);check(speed,'Shaft speed',3000,'w32');check(speed,'Rotational frequency',50,'w32');assert.throws(()=>WF[31](3000,60.5,3000));
+// w33: four 1000 kg cells in parallel, 2 mV/V x 10 V => 20 mV span, not 80.
+const load=WF[32](1000,2,10,4,10.5,.5,200);check(load,'Nominal full-scale signal',20,'w33');check(load,'Estimated gross',2000,'w33');check(load,'Estimated net',1800,'w33');
+console.log('PASS 19 additional workbench field-basis, endpoint and adverse-condition cases');
