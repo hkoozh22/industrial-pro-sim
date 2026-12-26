@@ -55,3 +55,28 @@ assert.equal(count,38);
 const dew=WF[33](-20,8,8);
 near(dew.summary.find(x=>x[0]==='Target dew/frost point')[1],-20,1e-8,'equal-pressure dew/frost point');
 console.log('PASS 38 workbench numerical reference cases; no independent specialist certification.');
+
+// Independent non-default engineering invariants; no change to production formulas.
+const metric=(z,label)=>{const row=z.summary.find(r=>r[0]===label);assert.ok(row,label);return row[1]};
+const check=(z,label,value,id)=>near(metric(z,label),value,1e-8,id+' '+label);
+// Hydrostatic dry leg: water at 0–2 m, no offset, half-span.
+const dry=WF[0](0,2,0,1000,1000,0,0,g,-100,100);
+check(dry,'LRV',0,'w1 dry');check(dry,'URV',2*g,'w1 dry');check(dry,'Actual level',50,'w1 dry');check(dry,'Expected output',12,'w1 dry');
+// Changing reference head shifts both endpoints by equal amounts; span unchanged.
+const wet=WF[0](0,2,0,1000,1000,1,1000,0,-100,100);
+check(wet,'LRV',-g,'w1 wet');check(wet,'Span',2*g,'w1 wet');check(wet,'Expected output',12,'w1 wet');
+assert.throws(()=>WF[0](2,2,0,1000,1000,0,0,0,-100,100));
+// Balanced seal fill density: 3 m seal spacing, 2 m calibrated liquid range.
+const seal=WF[1](0,2,1,4,900,1000,1000,-2.1*g,-100,100);
+check(seal,'Fill head offset',-3*g,'w2');check(seal,'Span',1.8*g,'w2');check(seal,'Expected output',12,'w2');
+assert.throws(()=>WF[1](0,4,1,4,900,1000,1000,0,-100,100));
+// Two liquids: midpoint of 2 m interface with 200 kg/m³ density difference.
+const inf=WF[2](2,800,1000,0,0,2,1.8*g);
+check(inf,'Span',.4*g,'w3');check(inf,'Heavy layer',1,'w3');check(inf,'Expected output',12,'w3');
+assert.throws(()=>WF[2](2,1000,800,0,0,2,0));
+// Linear and square-root signal convention, with ascending and descending points.
+for(const mode of [0,1]){const z=WF[3](10,90,.5,.1,mode);assert.equal(z.rows.length,9);near(z.rows[1][3],mode?12:8,1e-8,'w4 25% output');assert.equal(z.rows[0][0],'UP');assert.equal(z.rows[8][0],'DOWN');assert.equal(z.rows[8][3],4);}
+const reverse=WF[4](80,20,1,.2);check(reverse,'Travel span',60,'w5 reverse');check(reverse,'Tolerance',.6,'w5 reverse');near(reverse.rows[2][2],50,1e-8,'w5 midpoint');assert.throws(()=>WF[4](20,20,1,.2));
+// Incompressible square-root flow: equal densities, 25% design DP -> 50% flow.
+const flow=WF[6](100,25,300,900,900);check(flow,'Density-corrected volume',150,'w7');check(flow,'Density-corrected mass',135000,'w7');check(flow,'Square-root output at design density',12,'w7');
+console.log('PASS additional non-default level, interface, calibration, travel and flow engineering invariants');

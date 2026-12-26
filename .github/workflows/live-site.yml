@@ -2,7 +2,7 @@ name: Live site verification
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'public/library-photos/**', '.github/workflows/live-site.yml']
+    paths: ['index.html', 'public/library-photos/**', 'public/cad/**', '.github/workflows/live-site.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,19 +12,34 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Verify deployed root matches tested index
+      - name: Verify deployed root, photos and CAD assets match tested commit
         run: |
           set -eu
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          verify_file() {
+            local source="$1" route="$2"
+            curl -fsSL --connect-timeout 8 --max-time 12 "https://industrial-pro-sim.onrender.com${route}?verify=${GITHUB_SHA}" -o "$temp/response" &&
+              cmp -s "$source" "$temp/response"
+          }
+          verify_release() {
+            verify_file index.html / || return 1
+            verify_file public/cad/index.html /cad/ || return 1
+            verify_file public/cad/viewer.js /cad/viewer.js || return 1
+            verify_file public/cad/reference/index.html /cad/reference/ || return 1
+            verify_file public/cad/reference/reference.js /cad/reference/reference.js || return 1
+            verify_file public/cad/reference/reference.css /cad/reference/reference.css || return 1
+            for name in dp valve sov coil coriolis radar; do
+              verify_file "public/library-photos/$name.jpg" "/library-photos/$name.jpg" || return 1
+            done
+          }
           for i in $(seq 1 12); do
-            if curl -fsSL --connect-timeout 10 --max-time 15 "https://industrial-pro-sim.onrender.com/?verify=${GITHUB_SHA}" -o /tmp/live.html && cmp -s index.html /tmp/live.html; then
-              echo "LIVE HTTPS root verified against exact commit HTML"
-              for name in dp valve sov coil coriolis radar; do
-                curl -fsSL --connect-timeout 10 --max-time 20 "https://industrial-pro-sim.onrender.com/library-photos/$name.jpg?verify=${GITHUB_SHA}" -o "/tmp/$name.jpg"
-                cmp -s "public/library-photos/$name.jpg" "/tmp/$name.jpg"
-                echo "LIVE photo verified: $name"
-              done
+            if verify_release; then
+              echo "LIVE HTTPS root, 6 photos and 5 CAD files verified against exact commit"
+              echo "Third-party embed rendering is not asserted by byte comparison"
               exit 0
             fi
+            echo "Waiting for exact deployed files (attempt $i)"
             sleep 3
           done
           exit 1
