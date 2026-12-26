@@ -20,7 +20,7 @@ jobs:
         run: |
           set -eu
           echo "fe72db9e45ae1303da4de0bd6e1c347bd0f98bdddf92d192b1f4d2604a85b949  public/immersive/assets/plant.glb" | sha256sum -c -
-          echo "cd6fb6d1316ef17623f3d8e6b04d4bd59acd6f1a0447d9b106a189aeb0fa7f04  public/immersive/assets/preview-open.webp" | sha256sum -c -
+          echo "5c4916666d9159aa46f029371ca446cc905da579c76e7e2a68287c4dafd901e2  public/immersive/assets/preview-open.webp" | sha256sum -c -
           test "$(git hash-object public/vendor/three-r185/addons/loaders/GLTFLoader.js)" = 91629ef9f7a39b11180acb7459701eccc6cd3aa0
           test "$(git hash-object public/vendor/three-r185/addons/utils/BufferGeometryUtils.js)" = 4e1221c238634f36110688a6b309d1686f1834b4
           test "$(git hash-object public/vendor/three-r185/addons/utils/SkeletonUtils.js)" = 836c2e2bf2be3c5c5fd6b65ed260f84b3d589258
@@ -84,7 +84,7 @@ jobs:
             await page.getByRole('button',{name:'Enter plant →',exact:true}).click();
             await page.locator('#app[data-entered=true]').waitFor();
             await page.waitForFunction(()=>document.querySelector('#app').dataset.cameraSettled==='true');
-            await page.waitForTimeout(500);const idleBefore=Number(await app.getAttribute('data-render-count'));await page.waitForTimeout(700);const idleAfter=Number(await app.getAttribute('data-render-count'));assert.ok(idleAfter-idleBefore<=1,'stationary main aisle no continuous GPU painting');
+            await page.waitForTimeout(500);const idleBefore=Number(await app.getAttribute('data-render-count'));await page.waitForTimeout(700);const idleAfter=Number(await app.getAttribute('data-render-count'));assert.ok(idleAfter-idleBefore<=1,'stationary main aisle no continuous GPU painting');console.log('Idle main aisle rendered frames in 700ms:',idleAfter-idleBefore);
             const quality=page.getByRole('button',{name:'Cycle rendering quality',exact:true});await quality.click();assert.equal(await app.getAttribute('data-render-quality'),'detail');await quality.click();assert.equal(await app.getAttribute('data-render-quality'),'eco');assert.ok(Number(await app.getAttribute('data-pixel-ratio'))<=.81);await quality.click();assert.equal(await app.getAttribute('data-render-quality'),'auto');await page.waitForTimeout(300);
             await page.screenshot({timeout:90000,path:'immersive-entry.png'});
             assert.equal(await app.getAttribute('data-open-sky'),'true');
