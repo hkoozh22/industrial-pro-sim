@@ -21,9 +21,17 @@ const instrumentDisplays=[];
 let equipmentSource=null, equipmentLoadSerial=0, industrialSurfaces=null;
 let trainingWorld=null,trainingWorkbench=null,rigPanelRead=null,rigPanelDoor=null,rigPanelWire=null,rigElapsed=0;
 const trainingRig=createWaterRig();
+function currentTrainingStation(){return !overviewMode&&['rig','rigProcess'].includes($('station').value);}
+function refreshUnitHud(s=trainingRig.snapshot()){
+ const training=currentTrainingStation();app.dataset.activeUnit=training?'water-loop-701':'steam-plant';$('unitTitle').textContent=training?'Water Loop & Virtual I/O':'Boiler & Steam Turbine';
+ const labels=training?['WATER LEVEL','FLOW','PUMP','VALVE TRAVEL']:['DRUM INVENTORY','MAIN STEAM','TURBINE SPEED','SIM TIME'];
+ const values=training?[s.level.toFixed(1)+' %',s.flow.toFixed(2)+' u/s',s.pump?'RUNNING':'STOPPED',s.valve.toFixed(0)+' %']:[fmt(model.level(reading),'%'),fmt(reading.steam,'kg/s'),fmt(reading.speed,'rpm',0),fmt(reading.time,'s',0)];
+ for(const [i,id] of ['Level','Steam','Speed','Time'].entries()){$('hudLabel'+id).textContent=labels[i];$('hud'+id).textContent=values[i];}
+}
+
 const trainingVisible=()=>camera&&Math.hypot(camera.position.x-9.5,camera.position.z-12.55)<8;
 const rigOverlayOpen=()=>!$('rigOverlay').hidden;
-function syncRig(s,v){app.dataset.trainingDoor=String(v.door);app.dataset.trainingWireMode=String(v.wireMode);app.dataset.trainingWires=String(s.wires.length);app.dataset.trainingPump=String(s.pump);app.dataset.trainingFlow=String(s.flow);app.dataset.trainingLevel=String(s.level);app.dataset.trainingFault=String(s.latched);if(registryReady()&&trainingWorld.set(s,v)&&trainingVisible()&&!rigOverlayOpen())dirty=true;if(rigPanelRead?.isConnected)rigPanelRead.textContent=s.reason+' · '+s.wires.length+'/5 paths';if(rigPanelDoor?.isConnected)rigPanelDoor.textContent=v.door?'Close cabinet':'Open cabinet';if(rigPanelWire?.isConnected){rigPanelWire.setAttribute('aria-pressed',String(v.wireMode));rigPanelWire.disabled=!v.door;}}
+function syncRig(s,v){if(currentTrainingStation())refreshUnitHud(s);app.dataset.trainingDoor=String(v.door);app.dataset.trainingWireMode=String(v.wireMode);app.dataset.trainingWires=String(s.wires.length);app.dataset.trainingPump=String(s.pump);app.dataset.trainingFlow=String(s.flow);app.dataset.trainingLevel=String(s.level);app.dataset.trainingFault=String(s.latched);if(registryReady()&&trainingWorld.set(s,v)&&trainingVisible()&&!rigOverlayOpen())dirty=true;if(rigPanelRead?.isConnected)rigPanelRead.textContent=s.reason+' · '+s.wires.length+'/5 paths';if(rigPanelDoor?.isConnected)rigPanelDoor.textContent=v.door?'Close cabinet':'Open cabinet';if(rigPanelWire?.isConnected){rigPanelWire.setAttribute('aria-pressed',String(v.wireMode));rigPanelWire.disabled=!v.door;}}
 function registryReady(){return trainingWorld!==null;}
 function showRigWorkbench(){stopMotion();$('rigOverlay').hidden=false;$('rigBack').focus();}
 function hideRigWorkbench(){$('rigOverlay').hidden=true;dirty=true;canvas.focus();}
@@ -45,8 +53,8 @@ const keys=new Set(),held=new Set();
 const velocity=new THREE.Vector3(),stick={x:0,y:0,id:null};let walkMode='walk',viewFov=69,targetFov=69;
 const smoothStep=(current,target,dt,rate)=>current+(target-current)*(1-Math.exp(-Math.max(0,dt)*rate));
 let targetYaw=lookYaw,targetPitch=lookPitch;
-let overviewMode=false,overviewAzimuth=.54,overviewElevation=.46,overviewRadius=34;const overviewCenter=new THREE.Vector3(0,3.2,-1.6);
-function placeOverview(){const c=Math.cos(overviewElevation);pos.copy(overviewCenter).add(new THREE.Vector3(Math.sin(overviewAzimuth)*c,Math.sin(overviewElevation),Math.cos(overviewAzimuth)*c).multiplyScalar(overviewRadius));const d=overviewCenter.clone().sub(pos);lookYaw=targetYaw=Math.atan2(-d.x,-d.z);lookPitch=targetPitch=Math.atan2(d.y,Math.hypot(d.x,d.z));updateCamera();updateDataset();$('locationText').textContent='UNIT OVERVIEW';dirty=true;updateMarkers();}
+let overviewMode=false,overviewAzimuth=.54,overviewElevation=.55,overviewRadius=40;const overviewCenter=new THREE.Vector3(0,3.2,-1.6);
+function placeOverview(){refreshUnitHud();const c=Math.cos(overviewElevation),portrait=app.clientWidth/app.clientHeight<.9,range=overviewRadius*(portrait?1.48:1);viewFov=targetFov=portrait?65:56;if(camera){camera.fov=viewFov;camera.updateProjectionMatrix();}pos.copy(overviewCenter).add(new THREE.Vector3(Math.sin(overviewAzimuth)*c,Math.sin(overviewElevation),Math.cos(overviewAzimuth)*c).multiplyScalar(range));const d=overviewCenter.clone().sub(pos);lookYaw=targetYaw=Math.atan2(-d.x,-d.z);lookPitch=targetPitch=Math.atan2(d.y,Math.hypot(d.x,d.z));updateCamera();updateDataset();$('locationText').textContent='UNIT OVERVIEW';dirty=true;updateMarkers();}
 function toggleOverview(){if(overviewMode){goStation('entry');return;}clearSelectionOutline();stopMotion();overviewMode=true;app.dataset.cameraMode='overview';$('overviewView').setAttribute('aria-pressed','true');$('overviewView').textContent='Walk view';$('toolPanel').hidden=true;viewFov=targetFov=56;if(camera){camera.fov=viewFov;camera.updateProjectionMatrix();}placeOverview();}
 
 function stopMotion(){keys.clear();held.clear();velocity.set(0,0,0);stick.x=stick.y=0;stick.id=null;const knob=$('walkStickKnob');if(knob)knob.style.transform='translate(0,0)';}
@@ -60,7 +68,7 @@ const STATIONS={
  turbine:{p:[6.8,-1.8],yaw:-.31,pitch:.035,label:'STEAM TURBINE'},
  condenser:{p:[3.1,8.7],yaw:-.78,pitch:.015,label:'CONDENSER'},
  dcs:{p:[5.9,10.45],yaw:Math.PI,pitch:.02,label:'CONTROL CABINET'},
- rig:{p:[9.5,10.25],yaw:Math.PI,pitch:-.08,label:'WIRING TRAINING SKID'},
+ rig:{p:[9.5,10.05],yaw:Math.PI,pitch:.00,label:'WIRING TRAINING SKID'},
  rigProcess:{p:[11.35,10.13],yaw:Math.PI,pitch:-.18,label:'WATER LOOP / LOCAL STATION'}
 };
 // Fictional metre-scale collision boxes, ground-floor only. No actual plant operating pathways.
@@ -121,7 +129,7 @@ const updateDataset=()=>{
  if(trainingWorld&&trainingVisible()&&camera){const t=trainingWorld.screenTargets(camera,app.clientWidth,app.clientHeight);app.dataset.trainingDoorTarget=t.door.join(',');app.dataset.trainingTerminalTargets=JSON.stringify(t.terminals);app.dataset.trainingCommandTargets=JSON.stringify(t.commands);}
 };
 function locationText(){const station=Object.values(STATIONS).map(s=>({s,d:Math.hypot(pos.x-s.p[0],pos.z-s.p[1])})).filter(x=>x.d<1.3).sort((a,b)=>a.d-b.d)[0]?.s;let name=areaName;if(pos.x< -3&&pos.z<1)name='BOILER ISLAND';else if(pos.x< -3&&pos.z>=1)name='FEEDWATER AREA';else if(pos.x>3&&pos.z<0)name='TURBINE ISLAND';else if(pos.x>3&&pos.z<10)name='CONDENSER AREA';else if(pos.x>3&&pos.z>=10)name='CONTROL CABINET AREA';else if(Math.abs(pos.x)<3)name='MAIN AISLE';$('locationText').textContent=station?.label??name;const q=((lookYaw%(2*Math.PI))+2*Math.PI)%(2*Math.PI);$('compass').textContent=['N','W','S','E'][Math.round(q/(Math.PI/2))%4];}
-function goStation(id){const station=STATIONS[id];if(!station)return;clearSelectionOutline();overviewMode=false;app.dataset.cameraMode='walk';$('overviewView').setAttribute('aria-pressed','false');$('overviewView').textContent='Overview';const [x,z]=station.p;if(blockedAt(x,z))return;stopMotion();pos.set(x,1.68,z);lookYaw=targetYaw=station.yaw;lookPitch=targetPitch=station.pitch;viewFov=targetFov=69;if(camera){camera.fov=viewFov;camera.updateProjectionMatrix();}if($('zoomView'))setZoom(false);areaName=station.label;$('station').value=id;updateDataset();locationText();if(camera){updateCamera();updateMarkers();lastHud=0;}dirty=true;}
+function goStation(id){const station=STATIONS[id];if(!station)return;clearSelectionOutline();overviewMode=false;app.dataset.cameraMode='walk';$('overviewView').setAttribute('aria-pressed','false');$('overviewView').textContent='Overview';const [x,z]=station.p;if(blockedAt(x,z))return;stopMotion();pos.set(x,1.68,z);lookYaw=targetYaw=station.yaw;lookPitch=targetPitch=station.pitch;viewFov=targetFov=69;if(camera){camera.fov=viewFov;camera.updateProjectionMatrix();}if($('zoomView'))setZoom(false);areaName=station.label;$('station').value=id;refreshUnitHud();updateDataset();locationText();if(camera){updateCamera();updateMarkers();lastHud=0;}dirty=true;}
 function updateCamera(){camera.position.copy(pos);camera.rotation.order='YXZ';camera.rotation.set(lookPitch,lookYaw,0,'YXZ');camera.updateMatrixWorld();if(skyDome)skyDome.position.copy(camera.position);}
 function move(direction,dt){
  const maxSpeed=walkMode==='inspect'?1.15:2.8,forward=new THREE.Vector3(-Math.sin(lookYaw),0,-Math.cos(lookYaw)),right=new THREE.Vector3(Math.cos(lookYaw),0,-Math.sin(lookYaw));
@@ -153,10 +161,20 @@ function updateMarkers(){if(!camera)return;let w=app.clientWidth,h=app.clientHei
 // overlay or a real plant connection. The nearest solid object occludes behind it.
 const pickRay=new THREE.Raycaster(),pickNdc=new THREE.Vector2();let selectionOutline=null;
 function clearSelectionOutline(){if(selectionOutline){scene?.remove(selectionOutline);selectionOutline.geometry.dispose();selectionOutline.material.dispose();selectionOutline=null;}app.dataset.selectedHighlight='none';}
-function highlightField(id){clearSelectionOutline();if(!scene)return;const prefixes=pickPrefixes.filter(x=>x[1]===id).map(x=>x[0]);if(!prefixes.length)return;const box=new THREE.Box3(),local=new THREE.Matrix4(),world=new THREE.Matrix4();let n=0;
- for(const mesh of worldMeshes){if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();const names=mesh.userData.instanceNames??[];for(let i=0;i<names.length;i++){const name=names[i]||'';if(!prefixes.some(k=>name===k||name.startsWith(k+'_')||name.startsWith(k+'.')))continue;mesh.getMatrixAt(i,local);world.multiplyMatrices(mesh.matrixWorld,local);box.union(mesh.geometry.boundingBox.clone().applyMatrix4(world));n++;}}
- if(!n||box.isEmpty())return;box.expandByScalar(.035);selectionOutline=new THREE.Box3Helper(box,0x65e7e0);selectionOutline.material.depthTest=false;selectionOutline.material.transparent=true;selectionOutline.material.opacity=.83;selectionOutline.renderOrder=12;scene.add(selectionOutline);app.dataset.selectedHighlight=id;dirty=true;}
-
+function highlightField(id){
+ clearSelectionOutline();if(!scene)return;const prefixes=pickPrefixes.filter(x=>x[1]===id).map(x=>x[0]);if(!prefixes.length)return;
+ const box=new THREE.Box3(),local=new THREE.Matrix4(),world=new THREE.Matrix4(),v=new THREE.Vector3(),edges=new Map(),coords=[];let n=0,overflow=false;
+ for(const mesh of worldMeshes){if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();const names=mesh.userData.instanceNames??[];for(let i=0;i<names.length;i++){
+  const name=names[i]||'';if(!prefixes.some(k=>name===k||name.startsWith(k+'_')||name.startsWith(k+'.')))continue;
+  mesh.getMatrixAt(i,local);world.multiplyMatrices(mesh.matrixWorld,local);box.union(mesh.geometry.boundingBox.clone().applyMatrix4(world));n++;
+  if(overflow)continue;let ed=edges.get(mesh.geometry.uuid);if(!ed){ed=new THREE.EdgesGeometry(mesh.geometry,27);edges.set(mesh.geometry.uuid,ed);}const attr=ed.attributes.position;
+  if(coords.length+attr.count*3>180000){overflow=true;continue;}for(let k=0;k<attr.count;k++){v.fromBufferAttribute(attr,k).applyMatrix4(world);coords.push(v.x,v.y,v.z);}
+ }}
+ for(const e of edges.values())e.dispose();if(!n||box.isEmpty())return;
+ if(!overflow&&coords.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));selectionOutline=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x70f5e9,transparent:true,opacity:.75,depthTest:true,depthWrite:false}));}
+ else{box.expandByScalar(.035);selectionOutline=new THREE.Box3Helper(box,0x65e7e0);selectionOutline.material.transparent=true;selectionOutline.material.opacity=.7;}
+ selectionOutline.renderOrder=12;scene.add(selectionOutline);app.dataset.selectedHighlight=id;dirty=true;
+}
 const pickPrefixes=[
  ['LOCAL_LT_DISPLAY','localLT'],['LT501_DRUM','lt'],['PT501_DRUM','pt'],
  ['BFW_FT501','feed'],['BFW_LV501','lv'],['BFW_P501','pump'],
@@ -179,7 +197,7 @@ function pickField(clientX,clientY){
  if(action&&trainingWorkbench){
    app.dataset.pickedEquipment='rig';app.dataset.pickCount=String((Number(app.dataset.pickCount)||0)+1);
    if(action.type==='cabinet'){trainingWorkbench.toggleDoor();setTool('rig');}
-   else if(action.type==='command'){const result=trainingRig.command('local',action.command);trainingWorkbench.paint();app.dataset.trainingLastCommand=action.command;app.dataset.trainingCommandAccepted=String(result.ok);if(!result.ok)setTool('rig');}
+   else if(action.type==='command'){const result=trainingRig.command('local',action.command);trainingWorkbench.paint();app.dataset.trainingLastCommand=action.command;app.dataset.trainingCommandAccepted=String(result.ok);app.dataset.trainingLastCommandReason=result.ok?'ACCEPTED':result.reason;if(!result.ok){setTool('rig');if(rigPanelRead?.isConnected)rigPanelRead.textContent='LOCAL '+action.command.toUpperCase()+' BLOCKED · '+result.reason;}}
    else if(action.type==='terminal'){if(trainingWorkbench.view().wireMode){trainingWorkbench.pickTerminal(action.id);app.dataset.trainingPickedTerminal=action.id;}else setTool('rig');}
    else setTool('rig');
    return true;
@@ -197,7 +215,7 @@ function setTool(name){tool=name;app.dataset.activeTool=name;$('toolPanel').clas
 let eventSerial=0;const log=(message,kind='MODEL')=>{timeLog.push({id:++eventSerial,t:reading.time,message,kind,ack:false});if(timeLog.length>30)timeLog.shift();};
 function selectLesson(id){const l=model.lessons.find(x=>x.id===id)||model.lessons[0];run=false;lesson=l.id;reading={...initial,...l.r};history=[{...reading}];timeLog=[];log('Scenario selected: '+l.title);if(!Number.isFinite(model.measured(reading)))log('LT-501 indication unavailable','SIGNAL');if(reading.flame==='UNAVAILABLE')log('FS-501 flame observation unavailable','SIGNAL');else if(reading.flame==='NOT DETECTED')log('FS-501 explicitly recorded NOT DETECTED','OBSERVATION');if(!Number.isFinite(reading.oxygen))log('AT-501 oxygen observation unavailable','SIGNAL');if(!reading.pump)log('P-501 recorded STOPPED','OBSERVATION');if(!reading.fdFan)log('F-501 recorded STOPPED','OBSERVATION');refresh();renderPanel();}
 function step(dt){let old=reading.time;reading=model.advance(reading,dt);history.push({...reading});if(history.length>90)history.shift();if(Math.floor(old/60)!==Math.floor(reading.time/60))log('Inventory sample: '+fmt(reading.inventory,'kg',0));refresh();}
-function refresh(){dirty=true;drawHMI();drawInstrumentDisplays();if(equipment.active())equipment.redraw();updateDataset();$('hudLevel').textContent=fmt(model.level(reading),'%');$('hudSteam').textContent=fmt(reading.steam,'kg/s');$('hudSpeed').textContent=fmt(reading.speed,'rpm',0);$('hudTime').textContent=fmt(reading.time,'s',0);
+function refresh(){dirty=true;drawHMI();drawInstrumentDisplays();if(equipment.active())equipment.redraw();updateDataset();refreshUnitHud();
  for(const [key,e] of Object.entries(panelValues))if(e?.isConnected){let f=readingValue(key);e.textContent=f;}
  if(activePoint&&panelBig?.isConnected&&tool==='field')panelBig.textContent=activePoint.read(reading);
  if(meterScreen?.isConnected)updateMeter();if(mimicSvg?.isConnected)refreshMimic();if(trendCanvas?.isConnected)plotTrend();if(logList?.isConnected)paintEvents();
@@ -379,7 +397,7 @@ function optimizeStatic(root){root.updateMatrixWorld(true);const groups=new Map(
  app.dataset.objects=String(count);app.dataset.instancedMeshes=String(groups.size);app.dataset.materialSkins=String(materialSkins);
 }
 function createRotor(){const root=new THREE.Group();root.position.set(-8.35,1.22,1.39);const mat=new THREE.MeshStandardMaterial({color:0x667c83,metalness:.65,roughness:.42});let hub=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.05,20),mat);hub.rotation.x=Math.PI/2;root.add(hub);for(let i=0;i<7;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.28,.075,.035),mat);let a=i*Math.PI*2/7;blade.position.set(Math.cos(a)*.24,Math.sin(a)*.24,0);blade.rotation.z=a+.35;root.add(blade);}scene.add(root);return root;}
-function resize(){if(!renderer)return;const w=app.clientWidth,h=app.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();equipment.resize(w,h);dirty=true;updateMarkers();}
+function resize(){if(!renderer)return;const w=app.clientWidth,h=app.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();equipment.resize(w,h);if(overviewMode)placeOverview();dirty=true;updateMarkers();}
 function fanInView(){
  if(!fanRotor||!reading.fdFan)return false;
  if(fanRotor.position.distanceTo(camera.position)>12)return false;
@@ -425,7 +443,7 @@ function bind(){window.addEventListener('keydown',e=>{if(rigOverlayOpen()){if(e.
  joy.addEventListener('pointermove',e=>{if(stick.id===e.pointerId)joyUpdate(e);});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(type,e=>{if(stick.id!==e.pointerId)return;stick.id=null;stick.x=stick.y=0;knob.style.transform='translate(0,0)';});
  for(const b of document.querySelectorAll('[data-move]')){const dir=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);held.add(dir);});for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,()=>held.delete(dir));b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();held.add(dir);}});b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')held.delete(dir);});}
- $('overviewView').onclick=toggleOverview;$('mapToggle').onclick=()=>{const visible=$('mapToggle').getAttribute('aria-pressed')!=='true';$('mapToggle').setAttribute('aria-pressed',String(visible));app.dataset.mapExpanded=String(visible);};$('walkMode').onclick=()=>{if(overviewMode){goStation('entry');return;}setWalkMode();};$('zoomView').onclick=()=>{if(overviewMode){overviewRadius=overviewRadius>30?23:36;placeOverview();}else setZoom(targetFov===69);};
+ $('overviewView').onclick=toggleOverview;$('mapToggle').onclick=()=>{const visible=$('mapToggle').getAttribute('aria-pressed')!=='true';$('mapToggle').setAttribute('aria-pressed',String(visible));app.dataset.mapExpanded=String(visible);};$('walkMode').onclick=()=>{if(overviewMode){goStation('entry');return;}setWalkMode();};$('zoomView').onclick=()=>{if(overviewMode){overviewRadius=overviewRadius>32?27:40;placeOverview();}else setZoom(targetFov===69);};
  $('rigBack').onclick=hideRigWorkbench;$('station').onchange=e=>goStation(e.target.value);$('dayNight').onclick=setLighting;$('rendererState').onclick=cycleQuality;$('toggleTags').onclick=()=>{tagsVisible=!tagsVisible;$('toggleTags').setAttribute('aria-pressed',String(tagsVisible));updateMarkers();};$('closePanel').onclick=()=>{equipmentLoadSerial++;app.dataset.equipmentLoading='false';$('toolPanel').hidden=true;};$('expandPanel').onclick=()=>{let wide=$('toolPanel').classList.toggle('maximized');$('expandPanel').textContent=wide?'⤡':'⤢';$('expandPanel').setAttribute('aria-label',wide?'Dock tool panel':'Expand tool panel');if(trendCanvas)plotTrend();};for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>setTool(b.dataset.tool);window.addEventListener('resize',()=>{resize();if(trendCanvas)plotTrend();});window.addEventListener('pagehide',()=>{ready=false;cancelAnimationFrame(raf);clearSelectionOutline();equipment.dispose();trainingWorld?.dispose();industrialSurfaces?.dispose();for(const root of equipmentModuleCache.values())releaseEquipmentRoot(root);equipmentModuleCache.clear();renderer?.dispose();},{once:true});
  $('enter').onclick=()=>{entered=true;app.dataset.entered='true';$('loading').hidden=true;canvas.focus();$('toolPanel').hidden=true;lastTime=0;goStation('entry');refresh();};
 }

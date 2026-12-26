@@ -64,7 +64,7 @@ export function createRigWorld(scene){
  makeTag('LCS-701',.99,1.68,-.18,.37,.12);makeTag('START',.99,1.48,-.19,.25,.08);makeTag('STOP',.99,1.03,-.19,.25,.08);
  const valveBody=box(skid,.18,.17,.16,-.10,.42,0,green,inspect);const valveStem=box(skid,.035,.19,.035,-.10,.56,0,steel,inspect);
  const lamp=cylinder(skid,.05,.05,.027,-.55,.67,-.17,new THREE.MeshStandardMaterial({color:0x657881,emissive:0x000000}),inspect);lamp.rotation.x=Math.PI/2;
- makeTag('V-701',2.43,1.62,-.24,.48,.12);makeTag('P-701 / LV-701',1.62,.23,-.40,.73,.13);
+ makeTag('V-701',2.43,1.12,-.40,.42,.11);makeTag('P-701 / LV-701',1.62,.23,-.40,.73,.13);
  const readCanvas=document.createElement('canvas');readCanvas.width=512;readCanvas.height=256;const ctx=readCanvas.getContext('2d'),readTex=new THREE.CanvasTexture(readCanvas);readTex.colorSpace=THREE.SRGBColorSpace;const display=mesh(group,new THREE.PlaneGeometry(.81,.40),new THREE.MeshBasicMaterial({map:readTex,side:THREE.DoubleSide}),2.0,1.74,-.24);display.rotation.y=Math.PI;pick.push(display);display.userData.rigAction=inspect;
  let stateKey='',wireKey='',doorTarget=0,latest=null,view=null,phase=0;
  function set(s,v){
@@ -76,7 +76,7 @@ export function createRigWorld(scene){
     const curve=new THREE.CubicBezierCurve3(a,new THREE.Vector3(a.x*.34,a.y,-.22),new THREE.Vector3(b.x*.34,b.y,-.22),b);
     const m=mesh(group,new THREE.TubeGeometry(curve,24,.013,8,false),mat(w.color,.05,.55),0,0,0);wireMeshes.set(w.id,m);}
   }
-  doorTarget=v.door?2.55:0;tray.visible=v.showTray;for(const m of wireMeshes.values())m.visible=v.door&&v.showWire;for(const m of panels)m.visible=v.showTags;
+  doorTarget=v.door?2.75:0;tray.visible=v.showTray;for(const m of wireMeshes.values())m.visible=v.door&&v.showWire;for(const m of panels)m.visible=v.showTags;
   for(const [id,t] of terminals){const selected=v.first===id;t.material.color.set(selected?0xeee3a0:0xc2a86e);t.material.emissive.set(selected?0x756120:0x000000);}
   water.scale.y=Math.max(.001,1.17*s.level/100);water.position.y=.215+water.scale.y*.5;valveStem.scale.y=.3+.7*s.valve/100;valveBody.material= s.valve>0?green:gray;
   lamp.material.color.set(s.pump?0x6be6ab:0x60747d);lamp.material.emissive.set(s.pump?0x2c8c57:0x000000);flowBeads.visible=s.flow>0;

@@ -55,7 +55,7 @@ jobs:
             await page.waitForFunction(()=>document.querySelector('#app').dataset.position.startsWith('11.35')&&document.querySelector('#app').dataset.trainingCommandTargets);
             await page.waitForTimeout(1000);const buttons=JSON.parse(await app.getAttribute('data-training-command-targets'));console.log('Physical LCS command projections',buttons);
             await page.mouse.click(...buttons.start);await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingLastCommand==='start'&&document.querySelector('#app').dataset.trainingCommandAccepted==='true');
-            assert.equal(await app.getAttribute('data-training-pump'),'true');
+            assert.equal(await app.getAttribute('data-training-pump'),'true');assert.equal(await app.getAttribute('data-active-unit'),'water-loop-701');assert.equal(await page.locator('#hudLabelLevel').textContent(),'WATER LEVEL');assert.equal(await page.locator('#hudSpeed').textContent(),'RUNNING');
             await page.mouse.click(...buttons.stop);await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingLastCommand==='stop'&&document.querySelector('#app').dataset.trainingCommandAccepted==='true');
             assert.equal(await app.getAttribute('data-training-pump'),'false');
             await page.mouse.click(...buttons.start);await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingPump==='true');
