@@ -1,0 +1,142 @@
+/* SA Engineering original GPU preview for the oil-circulation lab.
+ * Rendering only: same original mesh and independent sample observations.
+ * Uses a pinned local MIT three.js release. No external texture/model fetches.
+ */
+import * as THREE from './vendor/three-r185/three.module.min.js';
+export const revision=THREE.REVISION;
+
+const palettes=new Map([
+ ['154,179,186',[0.82,0.29]],['209,223,224',[0.88,0.23]],
+ ['48,74,84',[0.34,0.52]],['48,99,128',[0.22,0.37]],
+ ['37,121,103',[0.24,0.42]],['190,145,54',[0.45,0.36]],
+ ['223,174,63',[0.12,0.48]],['37,158,158',[0.20,0.36]],
+ ['90,112,119',[0.42,0.52]]
+]);
+
+// Procedural reflection studio, not a downloaded photograph.
+// Broad light sources provide visible metal reflections without external files.
+function reflectionEnvironment(renderer){
+ const studio=new THREE.Scene();studio.background=new THREE.Color(0x849ba6);
+ const panels=[];
+ const panel=(w,h,x,y,z,color,intensity=1)=>{
+  const mat=new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,toneMapped:false});
+  mat.color.multiplyScalar(intensity);
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+  mesh.position.set(x,y,z);mesh.lookAt(0,0,0);studio.add(mesh);panels.push(mesh);
+ };
+ panel(11,7,-7,3,5,0xe9f5ff,2.3);
+ panel(8,7,6,4,-6,0xd9e4ff,1.9);
+ panel(8,10,0,9,0,0xffffff,2.0);
+ panel(9,4,0,-4,6,0x728d9e,.65);
+ let generator=new THREE.PMREMGenerator(renderer);
+ try{return generator.fromScene(studio,.09,.1,40,{size:128});}
+ finally{generator.dispose();for(const p of panels){p.geometry.dispose();p.material.dispose();}}
+}
+
+// Match the existing original engineering projection, including its centering offset.
+export function configureCamera(camera,frame,w,h,dx,dy){
+ if(!(w>0&&h>0))throw new Error('invalid viewport');
+ const focal=Math.min(w,h)*1.65;
+ camera.aspect=w/h;camera.fov=2*Math.atan(h/(2*focal))*180/Math.PI;
+ camera.near=.08;camera.far=100;
+ camera.position.set(...frame.pos);camera.up.set(...frame.up);
+ camera.lookAt(new THREE.Vector3(...frame.pos).add(new THREE.Vector3(...frame.forward)));
+ camera.updateProjectionMatrix();
+ // Classic projection maps to (w/2+dx, 0.53h+dy) rather than the default center.
+ const sx=2*dx/w,sy=2*(h*.03+dy)/h;
+ camera.projectionMatrix.elements[8]=-sx;
+ camera.projectionMatrix.elements[9]=sy;
+ camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+ camera.updateMatrixWorld(true);
+ return camera;
+}
+
+function groupFaces(faces,materials){
+ const grouped=new Map();
+ for(const f of faces){
+  if(!Array.isArray(f.points)||f.points.length<3||!Array.isArray(f.color))continue;
+  const key=f.color.join(',');
+  let group=grouped.get(key);
+  if(!group){group={positions:[],normals:[]};grouped.set(key,group);}
+  for(let n=1;n<f.points.length-1;n++){
+   for(const v of [f.points[0],f.points[n],f.points[n+1]]){
+    group.positions.push(...v);group.normals.push(...f.normal);
+   }
+  }
+ }
+ const result=new THREE.Group();
+ for(const [key,group] of grouped){
+  let material=materials.get(key);
+  if(!material){
+   const rgb=key.split(',').map(Number),[metalness,roughness]=palettes.get(key)||[.22,.52];
+   material=new THREE.MeshStandardMaterial({
+    color:new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace),
+    metalness,roughness,side:THREE.DoubleSide
+   });materials.set(key,material);
+  }
+  const geom=new THREE.BufferGeometry();
+  geom.setAttribute('position',new THREE.Float32BufferAttribute(group.positions,3));
+  geom.setAttribute('normal',new THREE.Float32BufferAttribute(group.normals,3));
+  geom.computeBoundingSphere();
+  const mesh=new THREE.Mesh(geom,material);mesh.castShadow=true;mesh.receiveShadow=true;result.add(mesh);
+ }
+ return result;
+}
+function destroyGeometry(group){if(group)group.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();});}
+
+export function createOilRenderer(canvas,baseFaces,{onLost=()=>{}}={}){
+ // An actual WebGL2 context must initialize before the UI can claim enhanced rendering.
+ let renderer,scene,environment,base,dynamic,floor,key,disposed=false;
+ const materials=new Map(),camera=new THREE.PerspectiveCamera();
+ const lost=e=>{e.preventDefault();if(!disposed)onLost();};
+ canvas.addEventListener('webglcontextlost',lost);
+ function dispose(){
+  if(disposed)return;disposed=true;canvas.removeEventListener('webglcontextlost',lost);
+  destroyGeometry(base);destroyGeometry(dynamic);
+  for(const m of materials.values())m.dispose();materials.clear();
+  floor?.geometry.dispose();floor?.material.dispose();key?.shadow?.dispose?.();
+  environment?.dispose();scene?.clear();renderer?.dispose();
+  try{renderer?.forceContextLoss();}catch{}
+ }
+ try{
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.20;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x152e3a);
+  try{environment=reflectionEnvironment(renderer);scene.environment=environment.texture;scene.environmentIntensity=.85;}
+  catch{/* direct lights remain valid if the reflection target cannot initialize */}
+  const ambient=new THREE.HemisphereLight(0xd5eaf2,0x60746c,2.1);scene.add(ambient);
+  key=new THREE.DirectionalLight(0xfff2de,3.0);key.position.set(-4.5,9,5.5);
+  key.target.position.set(0,0,0);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
+  key.shadow.camera.left=-7;key.shadow.camera.right=7;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;
+  key.shadow.camera.near=.2;key.shadow.camera.far=24;key.shadow.bias=-.00025;key.shadow.normalBias=.025;
+  scene.add(key,key.target);
+  const fill=new THREE.DirectionalLight(0xa5d6fc,1.35);fill.position.set(5,3.8,-5.5);scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xffffff,.9);rim.position.set(.5,6,-6);scene.add(rim);
+  floor=new THREE.Mesh(new THREE.PlaneGeometry(11,6),new THREE.MeshStandardMaterial({
+   color:0x71808a,metalness:.07,roughness:.88
+  }));floor.rotation.x=-Math.PI/2;floor.position.y=-.025;floor.receiveShadow=true;scene.add(floor);
+  base=groupFaces(baseFaces,materials);scene.add(base);
+ }catch(err){dispose();throw err;}
+ let lastDynamic='',lastW=0,lastH=0,lastDpr=0;
+ function render({frame,w,h,dx,dy,dynamicFaces,pixelRatio}){
+  if(disposed||renderer.getContext().isContextLost())throw new Error('WebGL context unavailable');
+  const pr=Math.min(1.75,Math.max(1,pixelRatio||1));
+  if(lastW!==w||lastH!==h||lastDpr!==pr){
+   renderer.setPixelRatio(pr);renderer.setSize(w,h,false);lastW=w;lastH=h;lastDpr=pr;
+  }
+  const signature=JSON.stringify(dynamicFaces);
+  if(signature!==lastDynamic){
+   if(dynamic){scene.remove(dynamic);destroyGeometry(dynamic);}
+   dynamic=groupFaces(dynamicFaces,materials);scene.add(dynamic);lastDynamic=signature;
+  }
+  configureCamera(camera,frame,w,h,dx,dy);
+  renderer.render(scene,camera);
+  if(renderer.getContext().isContextLost())throw new Error('WebGL context lost');
+  return {triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,
+          environment:!!environment,revision,rendered:true};
+ }
+ return {render,dispose,revision};
+}
