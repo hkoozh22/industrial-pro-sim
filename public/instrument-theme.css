@@ -232,3 +232,6 @@ body.instrument-console,body.instrument-cad{background-color:#e4eef0;background-
 
 /* Optional local WebGL renderer: classic overlay preserves tags and interaction. */
 .lubeRendererBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}.lubeRendererBar .chip{background:#244a58;color:#eaf8f9;border-color:#6f939d}.lubeRendererBar .chip[aria-pressed=true]{background:#35786d;color:#f7fffd;border-color:#a5d8cb}.lubeRenderStatus{font-size:11px;color:#c7dce2;flex:1;min-width:170px}.lubeScene .lubeGpuCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0}.lubeScene .plantViewport.gpuActive>.plantCanvas{position:relative;z-index:1;background:transparent}.lubeScene .plantViewport.gpuActive>.plantTags{z-index:2}
+
+/* Same optional local PBR surface for the original PID process station. */
+.plantWorld>.plantGpuCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0}.plantWorld.gpuActive>.plantCanvas{position:relative;z-index:1;background:transparent}.plantWorld.gpuActive>.plantTags{z-index:2}
