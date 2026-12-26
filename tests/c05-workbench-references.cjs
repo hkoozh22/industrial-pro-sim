@@ -34,7 +34,9 @@ w34:['Water vapor fraction',129.06,.2],
 w35:['RMSE',Math.sqrt(2)],
 w36:['Expected DP change',-.6*850*g/1000],
 w37:['Display residual',-54],
-w38:['Final position deviation',-28]
+w38:['Final position deviation',-28],
+w39:['Absolute pressure ratio',3.5],
+w40:['Phase lag',90]
 };
 // Rounded standard zero-reference thermocouple table points (mV); inverse tolerance accounts for rounding.
 // Reference basis: NIST ITS-90 thermocouple tables, https://srdata.nist.gov/its90/main/
@@ -50,11 +52,11 @@ for(const [i,w] of W.entries()){
  near(m[1],expected,tol,w.id);count++;
  console.log('PASS numerical reference '+w.id+' '+label);
 }
-assert.equal(count,38);
+assert.equal(count,40);
 // Cross-check a pressure-basis invariant independently of default values.
 const dew=WF[33](-20,8,8);
 near(dew.summary.find(x=>x[0]==='Target dew/frost point')[1],-20,1e-8,'equal-pressure dew/frost point');
-console.log('PASS 38 workbench numerical reference cases; no independent specialist certification.');
+console.log('PASS 40 workbench numerical reference cases; no independent specialist certification.');
 
 // Independent non-default engineering invariants; no change to production formulas.
 const metric=(z,label)=>{const row=z.summary.find(r=>r[0]===label);assert.ok(row,label);return row[1]};
@@ -215,4 +217,9 @@ check(stroke,'Command change',50,'w38');check(stroke,'Demand change',45,'w38');
 check(stroke,'Independent travel change',23,'w38');check(stroke,'Final position deviation',-22,'w38');
 check(stroke,'Feedback deviation from independent B',2,'w38');
 assert.deepEqual(stroke.rows.map(r=>r[4]),['REVIEW','REVIEW','WITHIN THRESHOLD','REVIEW']);
-console.log('PASS 13 remaining workbench non-default field-basis cases (38/38 covered in cumulative batches; no independent A04 certification)');
+console.log('PASS 13 remaining workbench non-default field-basis cases (38 original workbenches covered in cumulative batches; no independent A04 certification)');
+
+// w39: positive absolute pressures, same basis and sign retained.
+check(WF[38](4,10),'Absolute pressure ratio',2.5,'w39');check(WF[38](4,10),'Pressure rise',6,'w39');check(WF[38](5,5),'Absolute pressure ratio',1,'w39');assert.throws(()=>WF[38](0,7));assert.throws(()=>WF[38](2,-1));
+// w40: independent one-turn time and phase references.
+check(WF[39](6000,2.5),'Phase lag',90,'w40');check(WF[39](6000,2.5),'Revolution period',10,'w40');check(WF[39](1200,25),'Phase lag',180,'w40');check(WF[39](3000,20),'Phase lag',0,'w40 endpoint');assert.throws(()=>WF[39](3000,21));assert.throws(()=>WF[39](0,5));assert.throws(()=>WF[39](3000,-1));console.log('PASS compressor absolute pressure ratio and 1X phase lag references including invalid boundaries.');
