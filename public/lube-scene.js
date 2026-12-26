@@ -76,10 +76,10 @@ function mount(parent,ctx){
  const root=document.createElement('section');root.className='plantScene lubeScene';root.setAttribute('aria-label','Oil circulation instrumentation practice');parent.append(root);
  const node=(p,tag,cl='',text='')=>{const e=document.createElement(tag);if(cl)e.className=cl;if(text)e.textContent=text;p.append(e);return e;};
  const btn=(p,text,aria,fn)=>{const e=node(p,'button','chip',text);e.type='button';e.setAttribute('aria-label',aria);e.onclick=fn;return e;};
- let yaw=.48,pitch=.40,distance=13.1,frame=0,expanded=false,selected='dp',reading={...LESSONS[0].r};
+ let yaw=.48,pitch=.40,distance=12,autoFit=true,frame=0,expanded=false,selected='dp',reading={...LESSONS[0].r};
  const intro=node(root,'div','lubeIntro');node(intro,'div','plantLessonKicker','AUXILIARY SYSTEM · READ-ONLY PRACTICE');node(intro,'h3','','Oil circulation & bearing instrumentation');node(intro,'p','','Original educational skid. Recorded pump state and readings are editable samples, not operating commands, limits or hydraulic predictions.');
- const tools=node(root,'div','plantSceneTools');btn(tools,'↶','Orbit oil skid left',()=>{yaw-=.22;queue();});btn(tools,'↷','Orbit oil skid right',()=>{yaw+=.22;queue();});btn(tools,'−','Zoom oil skid out',()=>{distance=clamp(distance*1.12,8,24);queue();});btn(tools,'+','Zoom oil skid in',()=>{distance=clamp(distance*.88,8,24);queue();});btn(tools,'Reset view','Reset oil skid view',()=>{yaw=.48;pitch=.40;distance=13.1;queue();});
- const expand=btn(tools,'Full view','Expand oil skid view',()=>{expanded=!expanded;root.classList.toggle('plantExpanded',expanded);expand.textContent=expanded?'Close view':'Full view';expand.setAttribute('aria-label',expanded?'Close oil skid view':'Expand oil skid view');queue();});
+ const tools=node(root,'div','plantSceneTools');btn(tools,'↶','Orbit oil skid left',()=>{yaw-=.22;queue();});btn(tools,'↷','Orbit oil skid right',()=>{yaw+=.22;queue();});btn(tools,'−','Zoom oil skid out',()=>{autoFit=false;distance=clamp(distance*1.12,8,24);queue();});btn(tools,'+','Zoom oil skid in',()=>{autoFit=false;distance=clamp(distance*.88,8,24);queue();});btn(tools,'Reset view','Reset oil skid view',()=>{yaw=.48;pitch=.40;autoFit=true;queue();});
+ const expand=btn(tools,'Full view','Expand oil skid view',()=>{expanded=!expanded;autoFit=true;root.classList.toggle('plantExpanded',expanded);expand.textContent=expanded?'Close view':'Full view';expand.setAttribute('aria-label',expanded?'Close oil skid view':'Expand oil skid view');queue();});
  const course=node(root,'div','plantLessonSelector'),bar=node(course,'div','plantLessonBar'),lesson=node(bar,'select');lesson.setAttribute('aria-label','Lubrication training lesson');
  for(const l of LESSONS){const o=node(lesson,'option','',l.title);o.value=l.id;}const prompt=node(course,'p','plantPIDTerms',LESSONS[0].prompt);
  const viewport=node(root,'div','plantViewport'),canvas=node(viewport,'canvas','plantCanvas');canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Original oil reservoir, pump, filter, cooler and bearing measurement train; drag to orbit');
@@ -108,9 +108,14 @@ function mount(parent,ctx){
  lesson.onchange=()=>{const l=LESSONS.find(q=>q.id===lesson.value);if(l)apply(l);};pump.onchange=update;Object.values(records).forEach(a=>a.oninput=update);
  btn(bar,'Reset sample','Reset lubrication sample',()=>{lesson.value='baseline';apply(LESSONS[0]);});
  const g=canvas.getContext('2d'),base=geometry();
+ const bounds=[];for(const x of [-4.35,4.35])for(const y of [0,2.7])for(const z of [-1.7,1.7])bounds.push(V(x,y,z));
+ function framedCamera(d,w,h){const cam=engine.camera(yaw,pitch,d);cam.pos=add(cam.pos,V(0,-.65,0));const q=bounds.map(v=>engine.project(v,cam,w,h));if(q.some(v=>!v))return null;const x0=Math.min(...q.map(v=>v.x)),x1=Math.max(...q.map(v=>v.x)),y0=Math.min(...q.map(v=>v.y)),y1=Math.max(...q.map(v=>v.y));return {cam,x0,x1,y0,y1};}
+ function fit(w,h){let d=9.5;while(d<24){const f=framedCamera(d,w,h);if(f&&f.x1-f.x0<=w*.86&&f.y1-f.y0<=h*.78)return d;d*=1.06;}return 24;}
  function draw(){frame=0;if(!root.isConnected){observer?.disconnect();return;}if(!g)return;const b=viewport.getBoundingClientRect(),w=b.width,h=b.height;if(w<10||h<10)return;let dpi=Math.min(2,devicePixelRatio||1);if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi);}g.setTransform(dpi,0,0,dpi,0,0);
    const grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#102833');grad.addColorStop(1,'#4d6b73');g.fillStyle=grad;g.fillRect(0,0,w,h);
-   const cam=engine.camera(yaw,pitch,distance),P=v=>engine.project(v,cam,w,h),faces=base.slice();
+   if(autoFit)distance=fit(w,h);const frameBounds=framedCamera(distance,w,h);if(!frameBounds)return;const {cam,x0,x1,y0,y1}=frameBounds,dx=w*.50-(x0+x1)/2,dy=h*.52-(y0+y1)/2;
+   const P=v=>{const p=engine.project(v,cam,w,h);return p?{x:p.x+dx,y:p.y+dy,z:p.z}:null},faces=base.slice();
+   root.dataset.lubeWidthRatio=((x1-x0)/w).toFixed(3);root.dataset.lubeHeightRatio=((y1-y0)/h).toFixed(3);root.dataset.lubeFit=String(autoFit);
    if(Number.isFinite(reading.level)&&reading.level>0){let ht=reading.level/100;box(faces,-3.61,.38+ht*.50,1.17,.12,ht,.035,c.oil);}
    box(faces,-1.84,1.18,-.72,.15,.12,.18,reading.pump==='RUNNING'?c.green:reading.pump==='STOPPED'?c.gold:c.steel);
    function poly(ps,color){const q=ps.map(P);if(q.some(p=>!p))return;g.beginPath();q.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fillStyle=color;g.fill();}
@@ -123,9 +128,9 @@ function mount(parent,ctx){
  }
  function queue(){if(!frame)frame=requestAnimationFrame(draw);}
  const pt=new Map();let start=1,zoom=distance;canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture?.(e.pointerId);pt.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pt.size===2){const [a,b]=[...pt.values()];start=Math.hypot(a.x-b.x,a.y-b.y)||1;zoom=distance;}});
- canvas.addEventListener('pointermove',e=>{if(!pt.has(e.pointerId))return;const old=pt.get(e.pointerId);pt.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pt.size===2){const [a,b]=[...pt.values()];distance=clamp(zoom*start/Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),8,24);}else{yaw-=(e.clientX-old.x)*.007;pitch=clamp(pitch+(e.clientY-old.y)*.006,.1,1.1);}queue();});
+ canvas.addEventListener('pointermove',e=>{if(!pt.has(e.pointerId))return;const old=pt.get(e.pointerId);pt.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pt.size===2){const [a,b]=[...pt.values()];autoFit=false;distance=clamp(zoom*start/Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),8,24);}else{yaw-=(e.clientX-old.x)*.007;pitch=clamp(pitch+(e.clientY-old.y)*.006,.1,1.1);}queue();});
  for(const t of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(t,e=>pt.delete(e.pointerId));
- canvas.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance*Math.exp(e.deltaY*.0012),8,24);queue();},{passive:false});
+ canvas.addEventListener('wheel',e=>{e.preventDefault();autoFit=false;distance=clamp(distance*Math.exp(e.deltaY*.0012),8,24);queue();},{passive:false});
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(queue):null;observer?.observe(viewport);show();queue();return root;
 }
 window.SA_LUBE_SCENE={mount,geometry,lessons:LESSONS,difference,residual};
