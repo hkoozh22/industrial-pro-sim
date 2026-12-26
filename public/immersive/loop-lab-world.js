@@ -13,7 +13,14 @@ export function createLoopWorld(canvas,{onPick,onWire}={}){
  const box=(p,w,h,d,x,y,z,m,a)=>mesh(p,new THREE.BoxGeometry(w,h,d),m,x,y,z,a);
  const cyl=(p,r,h,x,y,z,m,a)=>mesh(p,new THREE.CylinderGeometry(r,r,h,20),m,x,y,z,a);
  function label(parent,text,x,y,z,width,height,color='#d9ece8',bg='#203743'){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);g.fillStyle=color;g.font='bold 37px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,64,486);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return mesh(parent,new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:t}),x,y,z);}
- const ground=mesh(root,new THREE.PlaneGeometry(32,15),mat(0x929d99,.03,.92),0,-.015,0);ground.rotation.x=-Math.PI/2;
+ const texCanvas=document.createElement('canvas');texCanvas.width=128;texCanvas.height=128;const paint=texCanvas.getContext('2d'),pixels=paint.createImageData(128,128);let seed=329;for(let i=0;i<pixels.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const n=127+(seed>>>27);pixels.data[i]=n;pixels.data[i+1]=n+5;pixels.data[i+2]=n+3;pixels.data[i+3]=255;}paint.putImageData(pixels,0,0);paint.strokeStyle='#828b88';paint.lineWidth=2;paint.strokeRect(1,1,126,126);const tex=new THREE.CanvasTexture(texCanvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(16,8);const floorMat=mat(0xb0b6af,.03,.92);floorMat.map=tex;
+ const ground=mesh(root,new THREE.PlaneGeometry(32,15),floorMat,0,-.015,0);ground.rotation.x=-Math.PI/2;
+ const back=mat(0x6f8289,.35,.58);box(root,18.6,3.05,.10,0,1.525,-1.32,back);
+ const ribs=new THREE.InstancedMesh(new THREE.BoxGeometry(.045,3.05,.06),rail,94);const mm=new THREE.Matrix4();for(let i=0;i<94;i++)ribs.setMatrixAt(i,mm.makeTranslation(-9.25+i*.20,1.525,-1.23));root.add(ribs);
+ for(const x of [-9.3,-4.65,0,4.65,9.3])box(root,.12,3.35,.15,x,1.67,-1.16,steel);
+ for(const y of [.28,2.78])box(root,18.6,.08,.12,0,y,-1.14,steel);
+ for(const x of [-9.2,9.2]){cyl(root,.055,.68,x,.34,1.4,yellow);box(root,.24,.07,.24,x,.035,1.4,steel);}
+ box(root,16.7,.06,.35,0,.16,.48,rail);for(let i=0;i<5;i++)box(root,.08,.05,.35,stagePos.get(stages[i].id),.19,.48,dark);
  for(const x of [-11,11]){box(root,.06,.025,12,x,.008,0,yellow);}
  box(root,16.7,.13,.95,0,.065,0,dark);box(root,16.7,.08,.48,0,2.73,-.45,steel);
  for(let i=0;i<stages.length;i++){
@@ -37,9 +44,9 @@ export function createLoopWorld(canvas,{onPick,onWire}={}){
  }
  for(const [a,b] of loopInternal){const p=terminals.get(a).p,q=terminals.get(b).p;const path=new THREE.LineCurve3(p.clone().setZ(.045),q.clone().setZ(.045));mesh(root,new THREE.TubeGeometry(path,2,.013,5,false),rail,0,0,0);}
  let focusStage='overview',focusId=null,signature='',activeChannel='level',selected=null,first=null,dirty=true,raf=0,disposed=false;
- function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;}
+ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;if(focusStage==='overview')place('overview');}
  const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
- function place(stage,id=null){focusStage=stage;focusId=id;if(stage==='overview'){camera.position.set(0,6.7,16.3);camera.lookAt(0,1.2,0);}else{const x=stagePos.get(stage),p=id?terminals.get(id)?.p:null;if(x==null)return;camera.position.set(x+(p?(p.x-x)*.27:0),p?Math.max(1.38,p.y+.18):1.64,p?2.65:3.35);camera.lookAt(x,p?Math.min(1.7,Math.max(1.15,p.y)):1.36,0);}
+ function place(stage,id=null){focusStage=stage;focusId=id;if(stage==='overview'){const aspect=Math.max(.45,canvas.clientWidth/Math.max(1,canvas.clientHeight)),distance=Math.max(10.6,8.3/(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*aspect)*1.08);camera.position.set(0,4.5+(distance-10.6)*.20,distance);camera.lookAt(0,1.3,0);}else{const x=stagePos.get(stage),p=id?terminals.get(id)?.p:null;if(x==null)return;camera.position.set(x+(p?(p.x-x)*.27:0),p?Math.max(1.38,p.y+.18):1.64,p?2.65:3.35);camera.lookAt(x,p?Math.min(1.7,Math.max(1.15,p.y)):1.36,0);}
   camera.updateMatrixWorld();canvas.dataset.focusStage=stage;canvas.dataset.focusTerminal=id??'';dirty=true;projectTargets();}
  function projectTargets(){const w=canvas.clientWidth,h=canvas.clientHeight,targets={};for(const [id,t] of terminals){const q=t.p.clone().project(camera);if(q.z>=-1&&q.z<=1&&Math.abs(q.x)<1&&Math.abs(q.y)<1)targets[id]=[(q.x+1)*w/2,(1-q.y)*h/2].map(Math.round);}canvas.dataset.terminalTargets=JSON.stringify(targets);}
  function focusTerminal(id){const t=loopTerminals.find(t=>t.id===id);if(t)place(t.stage,id);}
