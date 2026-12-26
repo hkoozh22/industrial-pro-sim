@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172c33"><title>SA Engineering | Field Workshop Preview</title>
+<link rel="stylesheet" href="./field.css">
+<script type="importmap">{"imports":{"three":"/vendor/three-r185/three.module.min.js"}}</script>
+</head>
+<body>
+<main id="app" data-ready="false" aria-label="Original interactive field workshop">
+<canvas id="world" aria-label="Interactive original 3D water training skid"></canvas>
+<header><div class="brand"><b>SA</b><div>SA ENGINEERING<small>FIELD WORKSHOP / SAMPLE 01</small></div></div><span class="run"><i></i> VIRTUAL I/O</span><a href="/immersive/" aria-label="Return to existing plant">Exit ↗</a></header>
+<div class="status"><strong>Water Loop 701</strong><span id="state">READY</span><small>Fictional training only</small><a href="./boiler/" class="sample-switch" aria-label="Open boiler workshop">Boiler ↗</a></div>
+<div id="tags" aria-label="Live equipment tags"></div>
+<div id="loader"><div class="loading-mark">SA</div><h1>Field Workshop</h1><p id="loading">Loading original 3D geometry and photographic surfaces…</p><div class="progress"></div><a id="fallback" hidden href="/immersive/">Open existing training plant</a></div>
+<div id="hint">Drag to orbit · pinch to zoom · tap equipment</div>
+<section id="detail" hidden aria-label="Selected equipment">
+  <div class="panel-top"><div><small id="detailTag"></small><h2 id="detailName"></h2></div><button id="close" aria-label="Close equipment details">×</button></div>
+  <div id="readout"></div><div id="detailActions"></div>
+</section>
+<nav aria-label="Field equipment views">
+<button data-view="overview" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10"/></svg>Overview</button>
+<button data-view="level"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="8"/><path d="M8 11h8m-4 8v3"/></svg>LT-701</button>
+<button data-view="pump"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="m12 5 4 7-4 7-4-7zm-7 7H2m20 0h-3"/></svg>Pump</button>
+<button data-view="valve"><svg viewBox="0 0 24 24"><path d="M3 7l18 10V7L3 17zm9 5V3m-4 0h8"/></svg>Valve</button>
+<button data-view="box"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6m-6 5h6m-6 5h6"/></svg>JB</button>
+</nav>
+<footer><span>Original metre-scale 3D sample</span><span>Designed &amp; Developed by Shaker Alharbi</span></footer>
+</main><script type="module" src="./field.js"></script>
+</body></html>
+

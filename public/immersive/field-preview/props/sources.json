@@ -1,0 +1,111 @@
+{
+  "license": "CC0",
+  "license_url": "https://polyhaven.com/en/license",
+  "note": "Visual props only. No reference-site assets or real plant engineering data. Original CC0 meshes preserved; texture JPEGs resized to 768 pixels, packed into local GLB.",
+  "models": [
+    {
+      "asset": "modular_industrial_pipes_01",
+      "author": "Jorge Camacho",
+      "page": "https://polyhaven.com/a/modular_industrial_pipes_01",
+      "source_api": "https://api.polyhaven.com/files/modular_industrial_pipes_01",
+      "sources": [
+        {
+          "file": "modular_industrial_pipes_01.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_1k.gltf",
+          "md5": "cb30fdf4d471374ba439bfd5a0c8105d",
+          "bytes": 15014
+        },
+        {
+          "file": "textures/modular_industrial_pipes_01_group02_arm_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_arm_1k.jpg",
+          "md5": "088f90ba0d60c13ff0d6fc43cf734372",
+          "bytes": 898932
+        },
+        {
+          "file": "textures/modular_industrial_pipes_01_group01_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_diff_1k.jpg",
+          "md5": "28678434837d64476cb8d75d0314166e",
+          "bytes": 553576
+        },
+        {
+          "file": "textures/modular_industrial_pipes_01_group02_nor_gl_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_nor_gl_1k.jpg",
+          "md5": "282735667b3cd6e2d0ef058f2c260740",
+          "bytes": 725187
+        },
+        {
+          "file": "modular_industrial_pipes_01.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_industrial_pipes_01/modular_industrial_pipes_01.bin",
+          "md5": "a18d063dc719e19b9c20d2f8c0a8bec4",
+          "bytes": 515160
+        },
+        {
+          "file": "textures/modular_industrial_pipes_01_group01_nor_gl_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_nor_gl_1k.jpg",
+          "md5": "a5d4deb3ea6772c0af1275edeab7dc94",
+          "bytes": 674568
+        },
+        {
+          "file": "textures/modular_industrial_pipes_01_group01_arm_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group01_arm_1k.jpg",
+          "md5": "2ab8f10dc9ca832af70cd48183281f97",
+          "bytes": 860825
+        },
+        {
+          "file": "textures/modular_industrial_pipes_01_group02_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_industrial_pipes_01/modular_industrial_pipes_01_group02_diff_1k.jpg",
+          "md5": "d3d951f471cfcd15e89cedcd43d28606",
+          "bytes": 580676
+        }
+      ],
+      "file": "modular_industrial_pipes_01.glb",
+      "bytes": 1472936,
+      "sha256": "edea5cb35fe8bc1b420c8bc88fb917ca7ff4f74cfe287ac54a87634469a36d7a",
+      "meshes": 8,
+      "nodes": 8
+    },
+    {
+      "asset": "power_box_01",
+      "author": "Rico Cilliers (model and textures); Yann Kervran (rigging)",
+      "page": "https://polyhaven.com/a/power_box_01",
+      "source_api": "https://api.polyhaven.com/files/power_box_01",
+      "sources": [
+        {
+          "file": "power_box_01.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/power_box_01/power_box_01_1k.gltf",
+          "md5": "9fbd7f7049a13eb25213f5038c1ef42c",
+          "bytes": 4417
+        },
+        {
+          "file": "textures/power_box_01_arm_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_arm_1k.jpg",
+          "md5": "2173121335747b6b20b747363d530006",
+          "bytes": 801803
+        },
+        {
+          "file": "textures/power_box_01_nor_gl_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_nor_gl_1k.jpg",
+          "md5": "92c88449b0ce7dad3cd1d7e055870af5",
+          "bytes": 646545
+        },
+        {
+          "file": "power_box_01.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/power_box_01/power_box_01.bin",
+          "md5": "e76df413e15ce8a76eb50971266d2450",
+          "bytes": 782096
+        },
+        {
+          "file": "textures/power_box_01_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_diff_1k.jpg",
+          "md5": "c5d43a1a9cf48a616852a05401ad8f20",
+          "bytes": 490782
+        }
+      ],
+      "file": "power_box_01.glb",
+      "bytes": 1187252,
+      "sha256": "a52bace37c1c7aa5e895c0bbb18a49e7324681203fd75d055600df1e49d61168",
+      "meshes": 2,
+      "nodes": 2
+    }
+  ]
+}

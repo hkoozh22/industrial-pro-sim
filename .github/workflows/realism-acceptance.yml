@@ -1,0 +1,86 @@
+name: Photographic plant acceptance
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['public/immersive/**','public/vendor/three-r185/**','.github/workflows/realism-acceptance.yml']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original licensed local surface pack
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json, hashlib
+          base=Path('public/immersive/assets/realism')
+          manifest=json.loads((base/'sources.json').read_text())
+          assert manifest['license']=='CC0' and manifest['license_url']=='https://polyhaven.com/en/license'
+          assert len(manifest['processed'])==10
+          for f in manifest['processed']:
+              file=base/f['path']
+              data=file.read_bytes()
+              assert len(data)==f['bytes'] and hashlib.sha256(data).hexdigest()==f['sha256'],file
+          assert {x.name for x in base.iterdir()}=={'sources.json',*[x['path'] for x in manifest['processed']]}
+          assert all(s['license']=='CC0' and s['url'].startswith('https://dl.polyhaven.org/') for s in manifest['sources'])
+          assert sum(x['bytes'] for x in manifest['processed'])<3500000
+          PY
+          test "$(git hash-object public/vendor/three-r185/addons/loaders/HDRLoader.js)" = 087b4c5caa835a251672afc31d2038bf9d84d964
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Verify real photographic GPU render, mobile layout and fallback
+        run: |
+          cp index.html public/index.html
+          python -m http.server 8123 --bind 127.0.0.1 --directory public >/tmp/realism-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do if curl -fs http://127.0.0.1:8123/immersive/ >/dev/null; then break; fi; sleep .2; done
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const url='http://127.0.0.1:8123/immersive/';
+            for (const mobile of [false,true]) {
+              const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});page.setDefaultTimeout(90000);
+              const errors=[],seen=new Set();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram|GL_INVALID/i.test(m.text()))errors.push(m.text())});
+              page.on('response',r=>{if(r.ok()&&r.url().includes('/assets/realism/'))seen.add(r.url().split('/').pop())});
+              await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')?r.continue():r.abort());
+              await page.goto(url,{waitUntil:'domcontentloaded'});
+              const app=page.locator('#app[data-ready=true][data-rendered=true][data-photo-pack=ready][data-photo-sky=ready]');await app.waitFor();
+              assert.equal(await app.getAttribute('data-environment-map'),'photographic-hdr');assert.equal(seen.size,10);
+              assert.ok(Number(await app.getAttribute('data-photo-material-count'))>=3);assert.ok(Number(await app.getAttribute('data-hero-install'))>=20);
+              await page.getByRole('button',{name:'Enter plant →',exact:true}).click();
+              const settle=async()=>{await page.waitForFunction(()=>document.querySelector('#app').dataset.cameraSettled==='true');await page.waitForTimeout(600);};
+              await settle();const prefix=mobile?'realism-mobile':'realism-desktop';
+              await page.screenshot({path:prefix+'-entry.png',timeout:90000});
+              await page.getByRole('button',{name:'Toggle elevated plant overview',exact:true}).click();await settle();await page.screenshot({path:prefix+'-overview.png',timeout:90000});
+              await page.getByRole('button',{name:'Toggle elevated plant overview',exact:true}).click();
+              await page.getByLabel('Go to plant station',{exact:true}).selectOption('instruments');
+              await page.getByRole('button',{name:'Toggle inspection zoom',exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.fov)<45);await settle();
+              await page.screenshot({path:prefix+'-instrument.png',timeout:90000});
+              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+              await page.getByRole('button',{name:'Switch day or night lighting',exact:true}).click();
+              assert.equal(await app.getAttribute('data-environment-map'),'procedural-hdr');
+              await page.getByRole('button',{name:'Switch day or night lighting',exact:true}).click();
+              assert.equal(await app.getAttribute('data-environment-map'),'photographic-hdr');
+              assert.deepEqual(errors,[]);await page.close();
+            }
+            const offline=await browser.newPage({viewport:{width:800,height:600}});offline.setDefaultTimeout(90000);
+            await offline.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')&&!r.request().url().includes('/assets/realism/')?r.continue():r.abort());
+            await offline.goto(url);const app=offline.locator('#app[data-ready=true][data-rendered=true][data-photo-pack=fallback][data-photo-sky=fallback]');await app.waitFor();assert.equal(await app.getAttribute('data-environment-map'),'procedural-hdr');
+            await offline.getByRole('button',{name:'Enter plant →',exact:true}).click();await offline.screenshot({path:'realism-fallback.png',timeout:90000});await browser.close();console.log('Photographic assets loaded locally, actual WebGL2 desktop/mobile views captured, day/night and missing-photo fallback verified');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photographic-plant-visual-evidence
+          path: realism-*.png

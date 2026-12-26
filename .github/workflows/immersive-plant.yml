@@ -79,7 +79,7 @@ jobs:
             assert.equal(await app.getAttribute('data-objects'),'3382');
             const batches=Number(await app.getAttribute('data-instanced-meshes'));
             assert.ok(batches>30&&batches<80,'shared geometry instances, not 3382 draw groups');
-            assert.ok(Number(await app.getAttribute('data-material-skins'))>=12,'independent original surface maps applied');assert.equal(await app.getAttribute('data-contact-decals'),'18');assert.equal(await app.getAttribute('data-environment-map'),'procedural-hdr');
+            assert.ok(Number(await app.getAttribute('data-material-skins'))>=12,'independent original surface maps applied');assert.equal(await app.getAttribute('data-contact-decals'),'18');await page.locator('#app[data-photo-pack=ready][data-photo-sky=ready]').waitFor({timeout:90000});assert.equal(await app.getAttribute('data-environment-map'),'photographic-hdr');assert.ok(Number(await app.getAttribute('data-photo-material-count'))>=3);assert.ok(Number(await app.getAttribute('data-hero-install'))>=20);
             assert.ok(requests.some(u=>u.endsWith('/immersive/assets/plant.glb')));
             await page.getByRole('button',{name:'Enter plant →',exact:true}).click();
             await page.locator('#app[data-entered=true]').waitFor();
@@ -200,7 +200,7 @@ jobs:
             await page.close();
             const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});mobile.setDefaultTimeout(90000);
             await mobile.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')?r.continue():r.abort());
-            await mobile.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await mobile.locator('#app[data-ready=true][data-rendered=true]').waitFor({timeout:90000});console.log('Mobile GLB rendered');
+            await mobile.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await mobile.locator('#app[data-ready=true][data-rendered=true]').waitFor({timeout:90000});await mobile.locator('#app[data-photo-pack=ready][data-photo-sky=ready]').waitFor({timeout:90000});console.log('Mobile GLB and photographic sky rendered');
             await mobile.getByRole('button',{name:'Enter plant →',exact:true}).click();
             await mobile.waitForTimeout(250);await mobile.screenshot({timeout:90000,path:'immersive-mobile.png'});
             assert.equal(await mobile.locator('.map').isVisible(),false);await mobile.getByRole('button',{name:'Toggle plant map',exact:true}).tap();assert.equal(await mobile.locator('.map').isVisible(),true);await mobile.getByRole('button',{name:'Toggle plant map',exact:true}).tap();assert.equal(await mobile.locator('.map').isVisible(),false);

@@ -1,0 +1,98 @@
+name: Full boiler visual sample acceptance
+on:
+  pull_request:
+    branches: [main, immersive-design-hold-2026-12-26]
+  push:
+    branches: [main]
+    paths: ['public/immersive/field-preview/boiler/**','design/boiler-preview.py','.github/workflows/boiler-preview.yml']
+permissions:
+  contents: read
+jobs:
+  boiler-visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify original compressed model and complete component groups
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,hashlib,struct
+          p=Path('public/immersive/field-preview/boiler/boiler.glb')
+          b=p.read_bytes();m=json.loads(p.with_name('source.json').read_text())
+          assert b[:4]==b'glTF' and len(b)==struct.unpack_from('<I',b,8)[0]
+          assert len(b)==m['compressed_bytes'] and hashlib.sha256(b).hexdigest()==m['compressed_sha256']
+          assert hashlib.sha256(Path(m['source_file']).read_bytes()).hexdigest()==m['source_sha256']
+          j=json.loads(b[20:20+struct.unpack_from('<I',b,12)[0]])
+          assert 'KHR_draco_mesh_compression' in j.get('extensionsUsed',[])
+          assert len(j['nodes'])==m['nodes'] and len(j['meshes'])==m['meshes'] and sum('mesh' in n for n in j['nodes'])==m['mesh_instances']
+          names={n['name'] for n in j['nodes']}
+          assert {'FURNACE','BURNER','FD_FAN','FAN_MOTOR','AIR_DUCT','STEAM_DRUM','ACCESS','STEAM_LINE','ECONOMIZER','FLUE_DUCT','STACK','FAN_TURBINE','CONDENSER','FEED_PUMP','FEED_LINE','LT','JB','DOOR','FLARE_CONTEXT','WATER_WALL','SUPERHEATER','AIR_PREHEATER','ID_FAN','FUEL_VISUAL','CONDENSATE_LINE','PT_STEAM','FT_AIR','BE_FLAME','PIPE_RACK','FEEDWATER_CONTROL','GAS_CONTROL','MAIN_GAS_VALVES','PILOT_GAS','LCS','FT_WATER','PT_GAS','AT_STACK'}<=names
+          assert not {'TURBINE','GENERATOR'}&names;assert len(m['components'])==len([n for n in j['nodes'] if 'mesh' not in n])
+          assert 'href="./boiler/"' in Path('public/immersive/field-preview/index.html').read_text()
+          print('Verified',len(m['components']),'original logical groups; no separate turbine or generator',len(b))
+          material_dir=p.parent/'materials';mm=json.loads((material_dir/'manifest.json').read_text());assert mm['license']=='CC0 1.0 Universal' and len(mm['assets'])==4
+          for asset in mm['assets']:
+           assert asset['source'].startswith('https://polyhaven.com/a/') and len(asset['maps'])==3
+           for item in asset['maps']:
+            q=(material_dir/item['file']).read_bytes();assert len(q)==item['bytes'] and hashlib.sha256(q).hexdigest()==item['sha256'] and q[:4]==b'RIFF' and q[8:12]==b'WEBP'
+          print('Verified all 12 licensed local photographic maps and manifest hashes')
+          PY
+          node --input-type=module --check < public/immersive/field-preview/boiler/boiler.js
+          node --input-type=module --check < public/immersive/field-preview/boiler/industrial-materials.js
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Actual complete boiler model and equipment interaction
+        shell: bash
+        env:
+          FIELD_PROFILE: ${{ matrix.profile }}
+        run: |
+          cp index.html public/index.html
+          python -m http.server 8123 --bind 127.0.0.1 --directory public >/tmp/boiler-preview-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do if curl -fs http://127.0.0.1:8123/immersive/field-preview/boiler/ >/dev/null; then break; fi; sleep .2; done
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const mobile=process.env.FIELD_PROFILE==='mobile',prefix=mobile?'boiler-mobile':'boiler-desktop';
+            const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});page.setDefaultTimeout(120000);
+            const errors=[],requests=[];
+            page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram|GL_INVALID|render unavailable/i.test(m.text()))errors.push(m.text())});page.on('response',r=>{if(r.ok())requests.push(r.url())});
+            await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')||r.request().url().startsWith('blob:')?r.continue():r.abort());
+            await page.goto('http://127.0.0.1:8123/immersive/field-preview/boiler/',{waitUntil:'domcontentloaded'});
+            const app=page.locator('#app[data-ready=true][data-model=original-boiler-glb][data-photo=ready][data-sky=ready][data-instrument-detail=ready][data-industrial-photography=ready]');await app.waitFor();await page.locator('#app[data-context-status=ready]').waitFor();
+            await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.frame)>2);
+            const manifest=await page.evaluate(()=>fetch('./source.json').then(r=>r.json()));assert.equal(Number(await app.getAttribute('data-meshes')),manifest.mesh_instances);assert.ok(!manifest.components.includes('GENERATOR')&&!manifest.components.includes('TURBINE'));
+            assert.equal(Number(await app.getAttribute('data-industrial-materials')),6);assert.equal(Number(await app.getAttribute('data-industrial-maps')),12);assert.equal(requests.filter(x=>/\/materials\/.*\.webp$/.test(x)).length,12);
+            assert.ok(requests.some(x=>x.endsWith('boiler.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));
+            await page.screenshot({path:prefix+'-overview.png',timeout:120000});await page.getByRole('button',{name:'Walk',exact:true}).click();assert.equal(await app.getAttribute('data-camera-mode'),'walk');const start=await app.getAttribute('data-walk-position');if(mobile){const b=await page.getByRole('button',{name:'Walk forward',exact:true}).boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.waitForFunction(old=>document.querySelector('#app').dataset.walkPosition!==old,start);await page.mouse.up();}else{await page.keyboard.down('w');await page.waitForFunction(old=>document.querySelector('#app').dataset.walkPosition!==old,start);await page.keyboard.up('w');}assert.notEqual(await app.getAttribute('data-walk-position'),start);await page.screenshot({path:prefix+'-walk.png',timeout:120000});await page.getByRole('button',{name:'Orbit',exact:true}).click();assert.equal(await app.getAttribute('data-camera-mode'),'orbit');
+            if(!mobile){const yaw=await app.getAttribute('data-orbit-yaw');await page.mouse.move(1050,330);await page.mouse.down();await page.mouse.move(1110,350,{steps:3});await page.mouse.up();assert.notEqual(await app.getAttribute('data-orbit-yaw'),yaw);await page.getByRole('button',{name:'Overview',exact:true}).click();}
+            for(const [name,view,title] of [['Furnace','furnace','Water-tube boiler furnace'],['Air fan','air','Forced-draft fan, motor & steam turbine'],['Drum','drum','Steam drum'],['Fan turbine','turbine','FD fan steam-drive turbine']]){
+              await page.getByRole('button',{name,exact:true}).click();assert.equal(await app.getAttribute('data-view'),view);assert.ok(await page.getByRole('heading',{name:title,exact:true}).isVisible());
+              if(view==='air'){await page.getByRole('button',{name:'Pause visual motion',exact:true}).click();assert.equal(await app.getAttribute('data-motion'),'false');await page.getByRole('button',{name:'Show visual motion',exact:true}).click();assert.equal(await app.getAttribute('data-motion'),'true');}
+              if((!mobile&&['furnace','air','turbine'].includes(view))||(mobile&&['drum','turbine'].includes(view))) await page.screenshot({path:prefix+'-'+view+'.png',timeout:120000});
+            }
+            for(const [view,title] of [['waterwall','Water-wall visual cutaway'],['superheater','Superheater visual tube bank'],['airpreheater','Air preheater'],['idfan','Induced-draft fan'],['fuel','Fuel gas instrument skid'],['steamPT','Steam-side pressure transmitter'],['airFT','Air-flow observation transmitter'],['flame','Flame scanner'],['economizer','Economizer / gas-side enclosure'],['stack','Boiler flue-gas stack'],['motor','FD fan electric motor'],['waterControl','Feedwater control valve'],['gasControl','Gas control valve'],['mainGas','Main gas shutdown valves'],['pilot','Pilot gas valve'],['local','Local control station'],['waterFT','Feedwater flow transmitter'],['gasPT','Gas pressure transmitter'],['oxygen','Stack oxygen analyzer'],['condenser','Condenser'],['feedwater','Feedwater pump'],['level','Level transmitter'],['flare','Separate flare stack context'],['box','Field junction box']]){
+              await page.getByLabel('Additional boiler equipment',{exact:true}).selectOption(view);
+              assert.equal(await app.getAttribute('data-view'),view);assert.ok(await page.getByRole('heading',{name:title,exact:true}).isVisible());
+              if(view==='box'){await page.getByRole('button',{name:'Open / close cover',exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.doorAngle)<-1.55);assert.equal(await app.getAttribute('data-door'),'true');}
+              if((mobile&&['waterControl','gasControl','mainGas','pilot','flame','box'].includes(view))||(!mobile&&['superheater','waterControl','mainGas','flame'].includes(view))) await page.screenshot({path:prefix+'-'+view+'.png',timeout:120000});
+            }
+            assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
+            await page.close();await browser.close();console.log('PASS actual separate boiler model: complete original groups, revised fan driver and all requested instrument views, orbit, motion, cover and context; no live plant controls');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boiler-workshop-${{ matrix.profile }}
+          path: boiler-*.png
