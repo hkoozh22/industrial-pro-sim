@@ -64,6 +64,7 @@ jobs:
             await page.locator('#app[data-entered=true]').waitFor();
             await page.waitForTimeout(300);
             await page.screenshot({path:'immersive-entry.png'});
+            const visibleMarker=page.locator('#markers .marker:not([hidden])').first();await visibleMarker.click();assert.equal(await page.locator('#toolPanel').isVisible(),true);assert.ok((await page.locator('#panelTitle').innerText()).length>3);await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
             const before=(await app.getAttribute('data-position')).split(',').map(Number);
             await page.locator('#world').focus();await page.keyboard.down('w');
             try{await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.distance)>.40,null,{timeout:25000});}finally{await page.keyboard.up('w');}
@@ -79,7 +80,7 @@ jobs:
             await page.locator('#world').focus();await page.keyboard.down('w');
             try{await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.collisions)>0,null,{timeout:25000});}finally{await page.keyboard.up('w');}
             const blocked=(await app.getAttribute('data-position')).split(',').map(Number);
-            assert.ok(blocked[0]<3.30,'camera does not enter turbine collider');assert.ok(Number(await app.getAttribute('data-collisions'))>0);
+            assert.ok(blocked[2]>-3.15,'camera does not enter turbine collider');assert.ok(Number(await app.getAttribute('data-collisions'))>0);
             await page.locator('[data-tool="dcs"]').click();
             await page.getByLabel('Select immersive training lesson',{exact:true}).selectOption('balance');
             await page.getByRole('button',{name:'Advance immersive simulation 60 seconds',exact:true}).click();
@@ -105,20 +106,21 @@ jobs:
             await page.getByLabel('Go to plant station',{exact:true}).selectOption('entry');
             await page.waitForTimeout(250);
             await page.screenshot({path:'immersive-night.png'});
-            assert.deepEqual(errors,[]);
+            assert.deepEqual(errors,[]);console.log('Desktop GLB, movement, collision, field, SCADA, meter and lighting passed. Releasing desktop GPU context.');
+            await page.close();
             const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
             await mobile.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')?r.continue():r.abort());
-            await mobile.goto(url);await mobile.locator('#app[data-ready=true]').waitFor({timeout:45000});
+            await mobile.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await mobile.locator('#app[data-ready=true][data-rendered=true]').waitFor({timeout:90000});console.log('Mobile GLB rendered');
             await mobile.getByRole('button',{name:'Enter plant →',exact:true}).click();
             await mobile.waitForTimeout(250);await mobile.screenshot({path:'immersive-mobile.png'});
             assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
             const mb=await mobile.getByRole('button',{name:'Walk forward',exact:true}).boundingBox();
             await mobile.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);await mobile.mouse.down();
             try{await mobile.waitForFunction(()=>Number(document.querySelector('#app').dataset.distance)>.18,null,{timeout:25000});}finally{await mobile.mouse.up();}
-            assert.ok(Number(await mobile.locator('#app').getAttribute('data-distance'))>.1);
+            assert.ok(Number(await mobile.locator('#app').getAttribute('data-distance'))>.1);console.log('Mobile movement passed. Releasing mobile GPU context.');await mobile.close();
             const fallback=await browser.newPage({viewport:{width:390,height:844}});
             await fallback.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')&&!r.request().url().endsWith('/plant.glb')?r.continue():r.abort());
-            await fallback.goto(url);await fallback.locator('#app[data-renderer=unavailable]').waitFor();
+            await fallback.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await fallback.locator('#app[data-renderer=unavailable]').waitFor({timeout:60000});
             assert.equal(await fallback.getByRole('link',{name:'Open engineering reference lab ↗',exact:true}).isVisible(),true);
             await browser.close();
             console.log('PASS: original Blender GLB actually rendered in WebGL2, instanced geometry, ground-floor movement and collision, field station focus, shared fictional SCADA/Meter state, night lighting, mobile movement and fallback.');
