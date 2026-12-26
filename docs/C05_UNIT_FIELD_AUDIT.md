@@ -9,3 +9,26 @@ Internal audit only. The CSV enumerates every input and output selector group fo
 - w5: retain one travel basis (mm OR degrees, not convertible), percent span tolerance and feedback; accept reversed endpoint orientation. 
 - w7: share design/actual DP and density selectors, keep actual volumetric flow, mass flow and current distinct; no actual/reference or gauge/absolute substitution. Existing independent selectors remain pending consolidation tests.
 - Added non-default reference, invalid-boundary, midpoint and offset-invariance assertions to the C05 numerical test. Pending exact-head CI. Six workbenches reviewed in this batch, not equivalent to full 117 engineering acceptance or implemented selector removals.
+
+
+## Second practical review batch — w6, w8–w10, w19–w33
+- w6: one-way cable length and per-conductor resistance require the factor of two; keep V, Ω and mA distinct. Current must cover fault current where specified, not merely 20 mA nominal. The voltage budget does not establish HART impedance or hazardous-area compliance.
+- w8: keep fluid property ratios fixed and use a common **absolute** pressure basis for vapor, critical, upstream and downstream pressures. Flow is actual volume; Cv and Kv are distinct results. Validate choked-limit calculation separately from flashing; preliminary estimate only.
+- w9: one shared internal-diameter/length/height basis; separate density and actual volume/mass; fixed percent-height increment. Half-full and complementary volumes verified for a straight cylinder, not dished heads.
+- w10: nominal Pt100/Pt1000 choice is a sensor type, not a unit conversion. Resistance and uncompensated lead resistance use the same Ω basis; temperatures share an absolute reading unit (not a temperature difference). Test Pt1000 nonzero lead correction and out-of-curve rejection.
+- w19: trunk/spur resistance is loop Ω/km, not per-conductor; shared distance and current bases. Device count fixed integer; unloaded node cannot become worst device. DC budget does not establish bus communication/safety compliance.
+- w20: shared bore and pipe ID basis; keep DP distinct from upstream absolute pressure, mass and actual volume outputs distinct, coefficients/ratios fixed. Square-root comparison assumes unchanged fluid properties and coefficients.
+- w21: actual/reference pressures must be absolute; temperature inputs are readings, Z is dimensionless, mass conserved. Never label reference m³/h as actual m³/h or as a standard condition without the entered P/T/Z.
+- w22: all uncertainties are percent span; k and count dimensionless. Coverage factor converts expanded/standard uncertainty; keep PASS/REVIEW/FAIL distinct and retain the guard-band decision.
+- w23: area, spring-rate, force and travel are distinct; the pressure result is gauge. Friction band is an ideal estimate, not an OEM bench test or operating instruction.
+- w24: reference-plane distances share length; percent level is fixed. Flag actual distance outside blind-zone/range even if extrapolated level can be calculated.
+- w25: displacement volume, mass, and torque-arm length are distinct; density shares basis, load is force, not kg; use signed immersion-to-load relation.
+- w26: controller output is fixed percent, PV is declared common EU, time is a duration; retain signed gain and separate dead time from time constant.
+- w27: buffer/sample pH fixed; EMF shares mV; temperature is reading. Fit signed slope (negative is valid); preserve pH7 offset.
+- w28: conductance is not conductivity; cell constant uses inverse length; sample/reference temperature readings share basis and coefficient is percent per degree. Keep reference and actual labels distinct.
+- w29: tube inner diameter and physical length require correct mm/m basis, other swept volume and actual flow independent. Doubling actual flow halves ideal transit time.
+- w30: preserve calibrated signed voltage slope and gap range; mm/µm/mil are length, not electrical units.
+- w31: Hz and displacement peak-to-peak distinct from velocity RMS and acceleration RMS; no hidden peak/RMS substitution. Single-frequency sinusoid only.
+- w32: Hz and rpm related through integer pulses/rev; fixed count; no direct unit substitution without pulse count.
+- w33: matched cells in parallel share mV/V sensitivity and excitation V; summed load capacity, not summed output mV. Tare and gross/net use the same mass basis.
+- Added independent numerical and adverse-condition assertions for 19 further workbenches (25 unique workbenches with previous six, not 25 fully accepted calculators). No production formula, default, selector, or export behavior changed. Existing selector consolidation proposals remain provisional until interactive UI/export and engineering acceptance. Independent specialist A04 remains open.
