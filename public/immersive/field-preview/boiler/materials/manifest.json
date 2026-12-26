@@ -1,0 +1,152 @@
+{
+  "license": "CC0 1.0 Universal",
+  "license_url": "https://polyhaven.com/en/license",
+  "provider": "Poly Haven",
+  "processing": "1k maps, resized to 768px; color balance on worn cladding; WebP; normal and packed occlusion/roughness/metallic preserve channel values closely.",
+  "assets": [
+    {
+      "name": "galvanized_sheet_metal",
+      "source": "https://polyhaven.com/a/galvanized_sheet_metal",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "maps": [
+        {
+          "role": "color",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/galvanized_sheet_metal/galvanized_sheet_metal_diff_1k.jpg",
+          "source_md5": "950a70596ad2bce5d95fb5e63a68b873",
+          "source_bytes": 556196,
+          "file": "galvanized_sheet_metal-color.webp",
+          "sha256": "5e7ae2dfa1a38e5f81a27241a585dd0e35f8d121e30bed89a348e72415cd37b3",
+          "bytes": 48504
+        },
+        {
+          "role": "normal",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/galvanized_sheet_metal/galvanized_sheet_metal_nor_gl_1k.jpg",
+          "source_md5": "900cbd296f0b2b7f326f518746fd76d8",
+          "source_bytes": 66827,
+          "file": "galvanized_sheet_metal-normal.webp",
+          "sha256": "fc0560b68f0acdfbf80b8a5f9b2bea5658991e6e31a7445878a216fe8c122844",
+          "bytes": 3940
+        },
+        {
+          "role": "arm",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/galvanized_sheet_metal/galvanized_sheet_metal_arm_1k.jpg",
+          "source_md5": "ed7f29a6b2add22f555fba11b2874267",
+          "source_bytes": 696235,
+          "file": "galvanized_sheet_metal-arm.webp",
+          "sha256": "36c6ef5a62472f550ede85992c054a758b20c12e3d21aeae564a7ab2b90fa0e3",
+          "bytes": 89090
+        }
+      ]
+    },
+    {
+      "name": "blue_metal_plate",
+      "source": "https://polyhaven.com/a/blue_metal_plate",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "maps": [
+        {
+          "role": "color",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_diff_1k.jpg",
+          "source_md5": "a906d0e554596fb76c6969f2f644c5e6",
+          "source_bytes": 395923,
+          "file": "blue_metal_plate-color.webp",
+          "sha256": "7ec247ad7eb8fae172edb61e7ae290a29d54767b074b1e7bf7e177bf450e29a4",
+          "bytes": 22120
+        },
+        {
+          "role": "normal",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg",
+          "source_md5": "f14c0f01832f8b18c39f07e4b5d6f749",
+          "source_bytes": 238025,
+          "file": "blue_metal_plate-normal.webp",
+          "sha256": "bfd016e77fa083c4915001b5521ddd1f58644678f226a9d41921c188982b6f98",
+          "bytes": 11732
+        },
+        {
+          "role": "arm",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_metal_plate/blue_metal_plate_arm_1k.jpg",
+          "source_md5": "7314bc335cd9bcc8a18841ad15e10985",
+          "source_bytes": 419910,
+          "file": "blue_metal_plate-arm.webp",
+          "sha256": "b58ae0a2ddc30648da72d4ab0fcfed7155bb7970969df343975b4d8ae34f9d6d",
+          "bytes": 36332
+        }
+      ]
+    },
+    {
+      "name": "green_metal_rust",
+      "source": "https://polyhaven.com/a/green_metal_rust",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "maps": [
+        {
+          "role": "color",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_diff_1k.jpg",
+          "source_md5": "f69d8c507961f0629019652162090917",
+          "source_bytes": 212088,
+          "file": "green_metal_rust-color.webp",
+          "sha256": "09fc7096f2dbb75e83b976bbea3c3959b26127619509444778d75c41d9fc6898",
+          "bytes": 24334
+        },
+        {
+          "role": "normal",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_nor_gl_1k.jpg",
+          "source_md5": "a6cefc436aa41f73f15347dcf7a791d0",
+          "source_bytes": 121379,
+          "file": "green_metal_rust-normal.webp",
+          "sha256": "553bd4fa63d9877b313b77c1e67ac6875327cd2f323b898663ae8dd54f582c28",
+          "bytes": 13952
+        },
+        {
+          "role": "arm",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_arm_1k.jpg",
+          "source_md5": "f7474f11a76b3747265873c325ecbb88",
+          "source_bytes": 108674,
+          "file": "green_metal_rust-arm.webp",
+          "sha256": "e1f72befd6e77748cb37cb24c5c286c0f0118aa87ffb945f782e37d2e1f8d2ba",
+          "bytes": 51450
+        }
+      ]
+    },
+    {
+      "name": "rusty_metal_sheet",
+      "source": "https://polyhaven.com/a/rusty_metal_sheet",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "maps": [
+        {
+          "role": "color",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_diff_1k.jpg",
+          "source_md5": "ccbfebdd62b6d021d1b3f890ab0e5a6d",
+          "source_bytes": 793031,
+          "file": "rusty_metal_sheet-color.webp",
+          "sha256": "46acf40dfbcb2baf5388fe5755ca5b7e366e4281aef3fe30fdd07050536cdcc8",
+          "bytes": 48250
+        },
+        {
+          "role": "normal",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_nor_gl_1k.jpg",
+          "source_md5": "ace5dbc3f612ed8f46e70a0bef3c162e",
+          "source_bytes": 409291,
+          "file": "rusty_metal_sheet-normal.webp",
+          "sha256": "10f46e73fae22033dedfde6ee674d1dfb8d7e8531c96c84edb53120002e5ae86",
+          "bytes": 5014
+        },
+        {
+          "role": "arm",
+          "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_metal_sheet/rusty_metal_sheet_arm_1k.jpg",
+          "source_md5": "a91f97aaae115b5c3e86a17f9ffbd45b",
+          "source_bytes": 732574,
+          "file": "rusty_metal_sheet-arm.webp",
+          "sha256": "81fc41f1698d6ea20a01ca94ba92904dbfef2771f87df98d36fb284a34e8d6f9",
+          "bytes": 131660
+        }
+      ]
+    }
+  ]
+}
