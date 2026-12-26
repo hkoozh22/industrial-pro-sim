@@ -2,7 +2,7 @@ name: Optional GPU rendering acceptance
 on:
   push:
     branches: [main]
-    paths: ['public/lube-scene.js','public/lube-gpu.js','public/instrument-theme.css','public/vendor/three-r185/**','.github/workflows/gpu-renderer.yml']
+    paths: ['public/lube-scene.js','public/plant-scene.js','public/lube-gpu.js','public/instrument-theme.css','public/vendor/three-r185/**','.github/workflows/gpu-renderer.yml']
   pull_request:
     branches: [main]
 permissions:
@@ -87,6 +87,38 @@ jobs:
             await lab.getByRole('button',{name:'Reset lubrication sample',exact:true}).click();
             assert.equal(await lab.locator('[data-lube-metric="difference"]').innerText(),'0.3 bar');
             assert.deepEqual(errors,[]);
+            await page.goto('http://127.0.0.1:8123/?item=a304');
+            let plant=page.locator('.plantScene');await page.locator('.plantScene[data-face-count]').waitFor();
+            assert.equal(await plant.getAttribute('data-renderer'),'canvas');
+            assert.equal(await plant.locator('.plantGpuCanvas').count(),0);
+            assert.equal(await plant.locator('.plantTag').count(),8);
+            await plant.getByRole('button',{name:'Expand plant view',exact:true}).click();
+            await plant.getByRole('button',{name:'Use enhanced process renderer',exact:true}).click();
+            await page.locator('.plantScene[data-renderer="webgl-pbr"][data-gpu-status="ready"]').waitFor({timeout:25000});
+            assert.ok(Number(await plant.getAttribute('data-gpu-triangles'))>1000);
+            assert.equal(await plant.locator('[data-plant-metric=pump] strong').innerText(),'RUNNING');
+            assert.equal(await plant.locator('[data-plant-metric=flow] strong').innerText(),'45.0 L/min');
+            await plant.locator('.plantWorld').screenshot({path:'process-plant-enhanced.png'});
+            await plant.getByRole('button',{name:'Toggle simulated pump',exact:true}).click();
+            await page.waitForFunction(()=>document.querySelector('.plantScene')?.dataset.inletFlowing==='false');
+            assert.equal(await plant.getAttribute('data-outlet-flowing'),'true');
+            assert.equal(await plant.locator('[data-plant-metric=pump] strong').innerText(),'STOPPED');
+            assert.equal(await plant.locator('[data-plant-metric=flow] strong').innerText(),'0.0 L/min');
+            await plant.getByRole('button',{name:'Advance simulation inside scene 5 seconds',exact:true}).click();
+            assert.match(await plant.locator('[data-plant-metric=level] strong').innerText(),/49\.6 %/);
+            await plant.getByRole('button',{name:'Reset simulation inside scene',exact:true}).click();
+            await plant.getByLabel('Select training lesson inside scene',{exact:true}).selectOption('pid');
+            await plant.getByRole('button',{name:'Advance 5 simulated minutes inside scene',exact:true}).click();
+            assert.match(await plant.locator('[data-plant-metric=time] strong').innerText(),/300 s/);
+            assert.match(await plant.locator('.plantPIDTerms').innerText(),/PID · illustrative/);
+            assert.equal(await plant.getAttribute('data-renderer'),'webgl-pbr');
+            await plant.getByRole('button',{name:'Use standard process renderer',exact:true}).click();
+            assert.equal(await plant.getAttribute('data-renderer'),'canvas');
+            assert.equal(await plant.locator('.plantGpuCanvas').count(),0);
+            assert.match(await plant.locator('[data-plant-metric=time] strong').innerText(),/300 s/);
+            await plant.getByRole('button',{name:'Reset simulation inside scene',exact:true}).click();
+            await plant.getByRole('button',{name:'Close full plant view',exact:true}).click();
+            assert.deepEqual(errors,[]);
             const fallback=await browser.newPage({viewport:{width:390,height:844}});
             await fallback.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')&&!r.request().url().endsWith('/lube-gpu.js')?r.continue():r.abort());
             await fallback.goto(url);
@@ -96,11 +128,19 @@ jobs:
             assert.equal(await f.locator('.plantTag').count(),8);
             assert.equal(await f.locator('[data-lube-metric="difference"]').innerText(),'0.3 bar');
             assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+            await fallback.goto('http://127.0.0.1:8123/?item=a304');
+            const fallbackPlant=fallback.locator('.plantScene');await fallbackPlant.getByRole('button',{name:'Use enhanced process renderer',exact:true}).click();
+            await fallback.locator('.plantScene[data-renderer="canvas"][data-gpu-status="unavailable"]').waitFor();
+            assert.equal(await fallbackPlant.locator('.plantTag').count(),8);
+            assert.equal(await fallbackPlant.locator('[data-plant-metric=pump] strong').innerText(),'RUNNING');
+            assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
             await browser.close();
-            console.log('PASS: original local WebGL PBR frame, exact tag projection, unchanged observations, no default vendor download and classic fallback.');
+            console.log('PASS: original local oil and PID WebGL PBR frames, exact tag projection, unchanged sample observations and simulation state, no default vendor download and classic fallback.');
           })().catch(e=>{console.error(e);process.exit(1)});
           NODE
       - uses: actions/upload-artifact@v4
         with:
           name: oil-skid-renderer-comparison
-          path: oil-skid-*.png
+          path: |
+            oil-skid-*.png
+            process-plant-*.png
