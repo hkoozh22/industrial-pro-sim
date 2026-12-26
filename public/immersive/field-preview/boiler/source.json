@@ -1,11 +1,11 @@
 {
-  "purpose": "Original fictional SA Engineering boiler visual specimen: detailed diaphragm control valves and positioners, SDV actuators, platform-mounted DP transmitter with visual tubes and manifold, local gauge, additional surrounding industrial silhouettes, relief-valve visual specimens and cable raceway. No real engineering design, approved piping arrangement, BMS logic or operating sequence.",
+  "purpose": "Original fictional SA Engineering boiler visual specimen: detailed diaphragm control valves and positioners, SDV actuators, platform-mounted DP transmitter with visual tubes and manifold, local level gauge, additional surrounding industrial silhouettes, relief-valve visual specimens and cable raceway. No real engineering design, approved piping arrangement, BMS logic or operating sequence.",
   "source_file": "design/boiler-preview.py",
   "source_sha256": "012be8fa0812248f65b5de4ddb86a81ffb3cdff9f7a2ac84907c228910f62bff",
   "blender_generator": "Khronos glTF Blender I/O v4.3.47",
   "uncompressed_bytes": 17693796,
   "uncompressed_sha256": "4eac0916918e4890ebd553862b04dbfee696d0a4345e4c52b6d17685bfe1274a",
-  "compression_source": "design/field-preview-compress.mjs",
+  "compression_source": "design/boiler-preview-compress.mjs",
   "compression_versions": {
     "gltf_transform": "4.2.1",
     "draco3dgltf": "1.5.7"
