@@ -1,0 +1,80 @@
+name: Immersive cabinet and signal acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['public/immersive/**','.github/workflows/immersive-cabinet.yml']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  cabinet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Real GPU spatial wiring and controller test
+        run: |
+          set -eu
+          python -m http.server 8123 --directory public >/tmp/cabinet-server.log 2>&1 &
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const page=await browser.newPage({viewport:{width:1100,height:760}});page.setDefaultTimeout(90000);const app=page.locator('#app');
+            const errors=[],shaderErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram|GL_INVALID|Immersive plant unavailable/i.test(m.text()))shaderErrors.push(m.text());});
+            await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')?r.continue():r.abort());
+            await page.goto('http://127.0.0.1:8123/immersive/');await page.locator('#app[data-ready=true][data-renderer=webgl2][data-rendered=true]').waitFor({timeout:90000});
+            await page.getByRole('button',{name:'Enter plant →',exact:true}).click();
+            const quality=page.getByRole('button',{name:'Cycle rendering quality',exact:true});await quality.click();await quality.click();assert.equal(await app.getAttribute('data-render-quality'),'eco');
+            await page.getByLabel('Go to plant station',{exact:true}).selectOption('rig');
+            await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingDoorTarget&&document.querySelector('#app').dataset.position.startsWith('9.50'));
+            await page.waitForTimeout(1200);
+            const [doorX,doorY]=(await app.getAttribute('data-training-door-target')).split(',').map(Number);
+            console.log('Physical cabinet projection',doorX,doorY);await page.mouse.click(doorX,doorY);
+            await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingDoor==='true'&&Number(document.querySelector('#app').dataset.trainingDoorAngle)>2.40,null,{timeout:45000});
+            await page.getByRole('button',{name:'Toggle 3D wire mode',exact:true}).click();
+            const targets=JSON.parse(await app.getAttribute('data-training-terminal-targets'));
+            console.log('Physical terminals',targets['level.source'],targets['input.level']);
+            // Close the tool dock to make both physical terminal locations directly accessible.
+            await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
+            for(const id of ['level.source','input.level']){const [x,y]=targets[id];await page.mouse.click(x,y);await page.waitForFunction(id=>document.querySelector('#app').dataset.trainingPickedTerminal===id,id,{timeout:25000});}
+            assert.equal(await app.getAttribute('data-training-wires'),'1');
+            await page.screenshot({timeout:90000,path:'immersive-wiring-cabinet.png'});
+            await page.locator('[data-tool="rig"]').click();await page.getByRole('button',{name:'Open integrated wiring workbench',exact:true}).click();
+            const rig=page.locator('#rigWorkbench');assert.equal(await rig.getAttribute('data-rig-wires'),'1');
+            for(const [a,b] of [['local.source','input.local'],['pump.command','output.pump'],['pump.feedback','input.feedback'],['valve.command','output.valve']]){await rig.getByRole('button',{name:'Terminal '+a,exact:true}).click();await rig.getByRole('button',{name:'Terminal '+b,exact:true}).click();}
+            assert.equal(await app.getAttribute('data-training-wires'),'5');
+            await page.getByRole('button',{name:'Return from wiring workbench',exact:true}).click();await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
+            await page.getByLabel('Go to plant station',{exact:true}).selectOption('rigProcess');
+            await page.waitForFunction(()=>document.querySelector('#app').dataset.position.startsWith('11.35')&&document.querySelector('#app').dataset.trainingCommandTargets);
+            await page.waitForTimeout(1000);const buttons=JSON.parse(await app.getAttribute('data-training-command-targets'));console.log('Physical LCS command projections',buttons);
+            await page.mouse.click(...buttons.start);await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingLastCommand==='start'&&document.querySelector('#app').dataset.trainingCommandAccepted==='true');
+            assert.equal(await app.getAttribute('data-training-pump'),'true');
+            await page.mouse.click(...buttons.stop);await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingLastCommand==='stop'&&document.querySelector('#app').dataset.trainingCommandAccepted==='true');
+            assert.equal(await app.getAttribute('data-training-pump'),'false');
+            await page.mouse.click(...buttons.start);await page.waitForFunction(()=>document.querySelector('#app').dataset.trainingPump==='true');
+            await page.locator('[data-tool="rig"]').click();await page.getByRole('button',{name:'Open integrated wiring workbench',exact:true}).click();
+            await rig.getByRole('button',{name:'Advance water model five seconds',exact:true}).click();assert.ok(Number(await app.getAttribute('data-training-flow'))>8);
+            await page.screenshot({timeout:90000,path:'immersive-wiring-workbench.png'});
+            await page.getByRole('button',{name:'Return from wiring workbench',exact:true}).click();await page.getByRole('button',{name:'Close tool panel',exact:true}).click();await page.waitForTimeout(400);await page.screenshot({timeout:90000,path:'immersive-wiring-skid-running.png'});
+            await page.locator('[data-tool="rig"]').click();await page.getByRole('button',{name:'Open integrated wiring workbench',exact:true}).click();await rig.getByRole('button',{name:'Select listed wire W1',exact:true}).click();await rig.getByRole('button',{name:'Remove selected wire',exact:true}).click();await rig.getByRole('button',{name:'Confirm wire removal',exact:true}).click();
+            assert.equal(await app.getAttribute('data-training-pump'),'false');assert.equal(await app.getAttribute('data-training-fault'),'true');assert.equal(await app.getAttribute('data-training-flow'),'0');
+            await page.getByRole('button',{name:'Return from wiring workbench',exact:true}).click();await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
+            console.log('Physical cabinet door, terminal picks and LCS buttons share actual wire graph, process, I/O and fault state with workbench.');
+
+            assert.deepEqual(errors,[]);assert.deepEqual(shaderErrors,[]);await browser.close();
+            console.log('PASS: actual spatial cabinet and physical terminal picks, same virtual wire state, direct process and controller fault behavior.');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immersive-physical-wiring
+          path: immersive-wiring-*.png
+          if-no-files-found: warn
