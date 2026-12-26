@@ -60,7 +60,7 @@ jobs:
               page.on('response',r=>{if(r.ok())requests.push(r.url())});
               await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')||r.request().url().startsWith('blob:')?r.continue():r.abort());
               await page.goto(url,{waitUntil:'domcontentloaded'});
-              const app=page.locator('#app[data-ready=true][data-model=original-glb][data-photo=ready][data-sky=ready]');await app.waitFor();
+              const app=page.locator('#app[data-ready=true][data-model=original-glb][data-photo=ready][data-sky=ready][data-finish=industrial-pbr]');await app.waitFor();
               await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.frame)>2);
               assert.equal(await app.getAttribute('data-meshes'),'64');assert.equal(await app.getAttribute('data-pump'),'true');assert.ok(Number(await app.getAttribute('data-flow'))>0);
               assert.ok(requests.some(x=>x.endsWith('field.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));
@@ -82,7 +82,7 @@ jobs:
               await page.getByRole('button',{name:'Open 72%',exact:true}).click();assert.ok(Number(await app.getAttribute('data-valve'))>=71);assert.ok(Number(await app.getAttribute('data-flow'))>0);
               await page.screenshot({path:prefix+'-valve.png',timeout:90000});
               await page.getByRole('button',{name:'JB',exact:true}).click();await page.getByRole('button',{name:'Open / close cover',exact:true}).click();assert.equal(await app.getAttribute('data-door'),'true');
-              await page.waitForTimeout(1300);await page.screenshot({path:prefix+'-box.png',timeout:90000});
+              await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.doorAngle)<-1.55);await page.screenshot({path:prefix+'-box.png',timeout:90000});
               assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
               await page.close();
             }
