@@ -11,6 +11,10 @@ jobs:
   field-visual:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [desktop, mobile]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,6 +46,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Actual original interactive field GPU sample and mobile
         shell: bash
+        env:
+          FIELD_PROFILE: ${{ matrix.profile }}
         run: |
           cp index.html public/index.html
           python -m http.server 8123 --bind 127.0.0.1 --directory public >/tmp/field-preview-http.log 2>&1 &
@@ -53,36 +59,36 @@ jobs:
           (async()=>{
             const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
             const url='http://127.0.0.1:8123/immersive/field-preview/';
-            for(const mobile of [false,true]){
+            for(const mobile of [process.env.FIELD_PROFILE==='mobile']){
               const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
               page.setDefaultTimeout(90000);const errors=[],requests=[];
               page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram|GL_INVALID|could not render/i.test(m.text()))errors.push(m.text())});
               page.on('response',r=>{if(r.ok())requests.push(r.url())});
               await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')||r.request().url().startsWith('blob:')?r.continue():r.abort());
               await page.goto(url,{waitUntil:'domcontentloaded'});
-              const app=page.locator('#app[data-ready=true][data-model=original-glb][data-photo=ready][data-sky=ready][data-finish=industrial-pbr]');await app.waitFor();
+              const app=page.locator('#app[data-ready=true][data-model=original-glb][data-photo=ready][data-sky=ready][data-finish=industrial-pbr][data-props-status=ready]');await app.waitFor();assert.ok(Number(await app.getAttribute('data-props'))>=20);
               await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.frame)>2);
               assert.equal(await app.getAttribute('data-meshes'),'64');assert.equal(await app.getAttribute('data-pump'),'true');assert.ok(Number(await app.getAttribute('data-flow'))>0);
-              assert.ok(requests.some(x=>x.endsWith('field.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));
+              assert.ok(requests.some(x=>x.endsWith('field.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));assert.ok(requests.some(x=>x.endsWith('modular_industrial_pipes_01.glb')));assert.ok(requests.some(x=>x.endsWith('power_box_01.glb')));
               const prefix=mobile?'field-mobile':'field-desktop';
-              await page.screenshot({path:prefix+'-overview.png',timeout:90000});
+              await page.screenshot({path:prefix+'-overview.png',timeout:120000});if(!mobile){const yaw=await app.getAttribute('data-orbit-yaw');await page.mouse.move(1050,360);await page.mouse.down();await page.mouse.move(1110,375,{steps:3});await page.mouse.up();assert.notEqual(await app.getAttribute('data-orbit-yaw'),yaw);await page.getByRole('button',{name:'Overview',exact:true}).click();}
               await page.getByRole('button',{name:'LT-701',exact:true}).click();
               assert.equal(await app.getAttribute('data-view'),'level');assert.ok(await page.getByRole('heading',{name:'Level transmitter'}).isVisible());
-              await page.screenshot({path:prefix+'-level.png',timeout:90000});
+              await page.screenshot({path:prefix+'-level.png',timeout:120000});
               if(!mobile){
                 await page.getByRole('button',{name:'Simulate bad signal',exact:true}).click();assert.equal(await app.getAttribute('data-level'),'BAD');assert.equal(await app.getAttribute('data-pump'),'false');assert.equal(await app.getAttribute('data-fault'),'true');
-                await page.screenshot({path:prefix+'-fault.png',timeout:90000});
+                await page.screenshot({path:prefix+'-fault.png',timeout:120000});
                 await page.getByRole('button',{name:'Restore signal',exact:true}).click();await page.getByRole('button',{name:'Reset virtual fault',exact:true}).click();assert.equal(await app.getAttribute('data-fault'),'false');
               }
               await page.getByRole('button',{name:'Pump',exact:true}).click();
               await page.getByRole('button',{name:'Stop',exact:true}).click();assert.equal(await app.getAttribute('data-pump'),'false');
               await page.getByRole('button',{name:'Start virtual pump',exact:true}).click();assert.equal(await app.getAttribute('data-pump'),'true');
-              await page.screenshot({path:prefix+'-pump.png',timeout:90000});
+              await page.screenshot({path:prefix+'-pump.png',timeout:120000});
               await page.getByRole('button',{name:'Valve',exact:true}).click();await page.getByRole('button',{name:'Close virtual valve',exact:true}).click();assert.equal(Number(await app.getAttribute('data-valve')),0);assert.equal(Number(await app.getAttribute('data-flow')),0);
               await page.getByRole('button',{name:'Open 72%',exact:true}).click();assert.ok(Number(await app.getAttribute('data-valve'))>=71);assert.ok(Number(await app.getAttribute('data-flow'))>0);
-              await page.screenshot({path:prefix+'-valve.png',timeout:90000});
+              await page.screenshot({path:prefix+'-valve.png',timeout:120000});
               await page.getByRole('button',{name:'JB',exact:true}).click();await page.getByRole('button',{name:'Open / close cover',exact:true}).click();assert.equal(await app.getAttribute('data-door'),'true');
-              await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.doorAngle)<-1.55);await page.screenshot({path:prefix+'-box.png',timeout:90000});
+              await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.doorAngle)<-1.55);await page.screenshot({path:prefix+'-box.png',timeout:120000});
               assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
               await page.close();
             }
@@ -92,5 +98,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: original-field-workshop-sample
+          name: original-field-workshop-sample-${{ matrix.profile }}
           path: field-*.png
+

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from '/vendor/three-r185/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from '/vendor/three-r185/addons/loaders/DRACOLoader.js';
 import {loadPhotographicMaterials,loadPhotographicSky} from '../photographic-materials.js';
-import {makeIndustrialSurfaces} from '../plant-surfaces.js';
+import {makeIndustrialSurfaces} from './surface-detail.js';
 import {createWaterRig,endpoints,colors} from '../wire-rig-core.mjs';
 const $=id=>document.getElementById(id),app=$('app'),canvas=$('world'),rig=createWaterRig();
 for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
@@ -13,7 +13,7 @@ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,1,.035,250);
 scene.background=new THREE.Color(0xb8d0df);scene.fog=new THREE.FogExp2(0xb9c7d0,.005);
 const target=new THREE.Vector3(),spherical=new THREE.Spherical(),ray=new THREE.Raycaster(),cursor=new THREE.Vector2();
 let renderer,root,photo,sky,surfaces,door,rotor,display,displayContext,displayTexture,frame=0,last=0,elapsed=0,selected='overview',doorOpen=false,dragged=false,ready=false;
-let lastDisplay='',pump=false,flow=0,flowPhase=0,flowDots=[],doorAnimation=null;
+let lastDisplay='',pump=false,flow=0,flowPhase=0,flowDots=[],doorAnimation=null,software=false,frameDelay=25;
 const views={
  overview:{p:[8.4,5.1,10.8],t:[-.8,1.35,.0],mobile:[11.4,6.4,15.0]},
  level:{p:[2.62,1.99,4.77],t:[2.01,1.46,3.10],mobile:[2.72,2.11,5.41],mt:[2.01,1.23,3.10],cat:'LT',tag:'LT-701',name:'Level transmitter'},
@@ -23,7 +23,7 @@ const views={
 };
 const tagP={level:[2,1.99,3.31],pump:[-3.55,1.65,3],valve:[-.28,2.32,3.95],box:[4.7,1.96,2.95]};
 const tags={};for(const k of Object.keys(tagP)){const b=document.createElement('button');b.className='tag';b.dataset.tag=k;b.setAttribute('aria-label','Inspect '+views[k].tag);b.innerHTML='<b>'+views[k].tag+'</b><span></span>';b.onclick=()=>select(k);$('tags').appendChild(b);tags[k]=b;}
-function applyCamera(){camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));camera.lookAt(target);camera.updateMatrixWorld();updateTags();}
+function applyCamera(){camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));camera.lookAt(target);camera.updateMatrixWorld();app.dataset.orbitYaw=spherical.theta.toFixed(3);app.dataset.orbitRadius=spherical.radius.toFixed(3);updateTags();}
 function select(k,show=true){const v=views[k];if(!v)return;selected=k;const portrait=app.clientWidth/app.clientHeight<.85;target.set(...(portrait&&v.mt?v.mt:v.t));const pos=new THREE.Vector3(...(portrait?v.mobile:v.p));spherical.setFromVector3(pos.sub(target));camera.fov=portrait?(k==='overview'?56:51):49;camera.updateProjectionMatrix();applyCamera();
  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.view===k));
  for(const [id,b] of Object.entries(tags))b.setAttribute('aria-pressed',String(id===k));
@@ -51,6 +51,46 @@ function createActions(){const box=$('detailActions');box.replaceChildren();cons
  if(selected==='box'){row.append(btn('Open / close cover',()=>{doorOpen=!doorOpen;if(door)doorAnimation={from:door.rotation.y,to:doorOpen?-1.62:0,start:performance.now()};}));}
 }
 function physicalLabel(text,p,w,h,colors=['#e4e8df','#274047']){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=colors[0];x.fillRect(0,0,512,128);x.strokeStyle=colors[1];x.lineWidth=5;x.strokeRect(3,3,506,122);x.fillStyle=colors[1];x.font='bold 43px Arial';x.textAlign='center';x.fillText(text,256,81);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));m.position.set(...p);scene.add(m);return m;}
+
+function decoratePipework(pipeKit,powerKit){
+ // CC0 authored props are scene dressings only; virtual process logic stays in the original water trainer.
+ const decor=new THREE.Group();decor.name='LICENSED_VISUAL_PROPS';scene.add(decor);
+ const steel=new THREE.MeshStandardMaterial({color:0x72828a,metalness:.65,roughness:.42}),paint=new THREE.MeshStandardMaterial({color:0x414d50,metalness:.32,roughness:.65}),rubber=new THREE.MeshStandardMaterial({color:0x192224,roughness:.84}),zinc=new THREE.MeshStandardMaterial({color:0x8b999a,metalness:.48,roughness:.55});
+ const base=new THREE.MeshStandardMaterial({color:0x777d74,roughness:.88});surfaces.apply(base,'concrete',[1,1],.008);if(software){base.bumpMap=null;base.needsUpdate=true;}
+ function object(mesh,p){mesh.position.set(...p);mesh.castShadow=mesh.receiveShadow=true;decor.add(mesh);return mesh;}
+ function box(p,size,mat){return object(new THREE.Mesh(new THREE.BoxGeometry(...size),mat),p);}
+ function curved(points,radius,mat){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,'centripetal');return object(new THREE.Mesh(new THREE.TubeGeometry(curve,36,radius,16,false),mat),[0,0,0]);}
+ function exactPipe(name,a,b,radial){const template=pipeKit.getObjectByName('modular_industrial_pipes_01_'+name);if(!template)return false;const mesh=template.clone(true),A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A);const span=name==='pipe02'?1.95464:.85906;
+ mesh.position.copy(A.clone().add(B).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().normalize());mesh.scale.set(radial,v.length()/span,radial);mesh.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});decor.add(mesh);return true;}
+ function pedestal(x,z,h){box([x,.08,z],[.42,.16,.42],base);box([x,h/2+.12,z],[.12,h,.12],paint);box([x,h+.10,z],[.32,.10,.30],zinc);}
+ // Replace the generic look of long upper sections with genuinely authored flanged pipes.
+ for(const [a,b] of [[[-1.75,4.85,-2.25],[1.73,4.85,-2.25]],[[1.75,4.85,-2.25],[5.15,4.85,-2.25]]])exactPipe('pipe02',a,b,1.82);
+ // A closed visual route on a supported service branch, avoiding floating cut-off geometry.
+ curved([[5.08,4.85,-2.25],[5.35,4.82,-2.25],[5.55,4.55,-2.25],[5.55,3.9,-2.25]],.15,steel);
+ exactPipe('pipe02',[5.55,3.90,-2.25],[5.55,1.1,-2.25],1.55);curved([[5.55,1.12,-2.25],[5.55,.92,-2.25],[5.8,.82,-2.25],[7.68,.82,-2.25]],.143,steel);
+ pedestal(5.55,-2.25,.96);pedestal(7.3,-2.25,.67);
+ // Finish the fictional skid's visual return segments so they no longer terminate mid-air.
+ curved([[-1.02,2.22,-.15],[-.75,2.22,-.18],[-.55,2.22,-.45],[-.55,2.22,-1.13],[-.58,2.25,-1.45]],.164,steel);
+ curved([[-.28,2.2,-.84],[-.42,2.10,-.96],[-.53,1.93,-1.16],[-.58,1.93,-1.51]],.177,steel);
+ // Supported rack at the back; paired real-model flanges add scale and visual depth.
+ for(const x of [-7.6,-2.6,2.6,7.6]){pedestal(x,-6.65,3.15);box([x,3.17,-6.65],[.28,.16,1.45],paint);}
+ for(const z of [-6.25,-7.05])for(let x=-8;x<7.9;x+=3.16)exactPipe('pipe02',[x,3.35,z],[Math.min(x+3.15,8),3.35,z],1.32);
+ // Dress the instrument cable inside a supported raceway, not over the walking area.
+ const loose=root.getObjectByName('CABLE');if(loose)loose.visible=false;
+ for(const x of [2.77,3.72,4.5])pedestal(x,2.63,.47);
+ box([3.64,.61,2.63],[2.12,.035,.29],zinc);for(const z of [2.49,2.77])box([3.64,.665,z],[2.12,.11,.025],zinc);
+ for(let i=0;i<16;i++)box([2.64+i*.13,.641,2.63],[.022,.03,.27],paint);
+ curved([[2.31,1.61,3.085],[2.46,1.48,3.03],[2.57,.85,2.73],[2.67,.675,2.63],[4.40,.675,2.63],[4.52,.88,2.68],[4.52,1.02,2.68]],.017,rubber);
+ // Distinct decorative power distribution prop, not the instrument JB.
+ const pdb=powerKit.clone(true);pdb.position.set(6.78,1.52,1.38);pdb.scale.setScalar(1.12);const cover=pdb.getObjectByName('power_box_01_door');if(cover)cover.quaternion.identity();pdb.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});decor.add(pdb);pedestal(6.78,1.30,1.23);
+ physicalLabel('POWER / VISUAL',[6.78,1.86,1.442],.37,.075);
+ app.dataset.props=String(decor.children.length);
+}
+async function installLicensedProps(){
+ const loader=new GLTFLoader();const results=await Promise.allSettled([loader.loadAsync('./props/modular_industrial_pipes_01.glb'),loader.loadAsync('./props/power_box_01.glb')]);
+ if(results.every(r=>r.status==='fulfilled')){decoratePipework(results[0].value.scene,results[1].value.scene);app.dataset.propsStatus='ready';}else app.dataset.propsStatus='fallback';
+}
+
 function installFlowMarkers(){
  // Visible on the outside of the illustrative pipe rather than a hidden physical fluid.
  // Motion reflects only the shared isolated virtual loop's current synthetic flow.
@@ -71,9 +111,9 @@ canvas.addEventListener('pointerdown',e=>{if(!ready)return;canvas.setPointerCapt
 canvas.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;const old=fingers.get(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){const [a,b]=[...fingers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);spherical.radius=THREE.MathUtils.clamp(spherical.radius*lastDist/Math.max(1,d),.65,32);lastDist=d;applyCamera();return;}if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)dragged=true;if(dragged){spherical.theta-=(e.clientX-old.x)*.007;spherical.phi=THREE.MathUtils.clamp(spherical.phi+(e.clientY-old.y)*.006,.17,1.47);applyCamera();}});
 function finish(e){if(!fingers.has(e.pointerId))return;fingers.delete(e.pointerId);if(!dragged&&e.type==='pointerup'&&root){const r=canvas.getBoundingClientRect();cursor.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(cursor,camera);const hits=ray.intersectObject(root,true);if(hits.length){let o=hits[0].object;while(o&&o!==root){const k=Object.keys(views).find(x=>views[x].cat===o.name||x==='box'&&o.name==='DOOR');if(k){select(k);break;}o=o.parent;}}}if(!fingers.size)lastDist=0;}
 canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);canvas.addEventListener('wheel',e=>{if(!ready)return;e.preventDefault();spherical.radius=THREE.MathUtils.clamp(spherical.radius*Math.exp(e.deltaY*.001),.65,32);applyCamera();},{passive:false});
-function tick(now){if(!ready)return;const dt=last?Math.min(.05,(now-last)/1000):0;last=now;elapsed+=dt;if(elapsed>=.25){rig.advance(.25);elapsed=0;updateReadouts();}if(door&&doorAnimation){const t=THREE.MathUtils.clamp((now-doorAnimation.start)/400,0,1);door.rotation.y=THREE.MathUtils.lerp(doorAnimation.from,doorAnimation.to,t*t*(3-2*t));renderer.shadowMap.needsUpdate=true;if(t===1)doorAnimation=null;}if(door)app.dataset.doorAngle=door.rotation.y.toFixed(3);if(rotor&&pump)rotor.rotation.x+=dt*5.4;animateFlow(dt);renderer.render(scene,camera);frame++;app.dataset.frame=String(frame);requestAnimationFrame(tick);}
+function tick(now){if(!ready)return;const dt=last?Math.min(.25,(now-last)/1000):0;last=now;elapsed+=dt;if(elapsed>=.25){rig.advance(.25);elapsed=0;updateReadouts();}if(door&&doorAnimation){const t=THREE.MathUtils.clamp((now-doorAnimation.start)/400,0,1);door.rotation.y=THREE.MathUtils.lerp(doorAnimation.from,doorAnimation.to,t*t*(3-2*t));renderer.shadowMap.needsUpdate=true;if(t===1)doorAnimation=null;}if(door)app.dataset.doorAngle=door.rotation.y.toFixed(3);if(rotor&&pump)rotor.rotation.x+=dt*5.4;animateFlow(dt);renderer.render(scene,camera);frame++;app.dataset.frame=String(frame);setTimeout(()=>requestAnimationFrame(tick),document.hidden?250:frameDelay);}
 async function begin(){try{
- renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.15:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.91;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const context=renderer.getContext(),info=context.getExtension('WEBGL_debug_renderer_info');software=Boolean(info&&/swiftshader|llvmpipe|software/i.test(String(context.getParameter(info.UNMASKED_RENDERER_WEBGL))));frameDelay=software?120:25;app.dataset.renderCadence=software?'software-balanced':'hardware';renderer.setPixelRatio(software?1:Math.min(devicePixelRatio,innerWidth<700?1.15:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.91;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const hemi=new THREE.HemisphereLight(0xdbe6ef,0x8b8374,.58);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffedda,2.65);sun.position.set(-7.5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<700?1024:2048,innerWidth<700?1024:2048);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:35});sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;scene.add(sun);
  const fill=new THREE.DirectionalLight(0xc1d9f3,.24);fill.position.set(-7,4,-6);scene.add(fill);
  const draco=new DRACOLoader().setDecoderPath('/vendor/three-r185/addons/libs/draco/gltf/');const gltf=await new GLTFLoader().setDRACOLoader(draco).loadAsync('./field.glb');draco.dispose();root=gltf.scene;scene.add(root);door=root.getObjectByName('DOOR');rotor=root.getObjectByName('ROTOR');let meshes=0;root.traverse(o=>{if(o.isMesh){o.castShadow=!/GROUND|ROAD|YARD GRAVEL/.test(o.name);o.receiveShadow=true;meshes++;}});
@@ -89,7 +129,7 @@ async function begin(){try{
  'LABEL WHITE':[0xe3e2d4,null,0,.6],'BRASS':[0xa47a3c,'metal',.003,.38],
  'YARD GRAVEL':[0x8d8c7f,'gravel',.02,.98],'LAMP GREEN':[0x268146,null,0,.45]
  };
- const distinct=new Set();root.traverse(o=>{if(!o.isMesh||distinct.has(o.material))return;const mat=o.material;distinct.add(mat);const p=palette[mat.name];if(!p)return;mat.color.set(p[0]);if(p[1])surfaces.apply(mat,p[1],mat.name==='YARD GRAVEL'?[24,24]:[2,2],p[2]);mat.roughness=p[3];mat.needsUpdate=true;});
+ const distinct=new Set();root.traverse(o=>{if(!o.isMesh||distinct.has(o.material))return;const mat=o.material;distinct.add(mat);const p=palette[mat.name];if(!p)return;mat.color.set(p[0]);if(p[1])surfaces.apply(mat,p[1],mat.name==='YARD GRAVEL'?[24,24]:[2,2],p[2]);mat.roughness=p[3];if(software)mat.bumpMap=null;mat.needsUpdate=true;});
  // Extends the ground below the remote equipment; avoid a white clipped horizon.
  const yard=new THREE.MeshStandardMaterial({color:0x8a897e,roughness:.98});surfaces.apply(yard,'gravel',[31,31],.022);
  const grade=new THREE.Mesh(new THREE.PlaneGeometry(350,350),yard);grade.rotation.x=-Math.PI/2;grade.position.y=-.32;grade.receiveShadow=true;scene.add(grade);
@@ -99,6 +139,7 @@ async function begin(){try{
  const results=await Promise.allSettled([loadPhotographicMaterials(renderer),loadPhotographicSky(renderer)]);
  if(results[0].status==='fulfilled'){photo=results[0].value;const mats=new Set();root.traverse(o=>{if(o.isMesh&&!mats.has(o.material)){mats.add(o.material);const n=o.material.name;if(n==='CONCRETE_FLOOR')photo.apply(o.material,'floor',[4.5,4.1],.57);else if(n==='CONCRETE_BASE')photo.apply(o.material,'base',[1,1],.45);else if(n==='ROAD ASPHALT')photo.apply(o.material,'road',[7,2],.65);}});app.dataset.photo='ready';}else app.dataset.photo='fallback';
  if(results[1].status==='fulfilled'){sky=results[1].value;scene.background=sky.sky;scene.backgroundIntensity=1.08;scene.environment=sky.environment.texture;scene.environmentIntensity=.74;app.dataset.sky='ready';}else app.dataset.sky='fallback';
- installLabels();installFlowMarkers();resize();window.addEventListener('resize',()=>{resize();select(selected,!$('detail').hidden);});app.dataset.meshes=String(meshes);app.dataset.ready='true';app.dataset.model='original-glb';app.dataset.finish='industrial-pbr';renderer.shadowMap.needsUpdate=true;ready=true;$('loader').hidden=true;select('overview');requestAnimationFrame(tick);
+ await installLicensedProps();installLabels();installFlowMarkers();resize();window.addEventListener('resize',()=>{resize();select(selected,!$('detail').hidden);});app.dataset.meshes=String(meshes);app.dataset.ready='true';app.dataset.model='original-glb';app.dataset.finish='industrial-pbr';renderer.shadowMap.needsUpdate=true;ready=true;$('loader').hidden=true;select('overview');requestAnimationFrame(tick);
  }catch(e){console.error('Field preview could not render',e);$('loading').textContent='The original 3D sample requires hardware-accelerated WebGL.';$('fallback').hidden=false;app.dataset.ready='false';}}
 begin();
+
