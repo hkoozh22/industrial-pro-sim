@@ -36,13 +36,13 @@ jobs:
             for name in positionerparts.jpg fisherpositioner.jpg magmeter.jpg thermowell.jpg tcprobe.png loadcell.png sprtelement.jpg loadparts.png phelectrode.jpg orificeplate.jpg dpflow.jpg tempassembly.jpg pt100probe.jpg dplevel.jpg; do
               verify_file "public/library-photos/$name" "/library-photos/$name" || return 1
             done
-            for name in vortexphoto.jpg usonicmeter.jpg usonicprobes.png usonicspool.jpg thermalphoto.jpg accelphoto.jpg accelparts.png afrcut.jpg rackact.jpg shutdown.jpg conductivitybench.jpg proximityswitch.png; do
+            for name in vortexphoto.jpg usonicmeter.jpg usonicprobes.png usonicspool.jpg thermalphoto.jpg accelphoto.jpg accelparts.png afrcut.jpg rackact.jpg shutdown.jpg conductivitybench.jpg proximityswitch.png swingcheck.jpg siemenspressure.jpg gaugepressure.jpg; do
               verify_file "public/library-photos/$name" "/library-photos/$name" || return 1
             done
           }
           for i in $(seq 1 12); do
             if verify_release; then
-              echo "LIVE HTTPS root, 38 photos and 5 CAD files verified against exact commit"
+              echo "LIVE HTTPS root, 41 photos and 5 CAD files verified against exact commit"
               echo "Third-party embed rendering is not asserted by byte comparison"
               exit 0
             fi
