@@ -33,7 +33,7 @@ for n,col,met,rough in [
     ('CABINET',(.66,.71,.74),.23,.48),('DISPLAY',(.028,.075,.085),.13,.31),
     ('BUTTON_GREEN',(.07,.54,.23),.05,.40),('BUTTON_RED',(.66,.09,.075),.05,.40),
     ('CABLE',(.055,.07,.085),.15,.68),('RUBBER',(.08,.09,.085),.04,.72),
-    ('ROOF_PANEL',(.45,.50,.50),.22,.62),('PAINT_WHITE',(.77,.80,.79),.05,.51),('TRANSMITTER_BLUE',(.043,.20,.33),.20,.37),('INSTRUMENT_GLASS',(.18,.36,.43),.30,.17),('INSTRUMENT_FACE',(.79,.84,.81),.03,.48),('CAST_IRON',(.14,.19,.21),.44,.64),('GASKET',(.085,.10,.11),.05,.75),('PAINT_ORANGE',(.73,.26,.055),.15,.45)
+    ('ROOF_PANEL',(.45,.50,.50),.22,.62),('PAINT_WHITE',(.77,.80,.79),.05,.51),('TRANSMITTER_BLUE',(.043,.20,.33),.20,.37),('INSTRUMENT_GLASS',(.075,.14,.17),.28,.22),('INSTRUMENT_FACE',(.79,.84,.81),.03,.48),('CAST_IRON',(.14,.19,.21),.44,.64),('GASKET',(.085,.10,.11),.05,.75),('PAINT_ORANGE',(.73,.26,.055),.15,.45)
 ]:
     M[n]=material(n,col,met,rough)
 
@@ -189,17 +189,48 @@ def instrument(name,x,y,z,axis=(0,1,0),body='PAINT_BLUE'):
         cylinder(name+'_electronics_body',(x,y+.21,z-.12),(x,y+.21,z+.12),.125,'TRANSMITTER_BLUE')
         cylinder(name+'_rear_cover',(x,y+.21,z-.16),(x,y+.21,z-.12),.137,'TRANSMITTER_BLUE')
         cylinder(name+'_display_bezel',(x,y+.21,z+.12),(x,y+.21,z+.17),.139,'GALVANIZED')
-        cylinder(name+'_display_glass',(x,y+.21,z+.17),(x,y+.21,z+.18),.106,'INSTRUMENT_GLASS')
-        box(name+'_lcd',(x,y+.21,z+.183),(.12,.055,.006),'INSTRUMENT_FACE',True)
+        cylinder(name+'_display_seal',(x,y+.21,z+.169),(x,y+.21,z+.177),.121,'GASKET')
+        cylinder(name+'_display_glass',(x,y+.21,z+.177),(x,y+.21,z+.184),.111,'INSTRUMENT_GLASS')
+        # Radial cover ribs and distinct front/rear metallic fastening features.
+        for k in range(16):
+            a=2*pi*k/16; xx=x+.136*cos(a);yy=y+.21+.136*sin(a)
+            beam(name+'_cover_grip',(xx,yy,z+.133),(xx,yy,z+.166),.014,.014,'GALVANIZED')
+            if k%2==0:
+                xx=x+.135*cos(a);yy=y+.21+.135*sin(a)
+                beam(name+'_rear_cover_grip',(xx,yy,z-.148),(xx,yy,z-.119),.014,.014,'TRANSMITTER_BLUE')
+        ring_bolts(name+'_bezel_screw',(x,y+.21,z+.174),(0,0,1),.123,4,.008,.006)
+        box(name+'_display_surround',(x,y+.215,z+.186),(.162,.080,.005),'DARK_IRON',True)
+        box(name+'_lcd',(x,y+.215,z+.190),(.148,.068,.006),'INSTRUMENT_FACE',True)
+        for k in [-1,0,1]:
+            cylinder(name+'_display_key',(x+k*.045,y+.145,z+.183),(x+k*.045,y+.145,z+.193),.015,'GALVANIZED',True)
         for side in [-1,1]:
-            cylinder(name+'_cable_gland',(x+side*.115,y+.22,z),(x+side*.18,y+.22,z),.042,'GALVANIZED',True)
-        # Instrument bracket and separate local hardware.
+            # Metal hex gland, sealing collar and molded protective cap.
+            cylinder(name+'_cable_gland_hex',(x+side*.113,y+.22,z),(x+side*.16,y+.22,z),.045,'GALVANIZED',True)
+            cylinder(name+'_cable_gland_seal',(x+side*.16,y+.22,z),(x+side*.18,y+.22,z),.037,'DARK_IRON',True)
+            cylinder(name+'_cable_gland_cap',(x+side*.18,y+.22,z),(x+side*.193,y+.22,z),.035,'STAINLESS',True)
+        box(name+'_data_plate',(x-.128,y+.23,z),(.009,.094,.13),'GALVANIZED',True)
+        for s in [-1,1]:cylinder(name+'_plate_rivet',(x-.133,y+.23,z+s*.052),(x-.140,y+.23,z+s*.052),.006,'DARK_IRON',True)
+        # Mount bracket with bolts, sensor body flanges and instrument mechanical connection.
         box(name+'_bracket',(x-.11,y+.04,z-.09),(.055,.22,.24),'GALVANIZED')
+        for zz in [-.15,-.03]:
+            cylinder(name+'_bracket_bolt',(x-.15,y+.09,z+zz),(x-.10,y+.09,z+zz),.017,'DARK_IRON',True)
+        cylinder(name+'_sensor_neck',(x,y+.075,z),(x,y+.155,z),.066,'STAINLESS',True)
+        box(name+'_sensor_lower_flange',(x,y-.017,z),(.205,.055,.20),'STAINLESS',True)
+        for dx in [-.084,.084]:
+            for dz in [-.078,.078]:cylinder(name+'_sensor_flange_stud',(x+dx,y+.004,z+dz),(x+dx,y+.035,z+dz),.014,'DARK_IRON',True)
         if 'LT' in name or 'FT' in name:
-            box(name+'_manifold',(x,y-.11,z),(.25,.11,.13),'STAINLESS',True)
-            for side in [-1,1]:
-                cylinder(name+'_manifold_stem',(x+side*.083,y-.12,z+.04),(x+side*.083,y-.12,z+.13),.026,'STAINLESS',True)
-                cylinder(name+'_manifold_knob',(x+side*.083,y-.12,z+.13),(x+side*.083,y-.12,z+.16),.041,'DARK_IRON',True)
+            box(name+'_manifold',(x,y-.11,z),(.265,.13,.15),'STAINLESS',True)
+            for side in [-1,0,1]:
+                dx=side*.088
+                cylinder(name+'_manifold_stem',(x+dx,y-.12,z+.04),(x+dx,y-.12,z+.12),.023,'STAINLESS',True)
+                cylinder(name+'_manifold_hex',(x+dx,y-.12,z+.106),(x+dx,y-.12,z+.13),.032,'GALVANIZED',True)
+                cylinder(name+'_manifold_knob',(x+dx,y-.12,z+.13),(x+dx,y-.12,z+.166),.036,'DARK_IRON',True)
+                for k in range(6):
+                    a=2*pi*k/6;xx=x+dx+.033*cos(a);yy=y-.12+.033*sin(a)
+                    beam(name+'_manifold_knurl',(xx,yy,z+.135),(xx,yy,z+.162),.008,.008,'GALVANIZED')
+            for dx in [-.085,.085]:
+                cylinder(name+'_manifold_port',(x+dx,y-.20,z),(x+dx,y-.16,z),.031,'STAINLESS',True)
+                cylinder(name+'_manifold_port_hex',(x+dx,y-.225,z),(x+dx,y-.20,z),.038,'GALVANIZED',True)
 def pressure_gauge(name,x,y,z):
     cylinder(name+'_neck',(x,y-.17,z),(x,y-.09,z),.025,'STAINLESS')
     cylinder(name+'_case',(x,y,z-.035),(x,y,z+.045),.093,'DARK_IRON')
@@ -493,3 +524,27 @@ bpy.context.view_layer.objects.active=next(iter(bpy.context.scene.objects))
 out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/openplant/plant.glb'
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_yup=True,export_materials='EXPORT',export_animations=False,export_cameras=False,export_lights=False,export_extras=True)
 print('SA_ORIGINAL_OPEN_PLANT', len(bpy.context.scene.objects),'objects',len(meshes),'reusable meshes',os.path.getsize(out),'bytes')
+
+# Optional modular inspection files: export original component geometry from
+# this authored scene only. No downloaded meshes or competitor assets.
+module_prefixes={
+ 'localLT':['LOCAL_LT_DISPLAY'], 'lt':['LT501_DRUM'], 'pt':['PT501_DRUM'],
+ 'feed':['BFW_FT501'], 'steam':['MAIN_STEAM_FT502'],
+ 'cond':['CONDENSER_PT502'], 'lube':['LUBE_PT504'],
+ 'lv':['BFW_LV501'], 'tv':['STEAM_TV501'],
+ 'pump':['BFW_P501'], 'speed':['TURBINE_ST501'],'vib':['TURBINE_VT501'],
+ 'bearing':['TURBINE_TT503'], 'fd':['FD_FAN_MOTOR','FAN_VOLUTE','FAN_SUCTION','FAN_DUCT','FAN_FOUNDATION'],
+ 'turbine':['TURBINE_CASING','TURBINE_SPLIT_RING','TURBINE_CASTING_REINFORCEMENT','TURBINE_CAST_TRANSITION','TURBINE_SPLIT_FLANGE','TURBINE_SPLIT_STUD','CASING_HORIZONTAL_SPLIT','SPLIT_LINE_BOLT','BEARING_PEDESTAL','BEARING_HOUSING','TURBINE_SHAFT','COUPLING_GUARD','GENERATOR','TURBINE_BASEFRAME'],
+}
+if '--' in sys.argv and len(sys.argv)>sys.argv.index('--')+2:
+    module_dir=sys.argv[sys.argv.index('--')+2]
+    os.makedirs(module_dir,exist_ok=True)
+    for key,prefixes in module_prefixes.items():
+        bpy.ops.object.select_all(action='DESELECT')
+        chosen=[obj for obj in bpy.context.scene.objects if any(obj.name==p or obj.name.startswith(p+'_') or obj.name.startswith(p+'.') for p in prefixes)]
+        if not chosen:raise RuntimeError('No original geometry for '+key)
+        for obj in chosen:obj.select_set(True)
+        bpy.context.view_layer.objects.active=chosen[0]
+        target=os.path.join(module_dir,key+'.glb')
+        bpy.ops.export_scene.gltf(filepath=target,export_format='GLB',use_selection=True,export_yup=True,export_materials='EXPORT',export_animations=False,export_cameras=False,export_lights=False,export_extras=True)
+        print('SA_ORIGINAL_COMPONENT',key,len(chosen),'objects',os.path.getsize(target),'bytes')
