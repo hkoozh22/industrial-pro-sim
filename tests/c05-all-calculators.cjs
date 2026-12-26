@@ -629,7 +629,9 @@ const work=[
   {
     "id": "w38",
     "title": "Control valve — recorded command and travel discrepancy"
-  }
+  },
+  {"id":"w39","title":"Compressor — absolute suction and discharge pressure ratio"},
+  {"id":"w40","title":"Keyphasor — 1X vibration phase from peak time delay"}
 ];
 const near=(actual,expected,context)=>assert.ok(Number.isFinite(actual)&&Math.abs(actual-expected)<=Math.max(1e-12,Math.abs(expected)*2e-7),context+': '+actual+' expected '+expected);
 (async()=>{
@@ -667,6 +669,6 @@ const near=(actual,expected,context)=>assert.ok(Number.isFinite(actual)&&Math.ab
    if(c.id.startsWith('c'))await readQuick(c);else await checkWork(c);
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS 79 quick reference vectors, 38 workbench browser/default/CSV checks, 117 mobile and reset/empty cases. Workbench numerical references remain in focused suites; not independent engineering certification.');
+  console.log('PASS 79 quick reference vectors, 40 workbench browser/default/CSV checks, 119 mobile and reset/empty cases. Workbench numerical references remain in focused suites; not independent engineering certification.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
