@@ -19,8 +19,8 @@ jobs:
       - name: Original model and pinned upstream source verification
         run: |
           set -eu
-          echo "9589ac54839a3f6690ecff5907b6ba99305ca22b95fb4d89668fbbe3057894a0  public/immersive/assets/plant.glb" | sha256sum -c -
-          echo "9bb9545cf8fc2d6c025891d5e8a5e917fe5b35516197b48d42b01f1553097ace  public/immersive/assets/preview-open.webp" | sha256sum -c -
+          echo "f7d7f3fe814de1e7ccfa3064e7111b3b9b5f963537f143a1a36e4dae5455c29b  public/immersive/assets/plant.glb" | sha256sum -c -
+          echo "cd6fb6d1316ef17623f3d8e6b04d4bd59acd6f1a0447d9b106a189aeb0fa7f04  public/immersive/assets/preview-open.webp" | sha256sum -c -
           test "$(git hash-object public/vendor/three-r185/addons/loaders/GLTFLoader.js)" = 91629ef9f7a39b11180acb7459701eccc6cd3aa0
           test "$(git hash-object public/vendor/three-r185/addons/utils/BufferGeometryUtils.js)" = 4e1221c238634f36110688a6b309d1686f1834b4
           test "$(git hash-object public/vendor/three-r185/addons/utils/SkeletonUtils.js)" = 836c2e2bf2be3c5c5fd6b65ed260f84b3d589258
@@ -32,9 +32,15 @@ jobs:
           length=struct.unpack_from('<I',d,12)[0]
           doc=json.loads(d[20:20+length])
           assert 'Blender' in doc['asset']['generator']
-          assert len(doc['nodes'])==2059 and len(doc['meshes'])==43
+          assert len(doc['nodes'])==2671 and len(doc['meshes'])==60
           assert not any(n.get('name','').startswith(('ROOF_','TRUSS_','BOTTOM_CHORD','HIGHBAY_','LOW_WALL_PANEL','HIGH_WINDOW','UPPER_WALL')) for n in doc['nodes'])
           assert any(n.get('name','').startswith('FLOODLIGHT_POLE') for n in doc['nodes'])
+          names=[n.get('name','') for n in doc['nodes']]
+          assert sum('LOCAL_LT_DISPLAY' in n for n in names)>=15
+          assert sum('longitudinal_fin' in n for n in names)>=80
+          assert any('diaphragm_clamp' in n for n in names)
+          assert any('TURBINE_SPLIT_STUD' in n for n in names)
+          assert sum('TURBINE_CAST_TRANSITION' in n for n in names)==3
           print('Original Blender 4.3 open-air metre-scale GLB:',len(doc['nodes']),'objects,',len(doc['meshes']),'shared meshes,',len(d),'bytes')
           PY
       - run: npm install --no-save playwright@1.52.0
@@ -59,9 +65,9 @@ jobs:
             await page.goto(url);
             await page.locator('#app[data-ready=true][data-renderer=webgl2][data-rendered=true]').waitFor({timeout:45000});
             const app=page.locator('#app');
-            assert.equal(await app.getAttribute('data-objects'),'2059');
+            assert.equal(await app.getAttribute('data-objects'),'2671');
             const batches=Number(await app.getAttribute('data-instanced-meshes'));
-            assert.ok(batches>30&&batches<80,'shared geometry instances, not 2059 draw groups');
+            assert.ok(batches>30&&batches<80,'shared geometry instances, not 2671 draw groups');
             assert.ok(requests.some(u=>u.endsWith('/immersive/assets/plant.glb')));
             await page.getByRole('button',{name:'Enter plant →',exact:true}).click();
             await page.locator('#app[data-entered=true]').waitFor();
@@ -82,6 +88,14 @@ jobs:
             const after=(await app.getAttribute('data-position')).split(',').map(Number);
             console.log('Walk positions:',before,after);assert.equal(after[1],1.68);assert.ok(after[2]<before[2]-.25,'first person movement through scene');
             assert.ok(Number(await app.getAttribute('data-distance'))>.25);
+            await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.speed)<.03);
+            const stopped=await app.getAttribute('data-position');await page.waitForTimeout(500);assert.equal(await app.getAttribute('data-position'),stopped,'no drift after release');
+            await page.getByLabel('Go to plant station',{exact:true}).selectOption('instruments');
+            await page.getByRole('button',{name:'Toggle inspection zoom',exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.fov)<45);
+            await page.getByRole('button',{name:'Toggle slow inspection walk',exact:true}).click();assert.equal(await app.getAttribute('data-walk-mode'),'inspect');
+            assert.equal(await app.getAttribute('data-local-display'),'50.0');
+            await page.screenshot({path:'immersive-instruments.png'});
+            await page.getByRole('button',{name:'Toggle slow inspection walk',exact:true}).click();
             await page.getByLabel('Go to plant station',{exact:true}).selectOption('boiler');
             await page.waitForTimeout(250);
             await page.screenshot({path:'immersive-boiler.png'});
@@ -95,7 +109,7 @@ jobs:
             await page.locator('[data-tool="dcs"]').click();
             await page.getByLabel('Select immersive training lesson',{exact:true}).selectOption('balance');
             await page.getByRole('button',{name:'Advance immersive simulation 60 seconds',exact:true}).click();
-            assert.equal(await app.getAttribute('data-inventory'),'4700');assert.equal(await app.getAttribute('data-sim-time'),'60');
+            assert.equal(await app.getAttribute('data-inventory'),'4700');assert.equal(await app.getAttribute('data-sim-time'),'60');assert.equal(await app.getAttribute('data-local-display'),'47.0');
             await page.getByRole('button',{name:'SCADA Trends',exact:true}).click();
             assert.equal(await page.getByLabel('Live fictional inventory and indicated level trend',{exact:true}).count(),1);
             await page.getByRole('button',{name:'SCADA Events',exact:true}).click();
@@ -112,7 +126,7 @@ jobs:
             await page.locator('[data-tool="dcs"]').click();
             await page.getByLabel('Select immersive training lesson',{exact:true}).selectOption('missing');
             await page.getByRole('button',{name:'SCADA Events',exact:true}).click();
-            assert.match(await page.locator('#panelContent').innerText(),/LT-501 indication unavailable/);
+            assert.match(await page.locator('#panelContent').innerText(),/LT-501 indication unavailable/);assert.equal(await app.getAttribute('data-local-display'),'NO DATA');
             await page.getByRole('button',{name:/Acknowledge training observation/}).first().click();
             assert.match(await page.locator('#panelContent').innerText(),/Acknowledged/);
             assert.equal(await app.getAttribute('data-inventory'),'5000');
@@ -161,7 +175,21 @@ jobs:
             const mb=await mobile.getByRole('button',{name:'Walk forward',exact:true}).boundingBox();
             await mobile.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);await mobile.mouse.down();
             try{await mobile.waitForFunction(()=>Number(document.querySelector('#app').dataset.distance)>.18,null,{timeout:25000});}finally{await mobile.mouse.up();}
-            assert.ok(Number(await mobile.locator('#app').getAttribute('data-distance'))>.1);console.log('Mobile movement passed. Releasing mobile GPU context.');await mobile.close();
+            assert.ok(Number(await mobile.locator('#app').getAttribute('data-distance'))>.1);
+            await mobile.waitForFunction(()=>Number(document.querySelector('#app').dataset.speed)<.03);
+            const joystick=await mobile.locator('#walkStick').boundingBox();assert.ok(joystick.width>60);const distanceBefore=Number(await mobile.locator('#app').getAttribute('data-distance'));await mobile.mouse.move(joystick.x+joystick.width*.5,joystick.y+joystick.height*.12);await mobile.mouse.down();try{await mobile.waitForFunction(n=>Number(document.querySelector('#app').dataset.distance)>n+.12,distanceBefore,{timeout:25000});}finally{await mobile.mouse.up();}
+            await mobile.waitForFunction(()=>Number(document.querySelector('#app').dataset.speed)<.03);const immobile=await mobile.locator('#app').getAttribute('data-position');await mobile.waitForTimeout(300);assert.equal(await mobile.locator('#app').getAttribute('data-position'),immobile);const cdp=await mobile.context().newCDPSession(mobile);
+            const beforeDual=Number(await mobile.locator('#app').getAttribute('data-distance')),yawBeforeDual=Number(await mobile.locator('#app').getAttribute('data-yaw'));
+            const touchA={x:joystick.x+joystick.width*.5,y:joystick.y+joystick.height*.14,id:1};
+            const touchB={x:255,y:515,id:2};
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touchA]});
+            await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touchA,touchB]});
+            try{
+              await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[touchA,{...touchB,x:295}]});
+              await mobile.waitForFunction(([d,y])=>Number(document.querySelector('#app').dataset.distance)>d+.10&&Math.abs(Number(document.querySelector('#app').dataset.yaw)-y)>.08,[beforeDual,yawBeforeDual],{timeout:25000});
+            }finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+            await mobile.waitForFunction(()=>Number(document.querySelector('#app').dataset.speed)<.03);await cdp.detach();
+            await mobile.screenshot({path:'immersive-mobile-joystick.png'});console.log('Mobile movement passed. Releasing mobile GPU context.');await mobile.close();
             const fallback=await browser.newPage({viewport:{width:390,height:844}});
             await fallback.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')&&!r.request().url().endsWith('/plant.glb')?r.continue():r.abort());
             await fallback.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await fallback.locator('#app[data-renderer=unavailable]').waitFor({timeout:60000});

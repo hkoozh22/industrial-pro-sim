@@ -33,7 +33,7 @@ for n,col,met,rough in [
     ('CABINET',(.66,.71,.74),.23,.48),('DISPLAY',(.028,.075,.085),.13,.31),
     ('BUTTON_GREEN',(.07,.54,.23),.05,.40),('BUTTON_RED',(.66,.09,.075),.05,.40),
     ('CABLE',(.055,.07,.085),.15,.68),('RUBBER',(.08,.09,.085),.04,.72),
-    ('ROOF_PANEL',(.45,.50,.50),.22,.62),('PAINT_WHITE',(.77,.80,.79),.05,.51)
+    ('ROOF_PANEL',(.45,.50,.50),.22,.62),('PAINT_WHITE',(.77,.80,.79),.05,.51),('TRANSMITTER_BLUE',(.043,.20,.33),.20,.37),('INSTRUMENT_GLASS',(.18,.36,.43),.30,.17),('INSTRUMENT_FACE',(.79,.84,.81),.03,.48),('CAST_IRON',(.14,.19,.21),.44,.64),('GASKET',(.085,.10,.11),.05,.75),('PAINT_ORANGE',(.73,.26,.055),.15,.45)
 ]:
     M[n]=material(n,col,met,rough)
 
@@ -76,6 +76,19 @@ def cylinder(name,a,b,r,mat='STAINLESS',low=False):
     rot=Vector((0,0,1)).rotation_difference(d.normalized())
     o=obj(name,'cylinder12' if low else 'cylinder',mat,((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),(r,r,d.length),rot)
     return o
+def tapered_shell(name,x0,x1,y,z,r0,r1,mat='STAINLESS'):
+    # Original smooth cast transition physically joins adjacent casing stages.
+    rings=32; verts=[]
+    for x,r in [(x0,r0),(x1,r1)]:
+        for k in range(rings):
+            a=2*pi*k/rings;verts.append(tuple(v((x,y+r*cos(a),z+r*sin(a)))))
+    faces=[]
+    for k in range(rings):
+        j=(k+1)%rings;faces.append((k,j,rings+j,rings+k))
+    faces.extend([tuple(reversed(range(rings))),tuple(range(rings,2*rings))])
+    data=bpy.data.meshes.new(name+'_mesh');data.from_pydata(verts,[],faces);data.update();data.materials.append(M[mat])
+    for p in data.polygons:p.use_smooth=len(p.vertices)==4
+    o=bpy.data.objects.new(name,data);bpy.context.collection.objects.link(o);return o
 def sphere(name,p,scales,mat):
     return obj(name,'sphere',mat,p,(scales[0],scales[2],scales[1]))
 def beam(name,a,b,width,depth,mat='STEEL_STRUCTURE'):
@@ -94,13 +107,32 @@ def flange(name,p,axis,r,mat='GALVANIZED',bolts=8):
     for i in range(bolts):
         th=2*pi*i/bolts; q=p+(u*cos(th)+w*sin(th))*r*.82
         cylinder(name+'_bolt',tuple(q-d*.08),tuple(q+d*.08),r*.075,'DARK_IRON',True)
+def ring_bolts(name,p,axis,r,count=8,bolt_r=.025,depth=.035):
+    p=world(p);d=world(axis).normalized()
+    u=d.cross(Vector((0,1,0)) if abs(d.y)<.9 else Vector((1,0,0))).normalized();w=d.cross(u)
+    for i in range(count):
+        th=2*pi*i/count;q=p+(u*cos(th)+w*sin(th))*r
+        cylinder(name,tuple(q-d*depth),tuple(q+d*depth),bolt_r,'DARK_IRON',True)
 def motor(name,x,y,z,length=.95,r=.36,mat='PAINT_BLUE'):
     cylinder(name+'_frame',(x-length/2,y,z),(x+length/2,y,z),r,mat)
+    # Longitudinal cooling fins rather than stacked decorative rings.
+    for k in range(14):
+        th=2*pi*k/14; yy=y+cos(th)*r;zz=z+sin(th)*r
+        beam(name+'_longitudinal_fin',(x-length*.39,yy,zz),(x+length*.39,yy,zz),r*.12,r*.12,mat)
+    for p in [x-length*.43,x+length*.43]:
+        cylinder(name+'_endshield',(p-.035,y,z),(p+.035,y,z),r*1.07,mat)
+        ring_bolts(name+'_endshield_bolt',(p,y,z),(1,0,0),r*.87,8,r*.075)
+    cylinder(name+'_fan_shroud',(x-length*.62,y,z),(x-length*.43,y,z),r*1.04,'DARK_IRON')
+    cylinder(name+'_fan_mesh',(x-length*.64,y,z),(x-length*.62,y,z),r*.83,'GALVANIZED')
     for k in range(8):
-        p=x-length*.43+k*length*.12
-        cylinder(name+'_fin',(p-.018,y,z),(p+.018,y,z),r*1.08,'GALVANIZED')
+        a=2*pi*k/8;beam(name+'_fan_guard_spoke',(x-length*.65,y,z),(x-length*.65,y+r*.77*cos(a),z+r*.77*sin(a)),.025,.025,'DARK_IRON')
     cylinder(name+'_shaft',(x+length/2,y,z),(x+length/2+.25,y,z),r*.24,'STAINLESS')
-    box(name+'_junction',(x,y+r*.97,z),(.40,.22,.32),'DARK_IRON',True)
+    for q in [-r*.60,r*.60]:
+        box(name+'_foot',(x,y-r*.97,z+q),(length*.72,.08,r*.44),mat,True)
+        for j in [-.30,.30]:cylinder(name+'_foot_bolt',(x+length*j,y-r*.92,z+q),(x+length*j,y-r*.84,z+q),r*.085,'DARK_IRON',True)
+    box(name+'_junction',(x,y+r*.98,z),(.40,.22,.32),mat,True)
+    box(name+'_junction_lid',(x,y+r*1.26,z),(.43,.045,.35),'DARK_IRON',True)
+    cylinder(name+'_cable_gland',(x-.22,y+r*1.04,z),(x-.30,y+r*1.04,z),r*.11,'GALVANIZED',True)
 def horizontal_vessel(name,x,y,z,length,r,mat='STAINLESS'):
     a=(x-length/2,y,z);b=(x+length/2,y,z);cylinder(name+'_shell',a,b,r,mat)
     for p in [a,b]:
@@ -117,26 +149,76 @@ def rail(name,a,b,base_h=0):
         cylinder(name+'_rail',tuple(a+Vector((0,y,0))),tuple(b+Vector((0,y,0))),.045,'SAFETY_YELLOW')
 def actuator(name,x,y,z,axis=(1,0,0),radius=.25):
     axis=world(axis).normalized();p=world((x,y,z))
-    cylinder(name+'_neck',tuple(p-axis*.30),tuple(p+axis*.30),radius*.58,'PIPE_INSULATION')
-    sphere(name+'_body',(x,y,z),(radius*1.1,radius*.84,radius*.82),'PAINT_GREEN')
-    for off in [-.32,.32]:flange(name+'_flange',tuple(p+axis*off),tuple(axis),radius*.91)
-    cylinder(name+'_stem',(x,y+.13,z),(x,y+.57,z),.065,'STAINLESS',True)
-    for q in [-.16,.16]:box(name+'_yoke',(x+q,y+.38,z),(.075,.30,.15),'DARK_IRON')
-    sphere(name+'_diaphragm',(x,y+.60,z),(.36,.12,.36),'PAINT_GREEN')
-    box(name+'_positioner',(x+.28,y+.35,z+.10),(.20,.25,.16),'DARK_IRON',True)
-    box(name+'_positioner_screen',(x+.29,y+.39,z+.195),(.13,.08,.025),'DISPLAY')
+    cylinder(name+'_neck',tuple(p-axis*.38),tuple(p+axis*.38),radius*.61,'CAST_IRON')
+    sphere(name+'_globe_body',(x,y,z),(radius*1.25,radius*.91,radius*.96),'PAINT_GREEN')
+    for off in [-.36,.36]:
+        flange(name+'_body_flange',tuple(p+axis*off),tuple(axis),radius*1.04,'GALVANIZED',8)
+        cylinder(name+'_gasket',tuple(p+axis*(off-.025)),tuple(p+axis*(off+.025)),radius*.91,'GASKET')
+    cylinder(name+'_bonnet',(x,y+.13,z),(x,y+.29,z),radius*.47,'CAST_IRON')
+    flange(name+'_bonnet_bolts',(x,y+.27,z),(0,1,0),radius*.62,'GALVANIZED',6)
+    cylinder(name+'_stem',(x,y+.28,z),(x,y+.67,z),.036,'STAINLESS')
+    for q in [-.14,.14]:box(name+'_yoke',(x+q,y+.45,z),(.07,.35,.13),'DARK_IRON',True)
+    cylinder(name+'_actuator_lower',(x,y+.62,z),(x,y+.69,z),radius*1.15,'PAINT_GREEN')
+    sphere(name+'_diaphragm_upper',(x,y+.70,z),(radius*1.18,radius*.42,radius*1.18),'PAINT_GREEN')
+    flange(name+'_diaphragm_clamp',(x,y+.67,z),(0,1,0),radius*1.22,'GALVANIZED',12)
+    # Original distinct local positioner case, display face and bracket.
+    box(name+'_positioner_bracket',(x+.20,y+.43,z+.07),(.34,.045,.13),'GALVANIZED')
+    box(name+'_positioner_case',(x+.32,y+.47,z+.13),(.24,.30,.19),'DARK_IRON',True)
+    box(name+'_positioner_cover',(x+.32,y+.47,z+.237),(.225,.28,.035),'PAINT_BLUE',True)
+    box(name+'_positioner_screen',(x+.32,y+.52,z+.258),(.15,.092,.013),'INSTRUMENT_GLASS',True)
+    for i in [-1,0,1]:box(name+'_positioner_key',(x+.32+i*.045,y+.417,z+.258),(.027,.028,.016),'INSTRUMENT_FACE',True)
+    beam(name+'_travel_pointer',(x+.10,y+.39,z+.09),(x+.22,y+.49,z+.09),.022,.025,'PAINT_ORANGE')
+    pipe(name+'_positioner_sample_tube',[(x+.33,y+.61,z+.13),(x+.38,y+.82,z+.13),(x+.18,y+.82,z+.04)],.018,'STAINLESS')
 def instrument(name,x,y,z,axis=(0,1,0),body='PAINT_BLUE'):
     p=world((x,y,z));d=world(axis).normalized()
-    cylinder(name+'_root',tuple(p-d*.22),tuple(p+d*.02),.06,'STAINLESS',True)
-    cylinder(name+'_housing',tuple(p+d*.02),tuple(p+d*.24),.13,body)
-    cylinder(name+'_cap',tuple(p+d*.22),tuple(p+d*.29),.146,'GALVANIZED')
-    box(name+'_terminal',(x+.17,y+.14,z),(.12,.14,.13),'DARK_IRON',True)
+    # Distinct generic instrument classes with serviceable shapes, not OEM replicas.
+    if any(k in name for k in ('TURBINE_ST','TURBINE_VT','TURBINE_ZT','TURBINE_TT','FLAME_SCANNER')):
+        cylinder(name+'_sensor_hex',tuple(p-d*.14),tuple(p+d*.06),.052,'GALVANIZED',True)
+        cylinder(name+'_probe_body',tuple(p+d*.05),tuple(p+d*.22),.037,'STAINLESS')
+        cylinder(name+'_probe_connector',tuple(p+d*.19),tuple(p+d*.27),.058,'DARK_IRON',True)
+        pipe(name+'_protected_lead',[tuple(p+d*.27),tuple(p+d*.34),tuple(p+d*.34+Vector((0,.09,0)))],.012,'CABLE')
+    elif 'TT' in name or 'O2' in name:
+        cylinder(name+'_thermowell_neck',tuple(p-d*.16),tuple(p+d*.07),.045,'STAINLESS')
+        cylinder(name+'_head',tuple(p+d*.07),tuple(p+d*.20),.11,'TRANSMITTER_BLUE')
+        cylinder(name+'_screw_cover',tuple(p+d*.19),tuple(p+d*.23),.12,'GALVANIZED')
+        cylinder(name+'_gland',(x+.10,y+.12,z),(x+.17,y+.12,z),.033,'GALVANIZED',True)
+    else:
+        cylinder(name+'_process_connection',tuple(p-d*.20),tuple(p+d*.02),.05,'STAINLESS',True)
+        box(name+'_sensor_module',(x,y+.055,z),(.19,.17,.19),'CAST_IRON',True)
+        # Two horizontal electronics covers; visible round glass and bezel.
+        cylinder(name+'_electronics_body',(x,y+.21,z-.12),(x,y+.21,z+.12),.125,'TRANSMITTER_BLUE')
+        cylinder(name+'_rear_cover',(x,y+.21,z-.16),(x,y+.21,z-.12),.137,'TRANSMITTER_BLUE')
+        cylinder(name+'_display_bezel',(x,y+.21,z+.12),(x,y+.21,z+.17),.139,'GALVANIZED')
+        cylinder(name+'_display_glass',(x,y+.21,z+.17),(x,y+.21,z+.18),.106,'INSTRUMENT_GLASS')
+        box(name+'_lcd',(x,y+.21,z+.183),(.12,.055,.006),'INSTRUMENT_FACE',True)
+        for side in [-1,1]:
+            cylinder(name+'_cable_gland',(x+side*.115,y+.22,z),(x+side*.18,y+.22,z),.042,'GALVANIZED',True)
+        # Instrument bracket and separate local hardware.
+        box(name+'_bracket',(x-.11,y+.04,z-.09),(.055,.22,.24),'GALVANIZED')
+        if 'LT' in name or 'FT' in name:
+            box(name+'_manifold',(x,y-.11,z),(.25,.11,.13),'STAINLESS',True)
+            for side in [-1,1]:
+                cylinder(name+'_manifold_stem',(x+side*.083,y-.12,z+.04),(x+side*.083,y-.12,z+.13),.026,'STAINLESS',True)
+                cylinder(name+'_manifold_knob',(x+side*.083,y-.12,z+.13),(x+side*.083,y-.12,z+.16),.041,'DARK_IRON',True)
+def pressure_gauge(name,x,y,z):
+    cylinder(name+'_neck',(x,y-.17,z),(x,y-.09,z),.025,'STAINLESS')
+    cylinder(name+'_case',(x,y,z-.035),(x,y,z+.045),.093,'DARK_IRON')
+    cylinder(name+'_dial',(x,y,z+.047),(x,y,z+.055),.080,'INSTRUMENT_FACE')
+    for k in range(9):
+        th=-pi*.82+k*pi*1.64/8
+        beam(name+'_dial_tick',(x+.069*sin(th),y-.069*cos(th),z+.058),(x+.056*sin(th),y-.056*cos(th),z+.058),.005,.005,'DARK_IRON')
+    beam(name+'_needle',(x,y,z+.061),(x+.038,y+.048,z+.061),.008,.008,'PAINT_ORANGE')
 def pump(name,x,z):
     box(name+'_concrete',(x,.19,z),(2.35,.36,1.2),'CONCRETE_BASE',True)
     box(name+'_skid',(x,.42,z),(2.2,.12,.96),'STEEL_STRUCTURE')
     motor(name+'_motor',x-.54,.87,z,1.0,.30,'PAINT_GREEN')
     cylinder(name+'_coupling',(x+.05,.87,z),(x+.32,.87,z),.22,'SAFETY_YELLOW')
     sphere(name+'_volute',(x+.56,.87,z),(.36,.41,.36),'PAINT_BLUE')
+    cylinder(name+'_volute_split_cover',(x+.56,.87,z+.18),(x+.56,.87,z+.26),.34,'PAINT_BLUE')
+    ring_bolts(name+'_volute_cover_bolts',(x+.56,.87,z+.27),(0,0,1),.29,10,.026)
+    box(name+'_pump_foot',(x+.56,.50,z),(.54,.20,.68),'CAST_IRON',True)
+    box(name+'_backplate',(x+.19,.87,z),(.045,.52,.58),'CAST_IRON',True)
+    pressure_gauge(name+'_local_gauge',x+.78,1.43,z+.24)
     cylinder(name+'_inlet',(x+.56,.87,z),(x+.56,.87,z+.55),.19,'PIPE_INSULATION')
     flange(name+'_inlet_flange',(x+.56,.87,z+.50),(0,0,1),.28)
     cylinder(name+'_discharge',(x+.56,.96,z),(x+.56,1.55,z),.16,'PIPE_INSULATION')
@@ -302,6 +384,13 @@ pump('BFW_P501',-7.4,5.0);pump('BFW_P502',-10.2,5.0)
 pipe('FEEDWATER_A',[(-7.0,1.55,5.0),(-7.0,2.05,5),(-4.75,2.05,5),(-4.75,2.05,.7),(-4.75,5.5,.7),(-5.15,5.5,-2.3)],.153,'PIPE_INSULATION')
 actuator('BFW_LV501',-4.75,2.05,2.9,(0,0,1),.29)
 instrument('BFW_FT501',-4.75,2.45,4.3)
+pressure_gauge('BFW_LOCAL_PI',-4.48,2.48,4.3)
+# ground-level inspection stand for the fictional level indication; no operating instructions.
+box('INSTRUMENT_STAND_FOOT',(-3.62,.15,6.30),(.53,.30,.48),'CONCRETE_BASE',True)
+box('INSTRUMENT_STAND_POST',(-3.62,.85,6.30),(.075,1.42,.075),'GALVANIZED')
+box('INSTRUMENT_STAND_PLATE',(-3.62,1.46,6.30),(.44,.36,.07),'STEEL_STRUCTURE',True)
+instrument('LOCAL_LT_DISPLAY',-3.62,1.32,6.40)
+pressure_gauge('LOCAL_PI_DISPLAY',-3.86,1.52,6.40)
 for yy in [1.1,3.0,4.8]:
     box('PIPE_SUPPORT',(-5.1,yy,.72),(.12,.1,.6),'GALVANIZED')
 pipe('DEAERATOR_SUCTION',[(-8.0,2.95,8.3),(-8.0,1.05,8.3),(-8.0,1.05,5.55),(-6.85,.87,5.55)],.20,'PIPE_INSULATION')
@@ -322,10 +411,18 @@ for x,rr in [(5.25,.43),(6.30,.71),(7.55,.97),(8.60,1.10)]:
     length=1.10
     cylinder('TURBINE_CASING',(x-length/2,2.05,-5.55),(x+length/2,2.05,-5.55),rr,'STAINLESS')
     flange('TURBINE_SPLIT_RING',(x+length/2,2.05,-5.55),(1,0,0),rr*1.03,'GALVANIZED',14)
+for i,(a,b,r0,r1) in enumerate([(5.63,5.97,.43,.71),(6.72,7.16,.71,.97),(7.90,8.18,.97,1.10)]):
+    tapered_shell('TURBINE_CAST_TRANSITION_'+str(i+1),a,b,2.05,-5.55,r0,r1)
 for x in [5.0,6.0,7.1,8.25]:
     box('CASING_HORIZONTAL_SPLIT',(x,2.05,-5.55),(1.15,.12,2.1 if x>7 else 1.4),'DARK_IRON')
     for z in [-6.3,-4.80]:
         cylinder('SPLIT_LINE_BOLT',(x,2.08,z),(x,2.18,z),.065,'GALVANIZED',True)
+for x,rr in [(5.25,.43),(6.30,.71),(7.55,.97),(8.60,1.10)]:
+    for dx in [-.32,.32]:
+        cylinder('TURBINE_CASTING_REINFORCEMENT',(x+dx-.028,2.05,-5.55),(x+dx+.028,2.05,-5.55),rr*1.035,'STAINLESS')
+    for sz in [-1,1]:
+        box('TURBINE_SPLIT_FLANGE',(x,2.05,-5.55+sz*rr),(.98,.12,.27),'CAST_IRON',True)
+        for dx in [-.36,0,.36]:cylinder('TURBINE_SPLIT_STUD',(x+dx,2.11,-5.55+sz*rr),(x+dx,2.22,-5.55+sz*rr),.047,'GALVANIZED',True)
 for x in [4.95,8.98]:
     box('BEARING_PEDESTAL',(x,1.36,-5.55),(.62,1.04,.94),'DARK_IRON',True)
     cylinder('BEARING_HOUSING',(x-.31,2.05,-5.55),(x+.31,2.05,-5.55),.37,'PAINT_GREEN')

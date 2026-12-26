@@ -12,12 +12,20 @@ const initial={...model.initial};
 let reading={...initial},lesson='cycle',run=false,timeLog=[],history=[{...reading}],simAccumulator=0,night=false,tool='field',activePoint=null,tagsVisible=true;
 let scene,renderer,camera,worldMeshes=[],lookYaw=0,lookPitch=.055,ready=false,entered=false,lastTime=0,lastHud=0,areaName='MAIN AISLE',pathDistance=0,collisions=0;
 let environment,lights={},fanRotor,skyDome,raf=0,dirty=true,lastRendered=0,renderCount=0,lowFrameCount=0,lastScaleAdjust=0,hmiSurface=null;
+const instrumentDisplays=[];
 const pos=new THREE.Vector3(0,1.68,12.3);
 const keys=new Set(),held=new Set();
+const velocity=new THREE.Vector3(),stick={x:0,y:0,id:null};let walkMode='walk',viewFov=69,targetFov=69;
+const smoothStep=(current,target,dt,rate)=>current+(target-current)*(1-Math.exp(-Math.max(0,dt)*rate));
+let targetYaw=lookYaw,targetPitch=lookPitch;
+function stopMotion(){keys.clear();held.clear();velocity.set(0,0,0);stick.x=stick.y=0;stick.id=null;const knob=$('walkStickKnob');if(knob)knob.style.transform='translate(0,0)';}
+function setWalkMode(){walkMode=walkMode==='walk'?'inspect':'walk';$('walkMode').textContent=walkMode==='walk'?'Walk':'Inspect';$('walkMode').setAttribute('aria-pressed',String(walkMode==='inspect'));app.dataset.walkMode=walkMode;}
+function setZoom(zoom){targetFov=zoom?42:69;$('zoomView').textContent=zoom?'1×':'Zoom';$('zoomView').setAttribute('aria-pressed',String(zoom));app.dataset.zoom=String(zoom);}
 const STATIONS={
  entry:{p:[0,12.3],yaw:0,pitch:.10,label:'MAIN AISLE'},
  boiler:{p:[-2.4,1.4],yaw:.70,pitch:.25,label:'BOILER / BURNER'},
  feedwater:{p:[-2.5,7.0],yaw:1.1,pitch:.035,label:'FEEDWATER'},
+ instruments:{p:[-2.75,7.50],yaw:.68,pitch:-.11,label:'INSTRUMENT STAND'},
  turbine:{p:[6.8,-1.8],yaw:-.31,pitch:.035,label:'STEAM TURBINE'},
  condenser:{p:[3.1,8.7],yaw:-.78,pitch:.015,label:'CONDENSER'},
  dcs:{p:[5.9,10.45],yaw:Math.PI,pitch:.02,label:'CONTROL CABINET'}
@@ -29,6 +37,7 @@ const OBSTACLES=[
  {n:'FD fan',x0:-10.7,x1:-7.1,z0:-1.1,z1:1.65},
  {n:'Feedwater platform',x0:-11.9,x1:-6.0,z0:4.35,z1:5.68},
  {n:'Feedwater riser',x0:-5.0,x1:-4.4,z0:2.1,z1:5.3},
+ {n:'Instrument stand',x0:-3.90,x1:-3.34,z0:6.02,z1:6.59},
  {n:'Deaerator supports',x0:-11.1,x1:-5.0,z0:7.2,z1:9.5},
  {n:'Turbine island',x0:3.55,x1:12.5,z0:-7.8,z1:-3.4},
  {n:'Lube skid',x0:8.1,x1:11.9,z0:-3.0,z1:-1.5},
@@ -48,6 +57,7 @@ const blockedAt=(x,z)=>{
 const POINTS=[
  {id:'boiler',tag:'B-501',name:'Water-tube boiler',p:[-5.10,3.55,-4.8],read:r=>fmt(model.level(r),'% inventory'),desc:'Inspect the boiler and steam drum in the original metre-scale virtual hall. The inventory reference is a fictional mass balance, not real geometric drum level.'},
  {id:'lt',tag:'LT-501',name:'Drum level transmitter',p:[-4.61,9.39,-5.97],read:r=>fmt(model.measured(r),'%'),desc:'Compare indicated level with the model reference. Missing observation is not zero. The Meter tool shows a fictional 4–20 mA channel, independent of real wiring.'},
+ {id:'localLT',tag:'LT-501-L',name:'Local level observation',p:[-3.62,1.92,6.53],read:r=>fmt(model.measured(r),'%'),desc:'A local simulated level display, on the same fictional instrument channel as LT-501. Inspect the body, lens and manifold; it is not an installed OEM device.'},
  {id:'pt',tag:'PT-501',name:'Drum pressure transmitter',p:[-6.39,11.14,-5.55],read:r=>fmt(r.drumPressure,'bar g'),desc:'Independent fictional gauge-pressure reading. Actual boiler limits and actions depend on approved plant documentation.'},
  {id:'flame',tag:'FS-501',name:'Flame scanner observation',p:[-4.46,2.85,-2.3],read:r=>r.flame==='UNAVAILABLE'?'Not observed':r.flame,desc:'Distinguish an explicit NOT DETECTED sample from unavailable data. No BMS logic, permissives, ignition or trip action is simulated.'},
  {id:'fd',tag:'F-501',name:'Forced draft fan',p:[-8.35,2.02,1.18],read:r=>r.fdFan?'RUNNING':'STOPPED',desc:'Recorded sample state; fan rotation is a visual aid only, not a safety or startup command.'},
@@ -69,20 +79,31 @@ for(const p of POINTS){let b=button($('markers'),p.tag,'Inspect '+p.tag+' '+p.na
 const updateDataset=()=>{
  app.dataset.position=pos.toArray().map(n=>n.toFixed(2)).join(',');
  app.dataset.yaw=lookYaw.toFixed(3);app.dataset.pitch=lookPitch.toFixed(3);app.dataset.distance=pathDistance.toFixed(2);
- app.dataset.collisions=String(collisions);app.dataset.lesson=lesson;app.dataset.inventory=String(reading.inventory);
+ app.dataset.collisions=String(collisions);app.dataset.speed=velocity.length().toFixed(2);app.dataset.fov=viewFov.toFixed(1);app.dataset.lesson=lesson;app.dataset.inventory=String(reading.inventory);
  app.dataset.simTime=String(reading.time);
 };
-function locationText(){const station=Object.values(STATIONS).find(s=>Math.hypot(pos.x-s.p[0],pos.z-s.p[1])<1.3);let name=areaName;if(pos.x< -3&&pos.z<1)name='BOILER ISLAND';else if(pos.x< -3&&pos.z>=1)name='FEEDWATER AREA';else if(pos.x>3&&pos.z<0)name='TURBINE ISLAND';else if(pos.x>3&&pos.z<10)name='CONDENSER AREA';else if(pos.x>3&&pos.z>=10)name='CONTROL CABINET AREA';else if(Math.abs(pos.x)<3)name='MAIN AISLE';$('locationText').textContent=station?.label??name;const q=((lookYaw%(2*Math.PI))+2*Math.PI)%(2*Math.PI);$('compass').textContent=['N','W','S','E'][Math.round(q/(Math.PI/2))%4];}
-function goStation(id){const station=STATIONS[id];if(!station)return;const [x,z]=station.p;if(blockedAt(x,z))return;pos.set(x,1.68,z);lookYaw=station.yaw;lookPitch=station.pitch;areaName=station.label;$('station').value=id;updateDataset();locationText();if(camera){updateCamera();updateMarkers();lastHud=0;}dirty=true;}
+function locationText(){const station=Object.values(STATIONS).map(s=>({s,d:Math.hypot(pos.x-s.p[0],pos.z-s.p[1])})).filter(x=>x.d<1.3).sort((a,b)=>a.d-b.d)[0]?.s;let name=areaName;if(pos.x< -3&&pos.z<1)name='BOILER ISLAND';else if(pos.x< -3&&pos.z>=1)name='FEEDWATER AREA';else if(pos.x>3&&pos.z<0)name='TURBINE ISLAND';else if(pos.x>3&&pos.z<10)name='CONDENSER AREA';else if(pos.x>3&&pos.z>=10)name='CONTROL CABINET AREA';else if(Math.abs(pos.x)<3)name='MAIN AISLE';$('locationText').textContent=station?.label??name;const q=((lookYaw%(2*Math.PI))+2*Math.PI)%(2*Math.PI);$('compass').textContent=['N','W','S','E'][Math.round(q/(Math.PI/2))%4];}
+function goStation(id){const station=STATIONS[id];if(!station)return;const [x,z]=station.p;if(blockedAt(x,z))return;stopMotion();pos.set(x,1.68,z);lookYaw=targetYaw=station.yaw;lookPitch=targetPitch=station.pitch;viewFov=targetFov=69;if(camera){camera.fov=viewFov;camera.updateProjectionMatrix();}if($('zoomView'))setZoom(false);areaName=station.label;$('station').value=id;updateDataset();locationText();if(camera){updateCamera();updateMarkers();lastHud=0;}dirty=true;}
 function updateCamera(){camera.position.copy(pos);camera.rotation.order='YXZ';camera.rotation.set(lookPitch,lookYaw,0,'YXZ');camera.updateMatrixWorld();if(skyDome)skyDome.position.copy(camera.position);}
-function move(direction,dt){const speed=2.8*dt;const forward=new THREE.Vector3(-Math.sin(lookYaw),0,-Math.cos(lookYaw));const right=new THREE.Vector3(Math.cos(lookYaw),0,-Math.sin(lookYaw));const d=new THREE.Vector3();
- if(direction.has('forward'))d.add(forward);if(direction.has('back'))d.sub(forward);if(direction.has('right'))d.add(right);if(direction.has('left'))d.sub(right);if(d.lengthSq()<1e-8)return;
- d.normalize().multiplyScalar(speed);let before=pos.clone();const steps=Math.max(1,Math.ceil(d.length()/.09));d.divideScalar(steps);for(let i=0;i<steps;i++){if(!blockedAt(pos.x+d.x,pos.z))pos.x+=d.x;else if(Math.abs(d.x)>.001)collisions++;if(!blockedAt(pos.x,pos.z+d.z))pos.z+=d.z;else if(Math.abs(d.z)>.001)collisions++;}dirty=true;
- pos.y=1.68;pathDistance+=before.distanceTo(pos);updateDataset();locationText();
+function move(direction,dt){
+ const maxSpeed=walkMode==='inspect'?1.15:2.8,forward=new THREE.Vector3(-Math.sin(lookYaw),0,-Math.cos(lookYaw)),right=new THREE.Vector3(Math.cos(lookYaw),0,-Math.sin(lookYaw));
+ let z=(direction.has('forward')?1:0)-(direction.has('back')?1:0)-stick.y,x=(direction.has('right')?1:0)-(direction.has('left')?1:0)+stick.x;
+ const mag=Math.hypot(x,z);if(mag>1){x/=mag;z/=mag;}
+ const desired=forward.multiplyScalar(z).addScaledVector(right,x).multiplyScalar(maxSpeed);
+ const active=desired.lengthSq()>1e-6,rate=active?13:20;
+ velocity.x=smoothStep(velocity.x,desired.x,dt,rate);velocity.z=smoothStep(velocity.z,desired.z,dt,rate);
+ if(!active&&velocity.length()<.025)velocity.set(0,0,0);
+ if(velocity.lengthSq()<1e-7||dt<=0)return false;
+ let d=velocity.clone().multiplyScalar(dt),before=pos.clone();const steps=Math.max(1,Math.ceil(d.length()/.065));d.divideScalar(steps);
+ for(let i=0;i<steps;i++){
+  if(!blockedAt(pos.x+d.x,pos.z))pos.x+=d.x;else if(Math.abs(d.x)>.001){collisions++;velocity.x=0;}
+  if(!blockedAt(pos.x,pos.z+d.z))pos.z+=d.z;else if(Math.abs(d.z)>.001){collisions++;velocity.z=0;}
+ }
+ dirty=true;pos.y=1.68;pathDistance+=before.distanceTo(pos);updateDataset();locationText();return true;
 }
 function updateMarkers(){if(!camera)return;let w=app.clientWidth,h=app.clientHeight,v=new THREE.Vector3();
  const candidates=[];for(const p of POINTS){const node=pointNodes.get(p.id);node.hidden=true;if(!tagsVisible||!entered)continue;v.set(...p.p);const distance=v.distanceTo(camera.position);v.project(camera);
- if(v.z>1||v.z<-1||Math.abs(v.x)>.95||Math.abs(v.y)>.91||distance>22)continue;
+ if(v.z>1||v.z<-1||Math.abs(v.x)>.95||Math.abs(v.y)>.91||distance>(viewFov<50?7:22))continue;
  const sx=(v.x+1)*w*.5,sy=(1-v.y)*h*.5;
  if(sx<(w<600?52:94)||sy<(w<600?104:125)||sy>h-(w<600?75:88)||(!$('toolPanel').hidden&&sx>w-(w<600?265:345)))continue;
  candidates.push({p,node,x:sx,y:sy,distance});}
@@ -91,12 +112,12 @@ function updateMarkers(){if(!camera)return;let w=app.clientWidth,h=app.clientHei
  }
 }
 function inspect(p){activePoint=p;if(p.id==='dcs')setTool('dcs');else setTool('field');updateMarkers();}
-function focusFieldPoint(p){const map={boiler:'boiler',lt:'boiler',pt:'boiler',flame:'boiler',fd:'boiler',o2:'boiler',pump:'feedwater',feed:'feedwater',lv:'feedwater',steam:'boiler',tv:'turbine',speed:'turbine',vib:'turbine',bearing:'turbine',lube:'turbine',cond:'condenser',dcs:'dcs'};goStation(map[p.id]||'entry');const d=new THREE.Vector3(...p.p).sub(pos);lookYaw=Math.atan2(-d.x,-d.z);lookPitch=clamp(Math.atan2(d.y,Math.hypot(d.x,d.z)),-.95,1.0);updateCamera();dirty=true;updateDataset();updateMarkers();}
+function focusFieldPoint(p){const map={boiler:'boiler',localLT:'instruments',lt:'boiler',pt:'boiler',flame:'boiler',fd:'boiler',o2:'boiler',pump:'feedwater',feed:'feedwater',lv:'feedwater',steam:'boiler',tv:'turbine',speed:'turbine',vib:'turbine',bearing:'turbine',lube:'turbine',cond:'condenser',dcs:'dcs'};goStation(map[p.id]||'entry');const d=new THREE.Vector3(...p.p).sub(pos);lookYaw=targetYaw=Math.atan2(-d.x,-d.z);lookPitch=targetPitch=clamp(Math.atan2(d.y,Math.hypot(d.x,d.z)),-.95,1.0);updateCamera();dirty=true;updateDataset();updateMarkers();}
 function setTool(name){tool=name;app.dataset.activeTool=name;$('toolPanel').classList.toggle('scada-panel',tool==='dcs');$('toolPanel').classList.remove('maximized');$('expandPanel').textContent='⤢';$('expandPanel').setAttribute('aria-label','Expand tool panel');$('toolPanel').hidden=false;for(const b of document.querySelectorAll('[data-tool]')){let on=b.dataset.tool===tool;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}renderPanel();}
 let eventSerial=0;const log=(message,kind='MODEL')=>{timeLog.push({id:++eventSerial,t:reading.time,message,kind,ack:false});if(timeLog.length>30)timeLog.shift();};
 function selectLesson(id){const l=model.lessons.find(x=>x.id===id)||model.lessons[0];run=false;lesson=l.id;reading={...initial,...l.r};history=[{...reading}];timeLog=[];log('Scenario selected: '+l.title);if(!Number.isFinite(model.measured(reading)))log('LT-501 indication unavailable','SIGNAL');if(reading.flame==='UNAVAILABLE')log('FS-501 flame observation unavailable','SIGNAL');else if(reading.flame==='NOT DETECTED')log('FS-501 explicitly recorded NOT DETECTED','OBSERVATION');if(!Number.isFinite(reading.oxygen))log('AT-501 oxygen observation unavailable','SIGNAL');if(!reading.pump)log('P-501 recorded STOPPED','OBSERVATION');if(!reading.fdFan)log('F-501 recorded STOPPED','OBSERVATION');refresh();renderPanel();}
 function step(dt){let old=reading.time;reading=model.advance(reading,dt);history.push({...reading});if(history.length>90)history.shift();if(Math.floor(old/60)!==Math.floor(reading.time/60))log('Inventory sample: '+fmt(reading.inventory,'kg',0));refresh();}
-function refresh(){dirty=true;drawHMI();updateDataset();$('hudLevel').textContent=fmt(model.level(reading),'%');$('hudSteam').textContent=fmt(reading.steam,'kg/s');$('hudSpeed').textContent=fmt(reading.speed,'rpm',0);$('hudTime').textContent=fmt(reading.time,'s',0);
+function refresh(){dirty=true;drawHMI();drawInstrumentDisplays();updateDataset();$('hudLevel').textContent=fmt(model.level(reading),'%');$('hudSteam').textContent=fmt(reading.steam,'kg/s');$('hudSpeed').textContent=fmt(reading.speed,'rpm',0);$('hudTime').textContent=fmt(reading.time,'s',0);
  for(const [key,e] of Object.entries(panelValues))if(e?.isConnected){let f=readingValue(key);e.textContent=f;}
  if(activePoint&&panelBig?.isConnected&&tool==='field')panelBig.textContent=activePoint.read(reading);
  if(meterScreen?.isConnected)updateMeter();if(mimicSvg?.isConnected)refreshMimic();if(trendCanvas?.isConnected)plotTrend();if(logList?.isConnected)paintEvents();
@@ -181,7 +202,31 @@ function textPlane(text,sub,p,width,height,rotation,accent='#c6a768'){
  const c=document.createElement('canvas');c.width=512;c.height=160;let g=c.getContext('2d');g.fillStyle='#17323c';g.fillRect(0,0,512,160);g.fillStyle=accent;g.fillRect(0,0,11,160);g.strokeStyle='#6d929d';g.lineWidth=3;g.strokeRect(2,2,508,156);g.font='bold 43px Arial';g.fillStyle='#edf5ee';g.fillText(text,28,70);g.font='22px Arial';g.fillStyle='#c0dde0';g.fillText(sub,28,115);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:t,side:THREE.FrontSide}));mesh.position.set(...p);mesh.rotation.y=rotation;scene.add(mesh);return mesh;
 }
 function installSigns(){textPlane('BOILER  B-501','STEAM GENERATION',[-3.96,3.35,-1.24],1.5,.47,Math.PI/2);textPlane('TURBINE  T-501','ROTATING MACHINERY',[3.6,2.7,-4.0],1.6,.50,-Math.PI/2);textPlane('FEEDWATER','PUMPS & CONTROL',[-4.06,2.65,5.4],1.3,.41,Math.PI/2);textPlane('CONTROL STATION','UNIT 01 / HMI',[6.22,2.56,12.43],1.64,.51,Math.PI);textPlane('SA ENGINEERING','UNIT 01 / OPEN PROCESS YARD',[-7.0,2.05,-19.38],3.2,1.0,0);
+ textPlane('LT-501-L','LOCAL DRUM LEVEL',[-3.62,1.75,6.39],.46,.14,0,'#8cb9cb');
+ installInstrumentDisplays();
  const c=document.createElement('canvas');c.width=600;c.height=410;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const plane=new THREE.Mesh(new THREE.PlaneGeometry(.58,.39),new THREE.MeshBasicMaterial({map:t,side:THREE.FrontSide}));plane.position.set(6.22,1.62,12.303);plane.rotation.y=Math.PI;scene.add(plane);hmiSurface={c,t};drawHMI();}
+function installInstrumentDisplays(){
+ const list=[
+  {p:[-3.62,1.53,6.584],tag:'LT-501-L',read:()=>model.measured(reading),unit:'%',digits:1},
+  {p:[-4.73,9.23,-5.786],tag:'LT-501',read:()=>model.measured(reading),unit:'%',digits:1},
+  {p:[-6.4,11.07,-5.366],tag:'PT-501',read:()=>reading.drumPressure,unit:'bar',digits:1},
+  {p:[-4.75,2.66,4.484],tag:'FT-501',read:()=>reading.feed,unit:'kg/s',digits:1},
+  {p:[-1.5,8.66,-5.366],tag:'FT-502',read:()=>reading.steam,unit:'kg/s',digits:1},
+  {p:[5.4,2.31,3.884],tag:'PT-502',read:()=>reading.condenserPressure,unit:'bar',digits:2}
+ ];
+ for(const item of list){
+  const c=document.createElement('canvas');c.width=256;c.height=116;
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(.12,.055),new THREE.MeshBasicMaterial({map:t,side:THREE.FrontSide}));plane.position.set(...item.p);plane.position.z+=.003;scene.add(plane);
+  instrumentDisplays.push({...item,c,t});
+ }
+ drawInstrumentDisplays();
+}
+function drawInstrumentDisplays(){
+ for(const item of instrumentDisplays){const g=item.c.getContext('2d'),v=item.read(),ok=Number.isFinite(v);g.fillStyle=ok?'#c9d9b1':'#c6bda4';g.fillRect(0,0,256,116);g.fillStyle='#0c2424';g.font='bold 19px monospace';g.fillText(item.tag,9,23);g.font='bold 46px monospace';g.fillText(ok?v.toFixed(item.digits):'—',9,73);g.font='bold 24px monospace';g.fillText(ok?item.unit:'NO DATA',9,103);item.t.needsUpdate=true;
+  if(item.tag==='LT-501-L')app.dataset.localDisplay=ok?v.toFixed(item.digits):'NO DATA';
+ }
+}
 function drawHMI(){if(!hmiSurface)return;const {c,t}=hmiSurface,g=c.getContext('2d');g.fillStyle='#142e37';g.fillRect(0,0,600,410);g.fillStyle='#d5f2e8';g.font='bold 29px Arial';g.fillText('SA ENGINEERING / STEAM UNIT',20,41);g.font='19px Arial';g.fillStyle='#9ebfc8';g.fillText('Fictional field observations',20,73);g.strokeStyle='#82cdb7';g.lineWidth=6;g.beginPath();g.moveTo(40,172);g.lineTo(170,172);g.lineTo(170,135);g.lineTo(360,135);g.lineTo(360,172);g.lineTo(545,172);g.stroke();g.fillStyle='#42796d';g.fillRect(170,105,190,145);g.fillStyle='#7ae1bd';g.fillRect(182,235-120*model.level(reading)/100,166,120*model.level(reading)/100);g.fillStyle='#dff4f0';g.font='21px Arial';g.fillText('DRUM',224,163);g.fillText(fmt(model.level(reading),'%'),222,196);g.font='18px Arial';g.fillText('FEED '+fmt(reading.feed,'kg/s'),23,286);g.fillText('STEAM '+fmt(reading.steam,'kg/s'),23,319);g.fillText('TURBINE '+fmt(reading.speed,'rpm',0),23,352);g.fillStyle='#dbbc70';g.fillText('SIM TIME '+reading.time+'s',23,385);t.needsUpdate=true;}
 function makeSky(){
  const geometry=new THREE.SphereGeometry(108,48,24);
@@ -221,13 +266,22 @@ function optimizeStatic(root){root.updateMatrixWorld(true);const groups=new Map(
 }
 function createRotor(){const root=new THREE.Group();root.position.set(-8.35,1.22,1.39);const mat=new THREE.MeshStandardMaterial({color:0x667c83,metalness:.65,roughness:.42});let hub=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.05,20),mat);hub.rotation.x=Math.PI/2;root.add(hub);for(let i=0;i<7;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.28,.075,.035),mat);let a=i*Math.PI*2/7;blade.position.set(Math.cos(a)*.24,Math.sin(a)*.24,0);blade.rotation.z=a+.35;root.add(blade);}scene.add(root);return root;}
 function resize(){if(!renderer)return;const w=app.clientWidth,h=app.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;updateMarkers();}
-function tick(now){if(!ready)return;raf=requestAnimationFrame(tick);const elapsed=lastTime?(now-lastTime)/1000:0;let dt=Math.min(.30,elapsed);lastTime=now;let moving=false;
- if(entered){let directions=new Set(held);if(keys.has('w')||keys.has('arrowup'))directions.add('forward');if(keys.has('s')||keys.has('arrowdown'))directions.add('back');if(keys.has('a'))directions.add('left');if(keys.has('d'))directions.add('right');if(keys.has('arrowleft')){lookYaw+=dt*1.5;dirty=true;}if(keys.has('arrowright')){lookYaw-=dt*1.5;dirty=true;}moving=directions.size>0;move(directions,dt);updateCamera();if(run){simAccumulator+=dt;if(simAccumulator>=1){simAccumulator-=1;step(5);}}else simAccumulator=0;if(fanRotor&&reading.fdFan)fanRotor.rotation.z+=dt*3.4;}
+function tick(now){if(!ready)return;raf=requestAnimationFrame(tick);const elapsed=lastTime?(now-lastTime)/1000:0;let dt=Math.min(.20,elapsed);lastTime=now;let moving=false;
+ if(entered){let directions=new Set(held);if(keys.has('w')||keys.has('arrowup'))directions.add('forward');if(keys.has('s')||keys.has('arrowdown'))directions.add('back');if(keys.has('a'))directions.add('left');if(keys.has('d'))directions.add('right');if(keys.has('arrowleft'))targetYaw+=dt*1.6;if(keys.has('arrowright'))targetYaw-=dt*1.6;const oldY=lookYaw,oldP=lookPitch,oldF=viewFov;lookYaw=smoothStep(lookYaw,targetYaw,dt,18);lookPitch=smoothStep(lookPitch,targetPitch,dt,18);viewFov=smoothStep(viewFov,targetFov,dt,14);if(Math.abs(viewFov-oldF)>.015){camera.fov=viewFov;camera.updateProjectionMatrix();dirty=true;}if(Math.abs(lookYaw-oldY)+Math.abs(lookPitch-oldP)>.0002)dirty=true;moving=move(directions,dt)||directions.size>0;updateCamera();if(run){simAccumulator+=Math.min(.30,elapsed);if(simAccumulator>=1){simAccumulator-=1;step(5);}}else simAccumulator=0;if(fanRotor&&reading.fdFan)fanRotor.rotation.z+=dt*3.4;}
  if(dirty||moving||(entered&&now-lastRendered>150)){dirty=false;renderer.render(scene,camera);lastRendered=now;renderCount++;app.dataset.rendered='true';if(elapsed>.10)lowFrameCount++;else lowFrameCount=Math.max(0,lowFrameCount-1);if(renderCount>8&&lowFrameCount>=6&&now-lastScaleAdjust>1800&&renderer.getPixelRatio()>.68){renderer.setPixelRatio(Math.max(.65,renderer.getPixelRatio()*.82));lastScaleAdjust=now;lowFrameCount=0;dirty=true;}app.dataset.pixelRatio=renderer.getPixelRatio().toFixed(2);}if(now-lastHud>105){lastHud=now;updateMarkers();drawMap();updateDataset();}
 }
-function bind(){window.addEventListener('keydown',e=>{if(!entered||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();const first=!keys.has(k);keys.add(k);if(first){const dir=({w:'forward',arrowup:'forward',s:'back',arrowdown:'back',a:'left',d:'right'})[k];if(dir)move(new Set([dir]),.025);}}});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();held.clear();});
- let dragging=null;canvas.addEventListener('pointerdown',e=>{if(!entered)return;canvas.setPointerCapture?.(e.pointerId);dragging={id:e.pointerId,x:e.clientX,y:e.clientY};});canvas.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;lookYaw-=(e.clientX-dragging.x)*.005;lookPitch=clamp(lookPitch-(e.clientY-dragging.y)*.004,-1.0,1.10);dirty=true;dragging.x=e.clientX;dragging.y=e.clientY;});for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>dragging=null);
- for(const b of document.querySelectorAll('[data-move]')){const dir=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);held.add(dir);move(new Set([dir]),.035);});for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,()=>held.delete(dir));b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();held.add(dir);}});b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')held.delete(dir);});}
+function bind(){window.addEventListener('keydown',e=>{if(!entered||['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);}});
+ window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',stopMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMotion();});
+ let dragging=null;canvas.addEventListener('pointerdown',e=>{if(!entered||dragging!==null)return;canvas.setPointerCapture?.(e.pointerId);dragging={id:e.pointerId,x:e.clientX,y:e.clientY};});
+ canvas.addEventListener('pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;const s=e.pointerType==='touch'?.0062:.0044;targetYaw-=(e.clientX-dragging.x)*s;targetPitch=clamp(targetPitch-(e.clientY-dragging.y)*s*.85,-1.12,1.20);dragging.x=e.clientX;dragging.y=e.clientY;dirty=true;});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(dragging?.id===e.pointerId)dragging=null;});
+ const joy=$('walkStick'),knob=$('walkStickKnob');
+ function joyUpdate(e){const b=joy.getBoundingClientRect(),r=Math.min(b.width,b.height)*.36;let x=(e.clientX-(b.left+b.width/2))/r,y=(e.clientY-(b.top+b.height/2))/r,len=Math.hypot(x,y);if(len>1){x/=len;y/=len;}if(len<.13)x=y=0;stick.x=x;stick.y=y;knob.style.transform='translate('+Math.round(x*r)+'px,'+Math.round(y*r)+'px)';}
+ joy.addEventListener('pointerdown',e=>{if(!entered||stick.id!==null)return;e.preventDefault();stick.id=e.pointerId;joy.setPointerCapture?.(e.pointerId);joyUpdate(e);});
+ joy.addEventListener('pointermove',e=>{if(stick.id===e.pointerId)joyUpdate(e);});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(type,e=>{if(stick.id!==e.pointerId)return;stick.id=null;stick.x=stick.y=0;knob.style.transform='translate(0,0)';});
+ for(const b of document.querySelectorAll('[data-move]')){const dir=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);held.add(dir);});for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,()=>held.delete(dir));b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();held.add(dir);}});b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')held.delete(dir);});}
+ $('walkMode').onclick=setWalkMode;$('zoomView').onclick=()=>setZoom(targetFov===69);
  $('station').onchange=e=>goStation(e.target.value);$('dayNight').onclick=setLighting;$('toggleTags').onclick=()=>{tagsVisible=!tagsVisible;$('toggleTags').setAttribute('aria-pressed',String(tagsVisible));updateMarkers();};$('closePanel').onclick=()=>{$('toolPanel').hidden=true;};$('expandPanel').onclick=()=>{let wide=$('toolPanel').classList.toggle('maximized');$('expandPanel').textContent=wide?'⤡':'⤢';$('expandPanel').setAttribute('aria-label',wide?'Dock tool panel':'Expand tool panel');if(trendCanvas)plotTrend();};for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>setTool(b.dataset.tool);window.addEventListener('resize',()=>{resize();if(trendCanvas)plotTrend();});window.addEventListener('pagehide',()=>{ready=false;cancelAnimationFrame(raf);renderer?.dispose();},{once:true});
  $('enter').onclick=()=>{entered=true;app.dataset.entered='true';$('loading').hidden=true;canvas.focus();$('toolPanel').hidden=true;lastTime=0;goStation('entry');refresh();};
 }
