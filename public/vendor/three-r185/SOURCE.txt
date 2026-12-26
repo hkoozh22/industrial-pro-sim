@@ -1,0 +1,12 @@
+Three.js rendering dependency — exact upstream release r185 (package 0.185.1).
+Source: https://github.com/mrdoob/three.js/tree/r185
+License: MIT; full upstream notice in LICENSE.txt.
+Unmodified upstream blobs:
+build/three.module.min.js — Git blob 5ae623ca0c049185052dafc5ef764d236ec93bfe
+build/three.core.min.js — Git blob fcf90d35125fb8032944f3211a57fb5f29433bae
+LICENSE — Git blob 8ada2a5f982916b0ba4b7a0aa7de347587e745d7
+
+Only the rendering library is vendored. All equipment shapes, sample observations,
+course logic, materials and procedural lighting are original project work.
+Files are loaded locally only when Enhanced 3D is chosen. No external CDN, user
+data, telemetry, model assets or third-party texture requests are required.
