@@ -1,0 +1,80 @@
+/* Original SCADA workbench for an isolated virtual water loop. Never a real plant controller. */
+const NS='http://www.w3.org/2000/svg';
+const add=(p,t,v,c)=>{const e=document.createElement(t);if(v!=null)e.textContent=v;if(c)e.className=c;p.append(e);return e;};
+const svg=(p,t,a={})=>{const e=document.createElementNS(NS,t);for(const [k,v] of Object.entries(a))e.setAttribute(k,v);p.append(e);return e;};
+const text=(p,x,y,v,a={})=>{const e=svg(p,'text',{x,y,...a});e.textContent=v;return e;};
+const btn=(p,t,aria,fn)=>{const b=add(p,'button',t);b.type='button';b.setAttribute('aria-label',aria);b.onclick=fn;return b;};
+const round=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'NO DATA';
+const alarmNames={PV_BAD:'Level signal unavailable',OPEN_PATH:'Signal path incomplete',HIGH_INVENTORY:'Training inventory high',FAULT_LATCH:'Virtual interlock latched'};
+export function mountScadaPanel(host,source,options={}){
+ let tab='overview',clockOverride=null,feedback='',lastEventSignature='',fixedView=null;
+ host.classList.add('sa-scada');host.replaceChildren();
+ const read=()=>{const a=source.snapshot();return a.process??a;};
+ const effectiveClock=(p=read())=>clockOverride===null?Boolean(p.pump||p.valve>0):clockOverride;
+ const dispatch=(fn,ok='Command accepted',fail='Command blocked')=>{const result=fn();feedback=typeof result==='object'&&result!==null?'ok'in result?(result.ok?ok:result.reason??fail):ok:result===false?fail:ok;paint();options.onChange?.();return result;};
+ const header=add(host,'header',null,'scada-head');const title=add(header,'div');add(title,'small','SA ENGINEERING / WATER LOOP 701');add(title,'h2','Virtual SCADA');const runStatus=add(header,'b','STOPPED','scada-status');
+ const controlBar=add(host,'div',null,'scada-actionbar');
+ const sourceSelect=add(controlBar,'select');sourceSelect.setAttribute('aria-label','SCADA command source');for(const [id,label] of [['local','Local station'],['remote','SCADA remote']]){const o=add(sourceSelect,'option',label);o.value=id;}
+ sourceSelect.onchange=()=>dispatch(()=>source.selectMode(sourceSelect.value),'Command source selected');
+ const startBtn=btn(controlBar,'START','SCADA start',()=>dispatch(()=>source.command('remote','start'),'Remote start accepted'));
+ const stopBtn=btn(controlBar,'STOP','SCADA stop',()=>dispatch(()=>source.command('remote','stop'),'Remote stop accepted'));
+ const resetBtn=btn(controlBar,'RESET','SCADA reset fault',()=>dispatch(()=>source.resetFault(),'Fault reset','Reset blocked: restore the signal paths'));
+ const ackBtn=btn(controlBar,'ACK alarms','SCADA acknowledge alarms',()=>dispatch(()=>source.acknowledgeAlarms(),'Alarms acknowledged'));
+ const clockBtn=btn(controlBar,'Run clock','Toggle simulation clock',()=>{clockOverride=!effectiveClock();paint();options.onChange?.();});
+ const alarmBar=add(host,'div','No active alarms','scada-alarm-strip');alarmBar.setAttribute('role','status');
+ const tabs=add(host,'nav',null,'scada-tabbar');const tabButtons={};for(const [id,label] of [['overview','Overview'],['trends','Trends'],['events','Events (SOE)'],['cause','Cause & effect']])tabButtons[id]=btn(tabs,label,'SCADA '+label,()=>setTab(id));
+ const body=add(host,'div',null,'scada-body');
+ const sections={};for(const id of ['overview','trends','events','cause']){const s=add(body,'section',null,'scada-view');s.dataset.view=id;sections[id]=s;}
+ const overview=sections.overview;const syn=add(overview,'div',null,'scada-synoptic');
+ const d=svg(syn,'svg',{viewBox:'0 0 700 330',role:'img','aria-label':'Original live water-loop process synoptic'});
+ svg(d,'rect',{x:0,y:0,width:700,height:330,rx:12,fill:'#10252d'});
+ const pipeBase=svg(d,'g',{stroke:'#5e7781','stroke-width':10,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'});
+ svg(pipeBase,'path',{d:'M28 180 H105 M175 180 H280 M350 180 H430 V88 H495'});
+ svg(pipeBase,'path',{d:'M560 265 V297 H665'});
+ const flowLine=svg(d,'path',{d:'M28 180 H105 M175 180 H280 M350 180 H430 V88 H495',class:'scada-flow','stroke-dasharray':'8 14'});
+ const outletLine=svg(d,'path',{d:'M560 265 V297 H665',class:'scada-flow outlet','stroke-dasharray':'8 14'});
+ const pump=svg(d,'circle',{cx:140,cy:180,r:36,fill:'#203b47',stroke:'#96b3bc','stroke-width':3});
+ const rotor=svg(d,'g',{class:'scada-pump-rotor'});svg(rotor,'path',{d:'M128 164 L155 180 L128 196 Z',fill:'#b0d9d0'});svg(rotor,'circle',{cx:140,cy:180,r:4,fill:'#102a36'});
+ const valve=svg(d,'path',{d:'M280 161 L350 199 L350 161 L280 199 Z',fill:'#667980',stroke:'#aac0c7','stroke-width':2.5});svg(d,'line',{x1:315,y1:159,x2:315,y2:128,stroke:'#a9c1c7','stroke-width':4});svg(d,'rect',{x:296,y:112,width:38,height:16,rx:5,fill:'#355966',stroke:'#abc4cc'});
+ const tank=svg(d,'rect',{x:495,y:48,width:130,height:217,rx:12,fill:'#203b46',stroke:'#a6c1c8','stroke-width':3});
+ const water=svg(d,'rect',{x:499,y:180,width:122,height:81,rx:5,fill:'#37a7b6'});
+ for(const y of [90,134,178,222])svg(d,'line',{x1:617,y1:y,x2:626,y2:y,stroke:'#b8d2d5','stroke-width':1.4});
+ const lt=text(d,560,38,'LT-701 · VIRTUAL LEVEL',{'text-anchor':'middle',class:'scada-svg-tag'});
+ const level=text(d,560,145,'—',{'text-anchor':'middle',class:'scada-svg-value'});
+ const pv=text(d,560,165,'PV —',{'text-anchor':'middle',class:'scada-svg-tag'});
+ const inlet=text(d,207,166,'FT-701 · —',{'text-anchor':'middle',class:'scada-svg-value'});
+ text(d,140,127,'P-701',{'text-anchor':'middle',class:'scada-svg-tag'});const pumpState=text(d,140,237,'STOPPED',{'text-anchor':'middle',class:'scada-svg-value'});
+ text(d,315,83,'LV-701',{'text-anchor':'middle',class:'scada-svg-tag'});const valvePos=text(d,315,237,'0 %',{'text-anchor':'middle',class:'scada-svg-value'});
+ text(d,28,158,'SUPPLY',{'text-anchor':'start',class:'scada-svg-tag'});const demand=text(d,642,282,'—',{'text-anchor':'middle',class:'scada-svg-value'});text(d,642,318,'VIRTUAL LOAD',{'text-anchor':'middle',class:'scada-svg-tag'});
+ const output=text(d,28,45,'Q PUMP 0',{'text-anchor':'start',class:'scada-svg-value'}),qual=text(d,28,66,'INPUT NO DATA',{'text-anchor':'start',class:'scada-svg-tag'});
+ const face=add(overview,'section',null,'scada-faceplate');add(face,'h3','LIC-701 · Virtual level control');const faceModes=add(face,'div',null,'scada-modebar');const fm={};for(const [id,l] of [['fixed','Demo'],['auto','Auto'],['manual','Manual']])fm[id]=btn(faceModes,l,'SCADA controller '+id,()=>dispatch(()=>source.selectControlMode(id),'Controller '+l+' selected'));
+ const values=add(face,'div',null,'scada-face-values');const fv={};for(const [id,l] of [['pv','PV'],['sp','SP'],['out','OUT']]){const b=add(values,'div');add(b,'small',l);fv[id]=add(b,'b','—');}
+ const inputs=add(face,'div',null,'scada-face-inputs');
+ const spRow=add(inputs,'label','Setpoint (%)','scada-input');const sp=add(spRow,'input');sp.type='number';sp.min='10';sp.max='85';sp.step='1';sp.value='55';sp.setAttribute('aria-label','SCADA level setpoint');btn(spRow,'Apply','SCADA apply setpoint',()=>dispatch(()=>source.setSetpoint(Number(sp.value)),'Setpoint updated','Setpoint outside virtual model range'));
+ const manRow=add(inputs,'label','Manual output (%)','scada-input');const man=add(manRow,'input');man.type='range';man.min='0';man.max='100';man.step='1';man.value='72';man.setAttribute('aria-label','SCADA manual output');const manVal=add(manRow,'b','72 %');man.oninput=()=>{manVal.textContent=man.value+' %';};man.onchange=()=>dispatch(()=>source.setManualOutput(Number(man.value)),'Manual output updated');
+ const disturbance=add(overview,'section',null,'scada-faceplate');add(disturbance,'h3','Demand disturbance');const dist=add(disturbance,'label','Virtual outlet load (u/s)','scada-input');const ds=add(dist,'input');ds.type='range';ds.min='0';ds.max='12';ds.step='.5';ds.value='2';ds.setAttribute('aria-label','SCADA load disturbance');const dv=add(dist,'b','2 u/s');ds.oninput=()=>{dv.textContent=ds.value+' u/s';};ds.onchange=()=>dispatch(()=>source.setDemand(Number(ds.value)),'Outlet load updated');btn(disturbance,'Step disturbance','SCADA step disturbance',()=>dispatch(()=>source.setDemand(Math.min(12,read().demand+3)),'Step disturbance applied'));
+ const exercises=add(overview,'div',null,'scada-actionbar');if(options.prepare)btn(exercises,'Prepare intact circuit','SCADA prepare training circuit',()=>dispatch(()=>options.prepare(),'Training circuit prepared; start manually'));btn(exercises,'+5 s','SCADA advance five seconds',()=>dispatch(()=>source.advance(5),'Advanced five simulated seconds'));btn(exercises,'Lose PV','SCADA inject level signal loss',()=>dispatch(()=>source.setLevelValid(false),'Virtual level signal lost'));btn(exercises,'Restore PV','SCADA restore level signal',()=>dispatch(()=>source.setLevelValid(true),'Virtual level signal restored'));
+ const charts=sections.trends;const chartDefs=[{name:'Inventory / measured PV / SP (%)',max:100,series:[['level','#7aa8d9','Inventory'],['pv','#77ebbc','PV'],['sp','#f3ca78','SP']]},{name:'Controller output / valve position (%)',max:100,series:[['controllerOutput','#f3ca78','OUT'],['valve','#77ebbc','Valve']]},{name:'Inlet flow / load (u/s)',max:12,series:[['flow','#77ebbc','Flow'],['demand','#e7a18d','Demand']]}];const chartNodes=chartDefs.map(def=>{const card=add(charts,'div',null,'scada-trend-card');add(card,'h3',def.name);const legend=add(card,'div',null,'scada-legend');for(const [,color,label] of def.series){const n=add(legend,'span',label);n.style.borderLeft='3px solid '+color;}const chart=svg(card,'svg',{viewBox:'0 0 600 160',role:'img','aria-label':def.name});return {...def,chart};});
+ const events=sections.events;add(events,'p','Newest first. Time is the simulated scan timestamp, not a real-world event clock.','scada-muted');const eventTable=add(events,'table',null,'scada-event-table');const er=add(eventTable,'thead');const eh=add(er,'tr');for(const h of ['Time','Scan','Event','Detail'])add(eh,'th',h);const eb=add(eventTable,'tbody');
+ const causes=sections.cause;add(causes,'h3','Current training cause & effect');add(causes,'p','Acknowledging an alarm does not restore a signal, clear a latch or start equipment.','scada-muted');const causeGrid=add(causes,'div',null,'scada-cause-grid');
+ const message=add(host,'p','','scada-command-message');message.setAttribute('role','status');add(host,'small','Isolated educational process values. No connection to live plant equipment or real protection systems.','scada-muted');
+ function setTab(id){if(!sections[id])return;tab=id;for(const k of Object.keys(sections)){sections[k].hidden=k!==id;tabButtons[k].setAttribute('aria-selected',String(k===id));}host.dataset.scadaTab=id;paint();}
+ function drawCharts(p){for(const def of chartNodes){const g=def.chart;g.replaceChildren();svg(g,'rect',{x:0,y:0,width:600,height:160,rx:7,fill:'#102a35'});for(let i=0;i<5;i++){const y=14+i*32;svg(g,'path',{d:'M35 '+y+' H587',stroke:'#33525e','stroke-width':1});text(g,30,y+4,round(def.max*(1-i/4),0),{'text-anchor':'end',class:'scada-axis'});}
+  const h=p.history||[],begin=h[0]?.time??0,end=Math.max(begin+1,h.at(-1)?.time??1);for(const [key,color] of def.series){let d='',valid=false;for(const point of h){const n=point[key];if(!Number.isFinite(n)){valid=false;continue;}const x=35+(point.time-begin)/(end-begin)*552,y=142-Math.max(0,Math.min(1,n/def.max))*128;d+=(valid?' L':' M')+x.toFixed(1)+' '+y.toFixed(1);valid=true;}if(d)svg(g,'path',{d,stroke:color,'stroke-width':2.7,fill:'none'});}
+  text(g,35,155,round(begin,1)+' s',{class:'scada-axis'});text(g,587,155,round(end,1)+' s',{'text-anchor':'end',class:'scada-axis'});}}
+ function drawEvents(p){const key=p.events.map(e=>e.tick+e.type+e.detail).join('|');if(key===lastEventSignature)return;lastEventSignature=key;eb.replaceChildren();for(const e of [...p.events].reverse().slice(0,45)){const row=add(eb,'tr');if(e.type==='FAULT'||e.type==='ALARM_ACTIVE')row.className='alarm';for(const val of [round(e.time,3)+' s',String(e.tick),e.type,e.detail])add(row,'td',val);}}
+ function drawCauses(p){const rows=[['Signal path incomplete','Virtual output inhibited',p.faults.some(x=>x.startsWith('OPEN'))],['Level signal unavailable','PV invalid; start inhibited',p.quality==='BAD'],['Synthetic inventory high','Virtual request inhibited',p.level>=94],['Virtual latch','Pump stays stopped until explicit reset',p.latched],['Controller output active','Pump and valve commanded by synthetic logic',p.output],['Alarm acknowledged','Observation recorded only',p.alarms.some(a=>a.acknowledged)]];const key=JSON.stringify(rows);if(fixedView===key)return;fixedView=key;causeGrid.replaceChildren();for(const [cause,effect,on] of rows){const row=add(causeGrid,'div',null,'scada-cause');add(row,'b',cause);add(row,'span',on?'ACTIVE':'CLEAR',on?'active':'clear');add(row,'small',effect);}}
+ function paint(){
+  const p=read();host.dataset.scadaMode=p.controlMode;host.dataset.scadaPv=String(p.levelPV??'NO_DATA');host.dataset.scadaOutput=String(p.controllerOutput);host.dataset.scadaFlow=String(p.flow);host.dataset.scadaPump=String(p.pump);host.dataset.scadaFault=String(p.latched);host.dataset.scadaDemand=String(p.demand);host.dataset.scadaValve=String(p.valve);host.dataset.scadaSimTime=String(p.simTime);host.dataset.scadaSetpoint=String(p.setpoint);host.dataset.scadaClock=String(effectiveClock(p));host.dataset.scadaHistoryLen=String(p.history.length);host.dataset.scadaAlarmCount=String(p.alarms.length);host.dataset.scadaUnacked=String(p.alarms.filter(a=>!a.acknowledged).length);
+  runStatus.textContent=p.reason;runStatus.classList.toggle('good',p.pump||p.reason==='READY');runStatus.classList.toggle('bad',p.latched);
+  sourceSelect.value=p.mode;startBtn.disabled=p.mode!=='remote'||p.pump||p.latched||p.faults.length>0;stopBtn.disabled=p.mode!=='remote'||!p.pump;resetBtn.disabled=!p.latched||p.faults.length>0;ackBtn.disabled=!p.alarms.some(a=>!a.acknowledged);
+  clockBtn.textContent=effectiveClock(p)?'Pause clock':'Run clock';clockBtn.setAttribute('aria-pressed',String(effectiveClock(p)));
+  alarmBar.textContent=p.alarms.length?p.alarms.map(a=>(alarmNames[a.id]??a.id)+(a.acknowledged?' · ACK':' · ACTIVE')).join(' / '):'No active training alarms';alarmBar.classList.toggle('active',p.alarms.some(a=>!a.acknowledged));
+  const fill=209*p.level/100;water.setAttribute('height',String(fill));water.setAttribute('y',String(261-fill));level.textContent=round(p.level)+' %';pv.textContent='PV '+(p.levelPV==null?'NO DATA':round(p.levelPV)+' %');pumpState.textContent=p.pump?'RUNNING':'STOPPED';pump.setAttribute('stroke',p.pump?'#79e9bc':'#96b3bc');rotor.classList.toggle('active',p.pump);valvePos.textContent=round(p.valve,0)+' %';valve.setAttribute('fill',p.valve>1?'#4eb68e':'#667980');inlet.textContent=round(p.flow,2)+' u/s';demand.textContent=round(p.level>0?p.demand:0,1)+' u/s';flowLine.classList.toggle('active',p.flow>0);outletLine.classList.toggle('active',p.level>0&&p.demand>0);output.textContent='Q PUMP '+(p.output?'1':'0');qual.textContent='INPUT '+p.quality;
+  for(const [k,b] of Object.entries(fm))b.setAttribute('aria-pressed',String(k===p.controlMode));fv.pv.textContent=p.levelPV==null?'NO DATA':round(p.levelPV)+' %';fv.sp.textContent=round(p.setpoint)+' %';fv.out.textContent=round(p.controllerOutput)+' %';
+  if(document.activeElement!==sp)sp.value=String(p.setpoint);man.disabled=p.controlMode!=='manual';if(document.activeElement!==man)man.value=String(p.manualOutput);manVal.textContent=round(p.manualOutput,0)+' %';if(document.activeElement!==ds)ds.value=String(p.demand);dv.textContent=round(p.demand,1)+' u/s';
+  if(tab==='trends')drawCharts(p);if(tab==='events')drawEvents(p);if(tab==='cause')drawCauses(p);message.textContent=feedback;
+ }
+ setTab('overview');
+ return {paint,setTab,clockEnabled:()=>effectiveClock()};
+}

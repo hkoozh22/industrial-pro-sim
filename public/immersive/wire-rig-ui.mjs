@@ -1,4 +1,5 @@
 import {createWaterRig,endpoints,colors} from './wire-rig-core.mjs';
+import {mountScadaPanel} from './scada-panel.mjs';
 const NS='http://www.w3.org/2000/svg';
 const add=(parent,tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e;};
 const svg=(p,tag,attrs={})=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);p.append(e);return e;};
@@ -62,6 +63,7 @@ export function createRigWorkbench(host,rig=createWaterRig(),options={}){
  const faultButtons=add(diagnostic,'div',null,'rig-actions');btn(faultButtons,'Lose level signal','Inject level signal loss',()=>{rig.setLevelValid(false);paint();});btn(faultButtons,'Restore signal','Restore level signal',()=>{rig.setLevelValid(true);paint();});
  const meter=add(diagnostic,'section',null,'rig-meter');add(meter,'h3','Virtual signal meter');const select=add(meter,'select');select.setAttribute('aria-label','Virtual meter terminal');endpoints.forEach(e=>{const o=add(select,'option',e.label);o.value=e.id;});select.value=meterPoint;select.onchange=()=>{meterPoint=select.value;paint();};const meterValue=add(meter,'b','NO DATA');meterValue.dataset.meter='true';add(meter,'small','Normalized training value (0–1), not a physical voltage.');
  const eventCard=add(cols,'section',null,'rig-card');add(eventCard,'h2','Sequence of events');const eventList=add(eventCard,'ol',null,'rig-events');
+ const scadaRoot=add(host,'section',null,'rig-scada-root');scadaRoot.id='rigScadaPanel';const scada=mountScadaPanel(scadaRoot,rig,{onChange:()=>rebuild(),prepare:()=>{let added=0;for(const [a,b] of [['level.source','input.level'],['local.source','input.local'],['pump.command','output.pump'],['pump.feedback','input.feedback'],['valve.command','output.valve']]){if(!rig.snapshot().wires.some(w=>w.a===a&&w.b===b)){const r=rig.connect(a,b,colors[0]);if(!r.ok)return r;added++;}}return {ok:true,added};}});
  const foot=add(host,'p','Original low-energy fictional training model. No connection to plant equipment, live PLC, real electrical terminals or boiler operating procedure.','rig-note');
  function doCommand(source,action){const r=rig.command(source,action);message=r.ok?'COMMAND ACCEPTED':r.reason;paint();}
  function syncButtons(){
@@ -115,8 +117,8 @@ export function createRigWorkbench(host,rig=createWaterRig(),options={}){
   for(const [label,on] of [['Signal valid',s.quality==='GOOD'],['Command selected',s.request],['Fault clear',!s.latched],['Output',s.output],['Feedback',s.feedback===true]])blocks[label].classList.toggle('on',on);
   meterValue.textContent=val(rig.signal(meterPoint));
   const sig=s.events.map(e=>e.tick+e.type+e.detail).join('|');if(sig!==lastSignature){lastSignature=sig;eventList.replaceChildren();for(const e of [...s.events].reverse().slice(0,12)){const l=add(eventList,'li');add(l,'small','SCAN '+e.tick+' / '+e.type);add(l,'b',e.detail);}}
-  options.onChange?.(s,{door,wireMode,showWire,showTray,showTags,first,selected,message});
+  scada.paint();options.onChange?.(s,{door,wireMode,showWire,showTray,showTags,first,selected,message});
  }
  rebuild();
- return {paint,advance:seconds=>{rig.advance(seconds);paint();},rig,toggleDoor,toggleWireMode,pickTerminal:onTerminal,selectWire,view:()=>({door,wireMode,showWire,showTray,showTags,first,selected,message})};
+ return {paint,advance:seconds=>{rig.advance(seconds);paint();},rig,toggleDoor,toggleWireMode,pickTerminal:onTerminal,selectWire,clockEnabled:scada.clockEnabled,scada,view:()=>({door,wireMode,showWire,showTray,showTags,first,selected,message})};
 }

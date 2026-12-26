@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createWaterRig} from '../public/immersive/wire-rig-core.mjs';
+const r=createWaterRig(),pairs=[['level.source','input.level'],['local.source','input.local'],['pump.command','output.pump'],['pump.feedback','input.feedback'],['valve.command','output.valve']];
+for(const p of pairs)assert.ok(r.connect(...p).ok);assert.equal(r.snapshot().alarms.length,0);assert.equal(r.command('local','start').ok,true);r.advance(5);assert.equal(r.snapshot().controllerOutput,72);
+assert.equal(r.selectControlMode('auto'),true);assert.ok(Math.abs(r.snapshot().controllerOutput-72)<.01);
+assert.equal(r.setSetpoint(65),true);assert.ok(r.snapshot().controllerOutput>72);
+const level=r.snapshot().level;r.setDemand(10);r.advance(5);assert.ok(Number.isFinite(r.snapshot().level));assert.equal(r.snapshot().demand,10);
+assert.equal(r.selectControlMode('manual'),true);assert.equal(r.setManualOutput(40),true);r.advance(5);assert.equal(r.snapshot().controllerOutput,40);assert.equal(r.snapshot().valve,40);
+assert.equal(r.setManualOutput(NaN),false);assert.equal(r.setSetpoint(100),false);assert.equal(r.setDemand(-1),false);
+r.setLevelValid(false);let s=r.snapshot();assert.equal(s.pump,false);assert.equal(s.controllerOutput,0);assert.equal(s.latched,true);assert.ok(s.alarms.some(a=>a.id==='PV_BAD'&&!a.acknowledged));assert.ok(r.acknowledgeAlarms()>0);assert.equal(r.snapshot().latched,true);assert.equal(r.snapshot().pump,false);assert.ok(r.snapshot().alarms.every(a=>a.acknowledged));r.advance(.5);assert.equal(r.snapshot().history.at(-1).pv,null);assert.ok(r.snapshot().history.length>0);
+r.setLevelValid(true);assert.equal(r.snapshot().latched,true);assert.ok(r.resetFault());assert.equal(r.snapshot().pump,false);assert.equal(r.snapshot().alarms.length,0);
+assert.ok(r.snapshot().events.every(e=>Number.isFinite(e.time)));assert.ok(r.snapshot().history.every((h,i,a)=>i===0||h.time>a[i-1].time));
+console.log('PASS: original fixed mode preserved, bumpless virtual PI, manual output, demand, invalid values, alarm acknowledgement independent of reset and missing trend PV.');
