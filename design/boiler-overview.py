@@ -278,7 +278,20 @@ box((ix,iy-.22,iz),(.30,.12,.20),steel,"LT",.012)
 box((ix,iy-.31,iz),(.35,.10,.23),bright,"LT",.016)
 cyl((ix,iy-.16,iz),(ix,iy-.075,iz),.067,bright,"LT",vertices=32)
 ltblue=mat("TRANSMITTER ENAMEL","174e79",.17,.39)
-sphere((ix,iy,iz),(.16,.16,.15),ltblue,"LT",48)
+sphere((ix,iy,iz-.035),(.153,.158,.119),ltblue,"LT",48)
+cyl((ix,iy,iz-.165),(ix,iy,iz-.105),.124,ltblue,"LT",vertices=48,be=.008)
+torus((ix,iy,iz-.155),.119,.009,(0,0,1),ltblue,"LT")
+for a in [pi*.19,pi*.42,pi*.67,pi*.91,pi*1.16,pi*1.40,pi*1.65,pi*1.88]:
+ xx=ix+.119*cos(a);yy=iy+.119*sin(a)
+ cyl((xx,yy,iz-.169),(xx,yy,iz-.148),.009,ltblue,"LT",vertices=10,be=0)
+box((ix,iy-.14,iz-.014),(.158,.095,.146),ltblue,"LT",.012)
+# Cast sensor pressure capsule seam and fastener heads on the visual manifold assembly.
+box((ix,iy-.245,iz),(.225,.145,.175),bright,"LT",.012)
+for xx in [ix-.10,ix+.10]:
+ for zz in [iz-.065,iz+.065]:
+  cyl((xx,iy-.17,zz),(xx,iy-.155,zz),.013,darksteel,"LT",vertices=6,be=0)
+for xx in [ix-.145,ix+.145]:
+ cyl((xx,iy-.31,iz-.075),(xx,iy-.31,iz+.083),.026,steel,"LT",vertices=6,be=.001)
 cyl((ix,iy,iz-.075),(ix,iy,iz+.15),.145,ltblue,"LT",vertices=64,be=0)
 torus((ix,iy,iz+.15),.137,.013,(0,0,1),ltblue,"LT")
 torus((ix,iy,iz-.09),.128,.009,(0,0,1),darksteel,"LT")
@@ -300,8 +313,11 @@ for xx in [ix-.11,ix+.11]:
  box((xx,iy-.31,iz+.167),(.063,.011,.012),darksteel,"LT",.003)
 cyl((ix,iy-.31,iz+.08),(ix,iy-.31,iz+.148),.021,bright,"LT",vertices=6)
 box((ix,iy-.31,iz+.159),(.046,.012,.010),darksteel,"LT",.003)
-cyl((ix+.14,iy,iz),(ix+.22,iy,iz),.041,darksteel,"LT",vertices=6)
-tube([(ix+.22,iy,iz),(ix+.35,iy-.09,iz+.05),(ix+.43,6.66,iz+.13),(ix+.52,6.45,iz+.17)],.012,black,"LT_TUBING",2)
+cyl((ix+.14,iy,iz),(ix+.19,iy,iz),.043,ltblue,"LT",vertices=32,be=.004)
+cyl((ix+.19,iy,iz),(ix+.218,iy,iz),.032,bright,"LT",vertices=6,be=.001)
+cyl((ix+.218,iy,iz),(ix+.253,iy,iz),.022,darksteel,"LT",vertices=16,be=.002)
+cyl((ix-.17,iy,iz),(ix-.142,iy,iz),.031,ltblue,"LT",vertices=6,be=.002)
+tube([(ix+.253,iy,iz),(ix+.35,iy-.09,iz+.05),(ix+.43,6.66,iz+.13),(ix+.52,6.45,iz+.17)],.012,black,"LT_TUBING",2)
 for xx,yy in [(ix-.43,7.53),(ix+.40,6.71)]:
  cyl((xx,yy,-1.60),(xx,yy,-1.44),.025,bright,"LT_TUBING",vertices=24)
  box((xx,yy+.035,-1.435),(.070,.012,.023),darksteel,"LT_TUBING",.004)
@@ -366,26 +382,43 @@ box((ix2-.48,2.52,iz2-1.0),(.84,.72,2.2),steel,"ID_FAN",.04)
 # Distinct, recognizable educational valve bodies and observation instruments.
 # Layout and dimensions are fictional visual examples, not approved fuel train or BMS design.
 def control_valve(x,y,z,r,cat,paint):
- cyl((x-.28,y,z),(x+.28,y,z),r*1.07,paint,cat,vertices=40)
- sphere((x,y,z),(.22,r*1.45,r*1.25),paint,cat)
- for xx in [x-.28,x+.28]:flange((xx,y,z),(1,0,0),r*1.57,cat,8)
- cyl((x,y+r*.98,z),(x,y+r*1.70,z),r*.55,bright,cat)
- for xx in [x-.09,x+.09]:box((xx,y+r*2.05,z),(.038,r*1.28,.10),paint,cat,.007)
- cyl((x,y+r*1.79,z),(x,y+r*2.48,z),.027,bright,cat)
- cyl((x,y+r*2.42,z),(x,y+r*2.57,z),r*1.58,paint,cat,vertices=48)
- sphere((x,y+r*2.57,z),(r*1.60,r*.62,r*1.60),paint,cat,48)
- sphere((x,y+r*2.38,z),(r*1.55,r*.35,r*1.55),paint,cat,48)
- torus((x,y+r*2.49,z),r*1.58,.019,(0,1,0),darksteel,cat)
- for i in range(8):
-  aa=2*pi*i/8;anchor((x+r*1.44*cos(aa),y+r*2.5,z+r*1.44*sin(aa)),.017,cat)
- box((x+.19,y+r*1.83,z+.14),(.22,.27,.15),darksteel,cat,.027)
- box((x+.19,y+r*1.83,z+.221),(.17,.21,.014),black,cat,.008)
- box((x+.19,y+r*1.83,z+.230),(.09,.035,.006),glass,cat,.003)
- for dx in [-.075,.075]:
-  for dy in [-.09,.09]:cyl((x+.19+dx,y+r*1.83+dy,z+.22),(x+.19+dx,y+r*1.83+dy,z+.238),.008,bright,cat,vertices=6,be=0)
- for yy in [y+r*1.80,y+r*2.03]:
-  cyl((x+.25,yy,z+.21),(x+.25,yy,z+.25),.043,bright,cat,vertices=24)
- tube([(x+.17,y+r*1.85,z+.2),(x+.39,y+r*2.14,z+.2),(x+.45,y+r*2.45,z+.08)],.013,bright,cat,2)
+ # Generic training specimen: distinct components, no real actuator or process setup.
+ cyl((x-.28,y,z),(x-.18,y,z),r*1.04,paint,cat,vertices=40)
+ cyl((x+.18,y,z),(x+.28,y,z),r*1.04,paint,cat,vertices=40)
+ sphere((x,y,z),(.22,r*1.38,r*1.18),paint,cat,40)
+ for xx in [x-.28,x+.28]:flange((xx,y,z),(1,0,0),r*1.45,cat,8)
+ # Bonnet neck and bolted cover, exposed yoke and stem.
+ cyl((x,y+r*.96,z),(x,y+r*1.54,z),r*.74,paint,cat,vertices=40)
+ cyl((x,y+r*1.18,z),(x,y+r*1.36,z),r*.96,paint,cat,vertices=36)
+ for i in range(6):
+  aa=2*pi*i/6;anchor((x+r*.77*cos(aa),y+r*1.36,z+r*.77*sin(aa)),.011,cat)
+ cyl((x,y+r*1.54,z),(x,y+r*1.70,z),r*.43,bright,cat,vertices=24)
+ for sign in [-1,1]:
+  tube([(x+sign*r*.52,y+r*1.50,z),(x+sign*r*.78,y+r*1.98,z),(x+sign*r*.68,y+r*2.65,z),(x+sign*r*.47,y+r*2.90,z)],r*.105,paint,cat,3)
+ cyl((x,y+r*1.59,z),(x,y+r*2.88,z),r*.11,bright,cat,vertices=20)
+ box((x-r*.46,y+r*2.12,z+.025),(r*.24,r*.61,.015),bright,cat,.002)
+ box((x-r*.33,y+r*2.16,z+.038),(r*.20,.012,.014),red,cat,.001)
+ cyl((x,y+r*2.78,z),(x,y+r*3.02,z),r*.58,paint,cat,vertices=30)
+ # Two pressed shells meet at a rim with an original visual fastener pattern.
+ cyl((x,y+r*2.94,z),(x,y+r*3.08,z),r*1.50,paint,cat,vertices=48)
+ sphere((x,y+r*3.10,z),(r*1.48,r*.55,r*1.48),paint,cat,40)
+ sphere((x,y+r*2.95,z),(r*1.45,r*.27,r*1.45),paint,cat,40)
+ torus((x,y+r*3.015,z),r*1.50,.012,(0,1,0),darksteel,cat)
+ for i in range(10):
+  aa=2*pi*i/10;anchor((x+r*1.38*cos(aa),y+r*3.05,z+r*1.38*sin(aa)),.012,cat)
+ cyl((x,y+r*3.60,z),(x,y+r*3.68,z),r*.24,bright,cat,vertices=20,be=.002)
+ # Positioner mounted on bracket with two separate mock gauge faces and a thin cable/conduit.
+ box((x+.18,y+r*2.21,z+.12),(.20,.24,.135),darksteel,cat,.016)
+ box((x+.18,y+r*2.21,z+.194),(.164,.199,.012),black,cat,.006)
+ box((x+.18,y+r*2.27,z+.202),(.094,.038,.006),glass,cat,.002)
+ for dx in [-.071,.071]:
+  for dy in [-.087,.087]:cyl((x+.18+dx,y+r*2.21+dy,z+.194),(x+.18+dx,y+r*2.21+dy,z+.207),.006,bright,cat,vertices=6,be=0)
+ box((x+.303,y+r*2.21,z+.105),(.098,.19,.087),darksteel,cat,.009)
+ for yy in [y+r*1.91,y+r*2.52]:
+  cyl((x+.309,yy,z+.144),(x+.309,yy,z+.188),.036,bright,cat,vertices=24)
+  torus((x+.309,yy,z+.188),.032,.003,(0,0,1),darksteel,cat)
+ tube([(x+.30,y+r*2.61,z+.12),(x+.37,y+r*2.84,z+.09),(x+.30,y+r*3.35,z+.02),(x+.10,y+r*3.58,z+.03)],.009,bright,cat,2)
+ tube([(x+.10,y+r*1.86,z+.16),(x+.04,y+r*1.44,z+.25),(x-.24,y+r*1.24,z+.25)],.009,black,cat,2)
 def isolation_valve(x,y,z,r,cat,paint=red):
  cyl((x-.21,y,z),(x+.21,y,z),r*1.34,steel,cat,vertices=40)
  for xx in [x-.21,x+.21]:flange((xx,y,z),(1,0,0),r*1.7,cat,8)
