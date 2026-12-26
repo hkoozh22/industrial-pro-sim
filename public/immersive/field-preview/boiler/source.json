@@ -11,8 +11,8 @@
     "draco3dgltf": "1.5.7"
   },
   "model": "boiler.glb",
-  "compressed_bytes": 1142824,
-  "compressed_sha256": "a58eabd539757de16ebaad053f58bc4a73baeffc2c77941fe3667850f5426ff8",
+  "compressed_bytes": 1627840,
+  "compressed_sha256": "abc728e6fd22de494928ca6e3cf8721bc57e05cee9b4550207f2e3b90790ed8e",
   "nodes": 239,
   "meshes": 193,
   "components": [
@@ -65,7 +65,7 @@
   ],
   "license_note": "Original SA Engineering geometry. Context and local surfaces use documented CC0 sources. Illustrative visual dimensions only.",
   "source_git": "daa47745ff8f012f6b87a254692cb325ff1bf7df",
-  "compressed_git": "6b83811baa16e7d679cc1c0a3a29e507fdbec9a3",
+  "compressed_git": "57714cf125adb7c11a9a3ed5909d8b4056457570",
   "mesh_instances": 193,
   "triangles": 373388,
   "background_triangles": 60520,
@@ -73,9 +73,9 @@
   "overview": {
     "source_sha256": "8e8a5233839522e94d74405c6b04f7f90f1bec8e2874b932cd8450f522b54003",
     "source_git": "ed992e443027a7387b4df0f738bb0cd5beebbf07",
-    "compressed_bytes": 394968,
-    "compressed_sha256": "13ade04c95b82225829b2657f79a685b973c2d7beb4abff30f02f3f43d2a1c81",
-    "compressed_git": "1d15d379e2f39c1cac03769d25896c6f9be1bcc5",
+    "compressed_bytes": 565680,
+    "compressed_sha256": "1885f94062ea96dfa96d0a065795ecb3e94bf9ca8e06786b2a14da86906e07ea",
+    "compressed_git": "81d4e71b95fd8e1de46360dec3c46fe05cbc6abe",
     "nodes": 239,
     "meshes": 193,
     "mesh_instances": 193,
@@ -129,6 +129,9 @@
       "LG_DRUM"
     ],
     "source_file": "design/boiler-overview.py",
-    "model": "boiler-overview.glb"
-  }
+    "model": "boiler-overview.glb",
+    "uv_mapped_primitives": 193
+  },
+  "uv_mapped_primitives": 193,
+  "compression_note": "Preserves UV attributes for runtime-applied CC0 photographs on both model levels; pruner must use keepAttributes=true."
 }
