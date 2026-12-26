@@ -1,6 +1,0 @@
-SA Engineering / Unit 01 Open Steam Plant
-Original fictional metre-scale open-air process yard authored by tools/immersive/generate_boiler_hall.py with Blender 4.3.2 / Khronos glTF Blender I/O v4.3.47, revised at owner feedback 26 Dec 17:04 (6/10, no roof). Binary glTF 2.0 plant.glb: 687796 bytes; SHA256 9589ac54839a3f6690ecff5907b6ba99305ca22b95fb4d89668fbbe3057894a0.
-2059 objects, 43 shared mesh assets, 21 original materials; zero roof/truss/hall wall/window/ceiling fixture nodes. Original independent equipment, open fencing, service floodlights, distant tanks/stack silhouettes, existing pipe racks and equipment platforms retained. No external or competitor geometry, source, maps or textures. Training environment only, not as-built CAD or operating instructions.
-Designed & Developed by Shaker Alharbi
-
-preview-open.webp: static actual 1280×800 WebGL software-renderer screenshot from this original open-yard asset, PR f7d9eb86, GitHub run 51958969525 artifact 17916072046 (entry image, WebP conversion only). SHA256 9bb9545cf8fc2d6c025891d5e8a5e917fe5b35516197b48d42b01f1553097ace. Preview is explicitly non-interactive on unsupported devices.

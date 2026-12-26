@@ -1,6 +1,0 @@
-Official Three.js r185, MIT; license in ../LICENSE.txt.
-Upstream https://github.com/mrdoob/three.js/tree/r185/examples/jsm
-Unmodified blobs: loaders/GLTFLoader.js 91629ef9f7a39b11180acb7459701eccc6cd3aa0
-utils/BufferGeometryUtils.js 4e1221c238634f36110688a6b309d1686f1834b4
-utils/SkeletonUtils.js 836c2e2bf2be3c5c5fd6b65ed260f84b3d589258
-Local importmap resolves the upstream bare 'three' import to the pinned local module. No remote runtime dependency.
