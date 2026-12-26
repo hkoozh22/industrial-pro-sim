@@ -1,0 +1,104 @@
+name: Optional GPU rendering acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['public/lube-scene.js','public/lube-gpu.js','public/instrument-theme.css','public/vendor/three-r185/**','.github/workflows/gpu-renderer.yml']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  webgl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify unmodified upstream MIT files
+        run: |
+          test "$(git hash-object public/vendor/three-r185/three.module.min.js)" = 5ae623ca0c049185052dafc5ef764d236ec93bfe
+          test "$(git hash-object public/vendor/three-r185/three.core.min.js)" = fcf90d35125fb8032944f3211a57fb5f29433bae
+          test "$(git hash-object public/vendor/three-r185/LICENSE.txt)" = 8ada2a5f982916b0ba4b7a0aa7de347587e745d7
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Optional rendering, same observations, and fallback
+        shell: bash
+        run: |
+          mkdir -p public
+          cp index.html public/index.html
+          python -m http.server 8123 --bind 127.0.0.1 --directory public > /tmp/sa-gpu-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20); do if curl -fs http://127.0.0.1:8123/ >/dev/null; then break; fi; sleep 0.2; done
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const url='http://127.0.0.1:8123/?item=a300';
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const page=await browser.newPage({viewport:{width:1440,height:900}});
+            const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
+            await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')?r.continue():r.abort());
+            await page.goto(url);
+            let lab=page.locator('.lubeScene');await page.locator('.lubeScene[data-lube-faces]').waitFor();
+            assert.equal(await lab.getAttribute('data-renderer'),'canvas');
+            assert.equal(requests.some(u=>u.includes('/lube-gpu.js')||u.includes('/vendor/three-r185/')),false);
+            assert.equal(await lab.locator('.plantTag').count(),8);
+            await lab.getByRole('button',{name:'Expand oil skid view',exact:true}).click();
+            assert.ok((await lab.locator('.plantViewport').boundingBox()).height>=450);
+            const classicImage=await lab.locator('.plantViewport').screenshot({path:'oil-skid-standard.png'});
+            await lab.getByRole('button',{name:'Use enhanced 3D renderer',exact:true}).click();
+            await page.locator('.lubeScene[data-renderer="webgl-pbr"][data-gpu-status="ready"]').waitFor({timeout:25000});
+            assert.equal(await lab.getAttribute('data-gpu-revision'),'185');
+            assert.ok(Number(await lab.getAttribute('data-gpu-triangles'))>1000);
+            const env=await lab.getAttribute('data-gpu-environment');
+            assert.equal(env,'true','procedural environment target should initialize');
+            const enhancedImage=await lab.locator('.plantViewport').screenshot({path:'oil-skid-enhanced.png'});
+            const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+            assert.notEqual(digest(classicImage),digest(enhancedImage));
+            assert.equal(await lab.locator('[data-lube-metric="difference"]').innerText(),'0.3 bar');
+            const error=await page.evaluate(async()=>{
+              const m=await import('/lube-gpu.js'),T=await import('/vendor/three-r185/three.module.min.js'),e=window.SA_PLANT_SCENE;
+              let max=0;
+              for(const [w,h] of [[1020,510],[1300,580],[350,345]])for(const yaw of [.48,-.2,1.1])for(const pitch of [.3,.7]){
+                const camera=e.camera(yaw,pitch,13);camera.pos=e.primitives.add(camera.pos,[0,-.65,0]);
+                const dx=13.25,dy=-24.5,c=m.configureCamera(new T.PerspectiveCamera(),camera,w,h,dx,dy);
+                for(const v of [[-3,1,0],[-1,2,1],[0,0,0],[3,2.2,-1]]){
+                  const a=e.project(v,camera,w,h),b=new T.Vector3(...v).project(c);
+                  max=Math.max(max,Math.abs((b.x+1)*w/2-a.x-dx),Math.abs((1-b.y)*h/2-a.y-dy));
+                }
+              }
+              return max;
+            });
+            assert.ok(error<.001,'label projection must stay aligned');
+            await lab.getByLabel('Lubrication training lesson',{exact:true}).selectOption('mismatch');
+            assert.equal(await lab.locator('[data-lube-metric="residual"]').innerText(),'0.9 bar');
+            await lab.getByRole('button',{name:'Orbit oil skid right',exact:true}).click();
+            await lab.getByLabel('Lubrication training lesson',{exact:true}).selectOption('missing');
+            assert.equal(await lab.locator('[data-lube-metric="difference"]').innerText(),'Not observed');
+            assert.equal(await lab.getAttribute('data-renderer'),'webgl-pbr');
+            await lab.getByRole('button',{name:'Use standard 3D renderer',exact:true}).click();
+            assert.equal(await lab.getAttribute('data-renderer'),'canvas');
+            assert.equal(await lab.locator('.lubeGpuCanvas').count(),0);
+            assert.equal(await lab.locator('[data-lube-metric="difference"]').innerText(),'Not observed');
+            await lab.getByRole('button',{name:'Reset lubrication sample',exact:true}).click();
+            assert.equal(await lab.locator('[data-lube-metric="difference"]').innerText(),'0.3 bar');
+            assert.deepEqual(errors,[]);
+            const fallback=await browser.newPage({viewport:{width:390,height:844}});
+            await fallback.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')&&!r.request().url().endsWith('/lube-gpu.js')?r.continue():r.abort());
+            await fallback.goto(url);
+            let f=fallback.locator('.lubeScene');await f.getByRole('button',{name:'Use enhanced 3D renderer',exact:true}).click();
+            await fallback.locator('.lubeScene[data-renderer="canvas"][data-gpu-status="unavailable"]').waitFor();
+            assert.equal(await f.locator('.lubeGpuCanvas').count(),0);
+            assert.equal(await f.locator('.plantTag').count(),8);
+            assert.equal(await f.locator('[data-lube-metric="difference"]').innerText(),'0.3 bar');
+            assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+            await browser.close();
+            console.log('PASS: original local WebGL PBR frame, exact tag projection, unchanged observations, no default vendor download and classic fallback.');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oil-skid-renderer-comparison
+          path: oil-skid-*.png
