@@ -41,13 +41,13 @@ def meshpart(bm,m,cat,transform,smooth=False,be=0,uvshape="box",radius=1):
 def box(p,sz,m,cat="YARD",be=.015,rx=0):
  bm=bmesh.new();bmesh.ops.create_cube(bm,size=1)
  bm.transform(Matrix.Diagonal((sz[0],sz[2],sz[1],1)))
- meshpart(bm,m,cat,Matrix.Translation(v(p))@Matrix.Rotation(rx,4,"X"),False,min(be,min(sz)/4))
+ meshpart(bm,m,cat,Matrix.Translation(v(p))@Matrix.Rotation(rx,4,"X"),False,0 if cat in ('BOILER_CONTEXT','PIPE_RACK') else min(be,min(sz)/4))
 def cyl(a,b,r,m,cat="YARD",r2=None,vertices=40,be=.008):
  A,B=v(a),v(b);d=B-A
  if d.length < 1e-6:return
- bm=bmesh.new();n=min(vertices,16) if cat=="BOILER_CONTEXT" and r<.13 else vertices
+ bm=bmesh.new();n=min(vertices,8 if r<.07 else 12 if r<.18 else 24) if cat in ('BOILER_CONTEXT','PIPE_RACK') else min(vertices,16 if r<.08 else 32) if cat=='STEAM_LINE' else vertices
  bmesh.ops.create_cone(bm,cap_ends=True,cap_tris=False,segments=n,radius1=r,radius2=r if r2 is None else r2,depth=d.length)
- meshpart(bm,m,cat,Matrix.Translation((A+B)/2)@d.to_track_quat('Z','Y').to_matrix().to_4x4(),n>8, min(be,r*.12,d.length*.12) if r>.07 else 0, 'cylinder',r)
+ meshpart(bm,m,cat,Matrix.Translation((A+B)/2)@d.to_track_quat('Z','Y').to_matrix().to_4x4(),n>8, min(be,r*.12,d.length*.12) if r>.07 and cat not in ('BOILER_CONTEXT','PIPE_RACK') else 0, 'cylinder',r)
 def sphere(p,scale,m,cat="YARD",seg=40):
  bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=seg,v_segments=20,radius=1)
  meshpart(bm,m,cat,Matrix.Translation(v(p))@Matrix.Diagonal((scale[0],scale[2],scale[1],1)),True,0,'sphere',max(scale))
@@ -55,9 +55,10 @@ def tube(points,r,m,cat="YARD",res=4):
  pts=[v(x) for x in points]; path=[]
  for i in range(len(pts)-1):
   p0,p1,p2,p3=pts[max(0,i-1)],pts[i],pts[i+1],pts[min(i+2,len(pts)-1)]
-  for j in range(8):
-   t=j/8;path.append(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t))
- path.append(pts[-1]);n=12 if r<.10 else 18
+  steps=5 if cat in ('BOILER_CONTEXT','PIPE_RACK') else 8
+  for j in range(steps):
+   t=j/steps;path.append(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t))
+ path.append(pts[-1]);n=(8 if r<.10 else 12) if cat in ('BOILER_CONTEXT','PIPE_RACK') else (12 if r<.10 else 18)
  vs=[];fs=[]
  for i,p in enumerate(path):
   d=(path[min(len(path)-1,i+1)]-path[max(0,i-1)]).normalized()
@@ -69,7 +70,7 @@ def tube(points,r,m,cat="YARD",res=4):
  fs.append(tuple(reversed(range(n))));fs.append(tuple((len(path)-1)*n+i for i in range(n)))
  objects[(cat,m.name)].append((vs,fs,True,None))
 def torus(p,r,minor,axis,m,cat="YARD"):
- n=32 if cat=="BOILER_CONTEXT" else 48;k=8 if cat=="BOILER_CONTEXT" else 10
+ n=24 if cat in ('BOILER_CONTEXT','PIPE_RACK') else 48;k=6 if cat in ('BOILER_CONTEXT','PIPE_RACK') else 10
  R=v(axis).to_track_quat('Z','Y').to_matrix();P=v(p)
  vs=[tuple(P+R@Vector(((r+minor*cos(2*pi*j/k))*cos(2*pi*i/n),(r+minor*cos(2*pi*j/k))*sin(2*pi*i/n),minor*sin(2*pi*j/k)))) for i in range(n) for j in range(k)]
  fs=[(i*k+j,((i+1)%n)*k+j,((i+1)%n)*k+(j+1)%k,i*k+(j+1)%k) for i in range(n) for j in range(k)]
@@ -261,14 +262,15 @@ tube([(px+.9,.9,pz),(.45,.9,pz),(1.7,.9,pz),(1.96,.95,pz-.25),(1.96,1.52,3.80),(
 # Local transmitter station and cabinet, visual-only fittings.
 ix,iy,iz=-2.8,7.03,-.73
 # Original instrument specimen on drum platform: cast housing, display cover, manifold, bracket and cable gland.
-box((ix,6.43,iz),(.32,.10,.31),base,"LT")
-pipe((ix,6.47,iz),(ix,6.81,iz),.035,"LT",steel)
+box((ix,6.43,iz),(.32,.10,.31),base,"LT_MOUNT")
+pipe((ix,6.47,iz),(ix,6.81,iz),.035,"LT_MOUNT",steel)
 box((ix,iy-.22,iz),(.30,.12,.20),steel,"LT",.012)
 box((ix,iy-.31,iz),(.35,.10,.23),bright,"LT",.016)
 cyl((ix,iy-.16,iz),(ix,iy-.075,iz),.067,bright,"LT",vertices=32)
-sphere((ix,iy,iz),(.16,.16,.14),blue,"LT",48)
-cyl((ix,iy,iz-.11),(ix,iy,iz+.15),.145,blue,"LT",vertices=64)
-torus((ix,iy,iz+.15),.137,.013,(0,0,1),blue,"LT")
+ltblue=mat("TRANSMITTER ENAMEL","2e729b",.12,.43)
+sphere((ix,iy,iz),(.16,.16,.15),ltblue,"LT",48)
+cyl((ix,iy,iz-.075),(ix,iy,iz+.15),.145,ltblue,"LT",vertices=64,be=0)
+torus((ix,iy,iz+.15),.137,.013,(0,0,1),ltblue,"LT")
 cyl((ix,iy,iz+.149),(ix,iy,iz+.165),.116,black,"LT",vertices=64)
 for xx in [ix-.11,ix+.11]:
  cyl((xx,iy-.31,iz+.065),(xx,iy-.31,iz+.135),.023,bright,"LT",vertices=6)
@@ -277,12 +279,12 @@ for xx in [ix-.11,ix+.11]:
 cyl((ix,iy-.31,iz+.08),(ix,iy-.31,iz+.148),.021,bright,"LT",vertices=6)
 box((ix,iy-.31,iz+.159),(.046,.012,.010),darksteel,"LT",.003)
 cyl((ix+.14,iy,iz),(ix+.22,iy,iz),.041,darksteel,"LT",vertices=6)
-tube([(ix+.22,iy,iz),(ix+.35,iy-.09,iz+.05),(ix+.43,6.66,iz+.13),(ix+.52,6.45,iz+.17)],.012,black,"LT",2)
+tube([(ix+.22,iy,iz),(ix+.35,iy-.09,iz+.05),(ix+.43,6.66,iz+.13),(ix+.52,6.45,iz+.17)],.012,black,"LT_TUBING",2)
 for xx,yy in [(ix-.43,7.53),(ix+.40,6.71)]:
- cyl((xx,yy,-1.60),(xx,yy,-1.44),.025,bright,"LT",vertices=24)
- box((xx,yy+.035,-1.435),(.070,.012,.023),darksteel,"LT",.004)
-tube([(ix-.11,iy-.33,iz+.04),(ix-.20,6.62,iz+.10),(ix-.46,6.82,-1.04),(ix-.43,7.53,-1.44)],.010,bright,"LT",2)
-tube([(ix+.11,iy-.33,iz+.04),(ix+.29,6.56,iz+.03),(ix+.42,6.62,-1.12),(ix+.40,6.71,-1.44)],.010,bright,"LT",2)
+ cyl((xx,yy,-1.60),(xx,yy,-1.44),.025,bright,"LT_TUBING",vertices=24)
+ box((xx,yy+.035,-1.435),(.070,.012,.023),darksteel,"LT_TUBING",.004)
+tube([(ix-.11,iy-.33,iz+.04),(ix-.20,6.62,iz+.10),(ix-.46,6.82,-1.04),(ix-.43,7.53,-1.44)],.010,bright,"LT_TUBING",2)
+tube([(ix+.11,iy-.33,iz+.04),(ix+.29,6.56,iz+.03),(ix+.42,6.62,-1.12),(ix+.40,6.71,-1.44)],.010,bright,"LT_TUBING",2)
 # Local JB cabinet and field pushbuttons.
 jx,jy,jz=2.7,1.44,5.8
 box((jx,.15,jz),(.58,.18,.58),base,"JB")

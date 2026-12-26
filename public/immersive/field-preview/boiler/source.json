@@ -1,20 +1,20 @@
 {
-  "purpose": "Original fictional SA Engineering visual sample with per-piece UV mapping, locally authored steel and painted material appearance, realistic camera clearances and platform-mounted DP instrument/valve specimens. No certified engineering, BMS or operating logic.",
+  "purpose": "Original fictional boiler visual review, selected device contour and installed/close-up views, isolated original transmitter body/mount/tubing, optimized industrial context. No certified engineering, BMS or operating logic.",
   "source_file": "design/boiler-preview.py",
-  "source_sha256": "5f78e95259e4979dbaf59bf6f20982c6b958f7d3853612f36b9047c9317ff4b2",
+  "source_sha256": "2691bfc9d46849fc43ebceb4e17571b8b6bce285c132f725531b8c63da527d07",
   "blender_generator": "Khronos glTF Blender I/O v4.3.47",
-  "uncompressed_bytes": 19548124,
-  "uncompressed_sha256": "9b618074264c57b6594b75fd3b421c2259d53958685e0e568a304aef285830d5",
+  "uncompressed_bytes": 15140756,
+  "uncompressed_sha256": "cd37593162ed804d1c2227e119c5b0844f8f9a3491538b0e71fd1b975c82f5ac",
   "compression_source": "design/boiler-preview-compress.mjs",
   "compression_versions": {
     "gltf_transform": "4.2.1",
     "draco3dgltf": "1.5.7"
   },
   "model": "boiler.glb",
-  "compressed_bytes": 1346100,
-  "compressed_sha256": "43240c44763eb6564bc7300d097e9db6ff363fa2b2345f7a31d880442c95b87a",
-  "nodes": 232,
-  "meshes": 188,
+  "compressed_bytes": 1105596,
+  "compressed_sha256": "4f6cb07387aeff5087cd77b45f838f16172a18a6317f1b654057e14cca93f0d2",
+  "nodes": 238,
+  "meshes": 192,
   "components": [
     "GROUND",
     "YARD",
@@ -35,7 +35,9 @@
     "CONDENSER",
     "FEED_PUMP",
     "FEED_LINE",
+    "LT_MOUNT",
     "LT",
+    "LT_TUBING",
     "JB",
     "DOOR",
     "FLARE_CONTEXT",
@@ -62,7 +64,10 @@
     "LG_DRUM"
   ],
   "license_note": "Original SA Engineering geometry. Context and local surfaces use documented CC0 sources. Illustrative visual dimensions only.",
-  "source_git": "5e9445a177a30731d5d6630a2e9bceeaf276ae9a",
-  "compressed_git": "1f738243f5fea6bf15d1fdd69b2cd302cd2bf006",
-  "mesh_instances": 188
+  "source_git": "c31c685588721a56b64fdea0b899cfbbbc696101",
+  "compressed_git": "daae39d5e87f173a3788d2dc25065e4ccc7e5d09",
+  "mesh_instances": 192,
+  "triangles": 357528,
+  "background_triangles": 56520,
+  "rack_triangles": 13340
 }

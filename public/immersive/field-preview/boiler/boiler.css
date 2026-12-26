@@ -26,3 +26,5 @@ footer{min-height:24px;padding:3px 7px;font-size:8px;line-height:1.12}footer spa
 #hint{bottom:90px;font-size:9px}#walkControls{bottom:87px;left:7px;padding:6px}#walkControls button{width:32px;height:32px}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;scroll-behavior:auto!important}}
+/* Selected instrument tag, anchored in the live model rather than a detached card. */
+.tag.selected-tag{border:1px solid #1889ad;background:#edfafd;color:#154f63;font-weight:700;box-shadow:0 2px 8px #102c4260;pointer-events:auto}
