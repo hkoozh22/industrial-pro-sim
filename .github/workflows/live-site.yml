@@ -24,6 +24,7 @@ jobs:
           }
           verify_release() {
             verify_file index.html / || return 1
+            verify_file public/learning-video.js /learning-video.js || return 1
             verify_file public/cad/index.html /cad/ || return 1
             verify_file public/cad/viewer.js /cad/viewer.js || return 1
             verify_file public/cad/reference/index.html /cad/reference/ || return 1
@@ -42,7 +43,7 @@ jobs:
           }
           for i in $(seq 1 12); do
             if verify_release; then
-              echo "LIVE HTTPS root, 41 photos and 5 CAD files verified against exact commit"
+              echo "LIVE HTTPS root, 41 photos, 5 CAD files and shared learning player verified against exact commit"
               echo "Third-party embed rendering is not asserted by byte comparison"
               exit 0
             fi
