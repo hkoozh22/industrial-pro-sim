@@ -36,6 +36,7 @@ jobs:
             verify_file public/immersive/plant.css /immersive/plant.css || return 1
             verify_file public/immersive/plant.js /immersive/plant.js || return 1
             verify_file public/immersive/assets/plant.glb /immersive/assets/plant.glb || return 1
+            verify_file public/immersive/assets/preview-open.webp /immersive/assets/preview-open.webp || return 1
             verify_file public/vendor/three-r185/addons/loaders/GLTFLoader.js /vendor/three-r185/addons/loaders/GLTFLoader.js || return 1
             verify_file public/vendor/three-r185/addons/utils/BufferGeometryUtils.js /vendor/three-r185/addons/utils/BufferGeometryUtils.js || return 1
             verify_file public/vendor/three-r185/addons/utils/SkeletonUtils.js /vendor/three-r185/addons/utils/SkeletonUtils.js || return 1

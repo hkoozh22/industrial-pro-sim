@@ -255,3 +255,5 @@ body.instrument-console,body.instrument-cad{background-color:#e4eef0;background-
 
 /* Scene area selection also filters the separate measurement cards. */
 .boilerReading[hidden]{display:none!important}
+
+.guidedLabPhoto{background:#102b35}.guidedLabPhoto img{width:100%;height:100%;object-fit:cover;object-position:center 46%;display:block}

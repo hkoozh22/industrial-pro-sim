@@ -1,6 +1,6 @@
-"""SA Engineering original Steam Plant 01 — Blender 4.3 asset generator.
+"""SA Engineering original Open Steam Plant 01 — Blender 4.3 asset generator.
 Metre-scale fictional training environment; not as-built CAD, not a plant design.
-No imported competitor models, textures, maps or source. All meshes authored below.
+No imported competitor models, textures, maps or source. Open-air process yard without a roof. All meshes authored below.
 Run: blender -b -t 2 --python generate_boiler_hall.py -- output.glb
 """
 import bpy, math, sys, os
@@ -143,44 +143,67 @@ def pump(name,x,z):
     flange(name+'_discharge_flange',(x+.56,1.42,z),(0,1,0),.24)
     instrument(name+'_pressure',x+.56,1.7,z,body='PAINT_BLUE')
 
-# Civil / structure, true metre-scale hall. Open windows give visual depth.
+# Open-air process yard: original layout, no roof, rafters, trusses or enclosed hall.
 box('FLOOR_CIVIL',(0,-.15,0),(32,.30,40),'CONCRETE_FLOOR')
-for x in [-15.4,15.4]:
-    box('SIDE_CONCRETE_KERB',(x,.37,0),(.5,.74,39.5),'CONCRETE_BASE')
-    for z in [-17,-11,-5,1,7,13,18]:
-        box('COLUMN_BASE',(x,.18,z),(.88,.36,.88),'CONCRETE_BASE',True)
-        box('H_COLUMN',(x,6.35,z),(.24,12.5,.30),'STEEL_STRUCTURE')
-        for dx in [-.18,.18]:box('COLUMN_FLANGE',(x+dx,6.35,z),(.07,12.5,.58),'GALVANIZED')
-        # Windows from 5m to 9m, opaque tinted panes independent from lighting rig.
-        if z<18:
-            box('LOW_WALL_PANEL',(x,2.45,z+2.9),(.14,4.15,5.72),'WALL_PANEL')
-            for n in range(19):box('CORRUGATION',(x+(.08 if x<0 else -.08),2.45,z+.22+n*.30),(.055,4.12,.04),'WALL_DARK')
-            box('HIGH_WINDOW',(x,7.05,z+2.9),(.11,3.62,5.58),'GLAZING')
-            for n in range(4):box('WINDOW_MULLION',(x,7.05,z+.2+n*1.82),(.19,3.72,.07),'STEEL_STRUCTURE')
-            for yy in [5.23,7.05,8.89]:box('WINDOW_TRANSOM',(x,yy,z+2.9),(.2,.075,5.70),'STEEL_STRUCTURE')
-            box('UPPER_WALL',(x,10.84,z+2.9),(.16,3.45,5.72),'ROOF_PANEL')
-    for z in range(-18,19,6):
-        box('ROOF_LONGITUDINAL',(x,12.72,z),(.36,.48,5.9),'STEEL_STRUCTURE')
-for z in [-17,-11,-5,1,7,13,18]:
-    # Twin roof rafters and open triangular truss.
-    beam('ROOF_RAFTER',(-15.4,12.62,z),(0,15.2,z),.28,.28)
-    beam('ROOF_RAFTER',(0,15.2,z),(15.4,12.62,z),.28,.28)
-    beam('BOTTOM_CHORD',(-15.4,12.20,z),(15.4,12.20,z),.20,.20)
-    for x in [-10.3,-5.2,0,5.2,10.3]:
-        top=15.2-abs(x)*.165
-        beam('TRUSS_VERTICAL',(x,12.2,z),(x,top,z),.11,.11)
-        if x<10:beam('TRUSS_DIAGONAL',(x,12.2,z),(x+4.8,15.2-abs(x+4.8)*.165,z),.10,.10)
-for z in [-20,20]:
-    for x in [-13,-7,7,13]:
-        box('END_WALL',(x,5.7,z),(5.9,11.4,.20),'WALL_PANEL')
-        for dx in [-2.8,2.8]:box('END_COLUMN',(x+dx,5.75,z),(.22,11.5,.32),'STEEL_STRUCTURE')
-    # Open roll-up bay centrally at each end; framing and upper translucent windows.
-    box('BAY_HEADER',(0,10.0,z),(8.6,3.1,.24),'WALL_DARK')
-    for x in [-4.2,4.2]:box('BAY_JAMB',(x,4.45,z),(.32,8.9,.31),'STEEL_STRUCTURE')
-# Roof strips leave skylight gaps for browser sunlight; trusses remain visible.
-for z in [-15,-8,-1,6,13,19]:
-    for x in [-11.6,11.6]:
-        box('ROOF_CLADDING',(x,13.0,z),(7.4,.16,5.3),'ROOF_PANEL')
+for x in [-15.5,15.5]:
+    box('YARD_CONCRETE_KERB',(x,.18,0),(.40,.36,39.5),'CONCRETE_BASE')
+    # Open lattice perimeter, visually permeable; no enclosing wall.
+    for z in range(-19,20,3):
+        box('FENCE_BASE',(x,.12,z),(.44,.24,.44),'CONCRETE_BASE',True)
+        cylinder('FENCE_POST',(x,.24,z),(x,2.50,z),.052,'GALVANIZED',True)
+    for y in [.32,2.42]:
+        cylinder('FENCE_RAIL',(x,y,-19),(x,y,19),.035,'GALVANIZED',True)
+    for z in range(-19,19,2):
+        for k in range(4):
+            y1=.36+k*.47;y2=y1+.47
+            beam('FENCE_LATTICE',(x,y1,z),(x,y2,z+1.0),.018,.018,'GALVANIZED')
+            beam('FENCE_LATTICE',(x,y1,z+1.0),(x,y2,z),.018,.018,'GALVANIZED')
+for z in [-19.6,19.6]:
+    for x0,x1 in [(-15.5,-4.1),(4.1,15.5)]:
+        for k in range(5):
+            x=x0+(x1-x0)*k/4
+            cylinder('END_FENCE_POST',(x,.1,z),(x,2.5,z),.06,'GALVANIZED',True)
+            box('END_FENCE_FOOT',(x,.12,z),(.40,.24,.40),'CONCRETE_BASE')
+        for yy in [.32,2.42]:
+            cylinder('END_FENCE_RAIL',(x0,yy,z),(x1,yy,z),.035,'GALVANIZED',True)
+        for k in range(10):
+            a=x0+(x1-x0)*k/10;b=x0+(x1-x0)*(k+1)/10
+            for yy in [.32,.85,1.38,1.91]:
+                beam('END_FENCE_LATTICE',(a,yy,z),(b,yy+.5,z),.018,.018,'GALVANIZED')
+                beam('END_FENCE_LATTICE',(b,yy,z),(a,yy+.5,z),.018,.018,'GALVANIZED')
+    for x in [-4.1,4.1]:
+        box('OPEN_GATE_POST_BASE',(x,.21,z),(.65,.42,.65),'CONCRETE_BASE',True)
+        box('OPEN_GATE_POST',(x,1.45,z),(.24,2.7,.24),'STEEL_STRUCTURE')
+        box('GATE_MARKER',(x,2.68,z),(.32,.16,.32),'SAFETY_YELLOW')
+# Unobstructed above the process equipment: tall service floodlights at perimeter only.
+for x in [-14.4,14.4]:
+    for zz in [-14,5,15]:
+        box('FLOODLIGHT_BASE',(x,.23,zz),(.60,.46,.60),'CONCRETE_BASE',True)
+        cylinder('FLOODLIGHT_POLE',(x,.46,zz),(x,10.5,zz),.085,'GALVANIZED')
+        cylinder('FLOODLIGHT_ARM',(x,10.5,zz),(x-1.1*(1 if x>0 else -1),10.5,zz),.06,'GALVANIZED',True)
+        box('FLOODLIGHT_BODY',(x-.95*(1 if x>0 else -1),10.39,zz),(.46,.18,.31),'DARK_IRON',True)
+        box('FLOODLIGHT_LENS',(x-.95*(1 if x>0 else -1),10.28,zz),(.38,.055,.23),'PAINT_WHITE',True)
+# Distant, separate outdoor industrial context on surrounding terrain.
+# These structures are original background silhouettes outside the walkable yard.
+for x,z in [(-25,-17),(25,-18),(25,11)]:
+    box('REMOTE_TANK_FOUNDATION',(x,.20,z),(7.8,.5,7.8),'CONCRETE_BASE')
+    cylinder('REMOTE_STORAGE_TANK',(x,.45,z),(x,5.7,z),3.25,'GALVANIZED')
+    sphere('REMOTE_TANK_DOME',(x,5.7,z),(3.25,.8,3.25),'STAINLESS')
+    for yy in [1.3,3.2,5.1]:
+        cylinder('REMOTE_TANK_SEAM',(x,yy-.035,z),(x,yy+.035,z),3.27,'DARK_IRON')
+    cylinder('REMOTE_TANK_VENT',(x,6.35,z),(x,7.4,z),.16,'STAINLESS')
+for x,z in [(-22,-29),(20,-29)]:
+    cylinder('REMOTE_STACK',(x,.3,z),(x,19,z),.58,'GALVANIZED')
+    for yy in [12,15.6,18]:
+        cylinder('REMOTE_STACK_BAND',(x,yy,z),(x,yy+1.0,z),.59,'FUEL_MARK')
+    flange('REMOTE_STACK_RIM',(x,19,z),(0,1,0),.64,'DARK_IRON',12)
+for xx in [-28,-20,-12,12,20,28]:
+    for zz in [-26,26]:
+        box('REMOTE_RACK_COLUMN',(xx,3.1,zz),(.20,6.2,.20),'WALL_DARK')
+for zz in [-26,26]:
+    for y in [5.35,5.85]:
+        pipe('REMOTE_SERVICE_RACK',[(-29,y,zz),(29,y,zz)],.15,'PIPE_INSULATION')
+# Real industrial yard geometry stays around the boiler and turbine, never over the whole plant.
 # Painted lane lines and floor seams. Real-world aspect, no toy base plate.
 for z in range(-19,20,3):
     box('FLOOR_JOINT',(0,.002,z),(31.5,.005,.023),'WALL_DARK')
@@ -191,6 +214,12 @@ for x in [-12.5,-3.6,3.6,12.5]:
 for z in [-13,11.3]:
     for x in range(-2,3):box('WALKWAY_CROSSING',(x,.014,z),(.63,.014,.30),'PAINT_WHITE')
 
+# Outdoor instrument access zone bollards and original service markings.
+for x,z in [(-3.4,-4.0),(-3.4,4.2),(3.4,-3.3),(3.4,6.9)]:
+    cylinder('ACCESS_BOLLARD',(x,.10,z),(x,.98,z),.085,'SAFETY_YELLOW')
+    for yy in [.30,.60]:
+        cylinder('BOLLARD_BAND',(x,yy,z),(x,yy+.12,z),.087,'STRIPE_BLACK')
+    box('BOLLARD_FOOT',(x,.08,z),(.23,.10,.23),'GALVANIZED')
 # Boiler island x<0, z<0. Detailed water-tube shell, drums, structural columns and access.
 box('BOILER_FOUNDATION',(-8,.30,-5),(8.2,.60,8.7),'CONCRETE_BASE',True)
 for x in [-11.7,-4.3]:
@@ -360,16 +389,10 @@ for z in range(-12,16):
 for z in [-13,3,10,16]:
     for x in [-10.3,10.3]:
         if z!=3:rail('EQUIP_EDGE_RAIL',(x,0,z),(x+2.0,0,z))
-# Industrial ceiling fixtures. Emissive effect is added in runtime.
-for z in [-14,-7,0,7,14]:
-    for x in [-7.0,0,7.0]:
-        box('HIGHBAY_FIXTURE',(x,11.75,z),(.42,.22,.42),'DARK_IRON',True)
-        box('HIGHBAY_LUMINOUS',(x,11.61,z),(.33,.045,.33),'PAINT_WHITE',True)
-
 # Original scene data and immutable mesh output.
 for o in bpy.context.scene.objects:
     o.select_set(True)
 bpy.context.view_layer.objects.active=next(iter(bpy.context.scene.objects))
-out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/immersive01/plant.glb'
+out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/openplant/plant.glb'
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_yup=True,export_materials='EXPORT',export_animations=False,export_cameras=False,export_lights=False,export_extras=True)
-print('SA_ORIGINAL_HALL', len(bpy.context.scene.objects),'objects',len(meshes),'reusable meshes',os.path.getsize(out),'bytes')
+print('SA_ORIGINAL_OPEN_PLANT', len(bpy.context.scene.objects),'objects',len(meshes),'reusable meshes',os.path.getsize(out),'bytes')
