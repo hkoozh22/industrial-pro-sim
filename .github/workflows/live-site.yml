@@ -2,7 +2,7 @@ name: Live site verification
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'public/library-photos/**', 'public/cad/**', 'public/instrument-theme.css', 'public/rack-lab.js', 'public/loop-lab.js', 'public/plant-scene.js', 'public/machine-scene.js', 'public/lube-scene.js', 'public/lube-gpu.js', 'public/boiler-scene.js', 'public/vendor/three-r185/**', 'public/flow-scene.js', 'public/signal-scene.js', 'public/platform-lab.js', 'public/learning-video.js', '.github/workflows/live-site.yml']
+    paths: ['index.html', 'public/library-photos/**', 'public/cad/**', 'public/instrument-theme.css', 'public/rack-lab.js', 'public/loop-lab.js', 'public/plant-scene.js', 'public/machine-scene.js', 'public/lube-scene.js', 'public/lube-gpu.js', 'public/boiler-scene.js', 'public/immersive/**', 'public/vendor/three-r185/**', 'public/flow-scene.js', 'public/signal-scene.js', 'public/platform-lab.js', 'public/learning-video.js', '.github/workflows/live-site.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,6 +32,13 @@ jobs:
             verify_file public/lube-scene.js /lube-scene.js || return 1
             verify_file public/lube-gpu.js /lube-gpu.js || return 1
             verify_file public/boiler-scene.js /boiler-scene.js || return 1
+            verify_file public/immersive/index.html /immersive/ || return 1
+            verify_file public/immersive/plant.css /immersive/plant.css || return 1
+            verify_file public/immersive/plant.js /immersive/plant.js || return 1
+            verify_file public/immersive/assets/plant.glb /immersive/assets/plant.glb || return 1
+            verify_file public/vendor/three-r185/addons/loaders/GLTFLoader.js /vendor/three-r185/addons/loaders/GLTFLoader.js || return 1
+            verify_file public/vendor/three-r185/addons/utils/BufferGeometryUtils.js /vendor/three-r185/addons/utils/BufferGeometryUtils.js || return 1
+            verify_file public/vendor/three-r185/addons/utils/SkeletonUtils.js /vendor/three-r185/addons/utils/SkeletonUtils.js || return 1
             verify_file public/vendor/three-r185/three.module.min.js /vendor/three-r185/three.module.min.js || return 1
             verify_file public/vendor/three-r185/three.core.min.js /vendor/three-r185/three.core.min.js || return 1
             verify_file public/vendor/three-r185/LICENSE.txt /vendor/three-r185/LICENSE.txt || return 1

@@ -1,0 +1,133 @@
+name: Immersive Plant Engine acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['public/immersive/**','public/boiler-scene.js','public/plant-scene.js','public/vendor/three-r185/**','index.html','.github/workflows/immersive-plant.yml']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  immersive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Original model and pinned upstream source verification
+        run: |
+          set -eu
+          echo "e18532d3133b39766ec3d75739618bbe6955144487eb236083e47a0079dac02d  public/immersive/assets/plant.glb" | sha256sum -c -
+          test "$(git hash-object public/vendor/three-r185/addons/loaders/GLTFLoader.js)" = 91629ef9f7a39b11180acb7459701eccc6cd3aa0
+          test "$(git hash-object public/vendor/three-r185/addons/utils/BufferGeometryUtils.js)" = 4e1221c238634f36110688a6b309d1686f1834b4
+          test "$(git hash-object public/vendor/three-r185/addons/utils/SkeletonUtils.js)" = 836c2e2bf2be3c5c5fd6b65ed260f84b3d589258
+          python - <<'PY'
+          import struct,json
+          p='public/immersive/assets/plant.glb'
+          d=open(p,'rb').read()
+          assert d[:4]==b'glTF'
+          length=struct.unpack_from('<I',d,12)[0]
+          doc=json.loads(d[20:20+length])
+          assert 'Blender' in doc['asset']['generator']
+          assert len(doc['nodes'])==1776 and len(doc['meshes'])==45
+          print('Original Blender 4.3 metre-scale GLB:',len(doc['nodes']),'objects,',len(doc['meshes']),'shared meshes,',len(d),'bytes')
+          PY
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Walk through actual loaded immersive 3D hall
+        shell: bash
+        run: |
+          cp index.html public/index.html
+          python -m http.server 8123 --bind 127.0.0.1 --directory public >/tmp/sa-imm-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do if curl -fs http://127.0.0.1:8123/immersive/ >/dev/null; then break; fi; sleep .2; done
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const url='http://127.0.0.1:8123/immersive/';
+            const page=await browser.newPage({viewport:{width:1280,height:800}});
+            const errors=[],requests=[];
+            page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
+            await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')?r.continue():r.abort());
+            await page.goto(url);
+            await page.locator('#app[data-ready=true][data-renderer=webgl2][data-rendered=true]').waitFor({timeout:45000});
+            const app=page.locator('#app');
+            assert.equal(await app.getAttribute('data-objects'),'1776');
+            const batches=Number(await app.getAttribute('data-instanced-meshes'));
+            assert.ok(batches>30&&batches<80,'shared geometry instances, not 1776 draw groups');
+            assert.ok(requests.some(u=>u.endsWith('/immersive/assets/plant.glb')));
+            await page.getByRole('button',{name:'Enter plant →',exact:true}).click();
+            await page.locator('#app[data-entered=true]').waitFor();
+            await page.waitForTimeout(300);
+            await page.screenshot({path:'immersive-entry.png'});
+            const visibleMarker=page.locator('#markers .marker:not([hidden])').first();await visibleMarker.click();assert.equal(await page.locator('#toolPanel').isVisible(),true);assert.ok((await page.locator('#panelTitle').innerText()).length>3);await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
+            const before=(await app.getAttribute('data-position')).split(',').map(Number);
+            await page.locator('#world').focus();await page.keyboard.down('w');
+            try{await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.distance)>.40,null,{timeout:25000});}finally{await page.keyboard.up('w');}
+            const after=(await app.getAttribute('data-position')).split(',').map(Number);
+            console.log('Walk positions:',before,after);assert.equal(after[1],1.68);assert.ok(after[2]<before[2]-.25,'first person movement through scene');
+            assert.ok(Number(await app.getAttribute('data-distance'))>.25);
+            await page.getByLabel('Go to plant station',{exact:true}).selectOption('boiler');
+            await page.waitForTimeout(250);
+            await page.screenshot({path:'immersive-boiler.png'});
+            await page.getByLabel('Go to plant station',{exact:true}).selectOption('turbine');
+            await page.waitForTimeout(250);
+            await page.screenshot({path:'immersive-turbine.png'});
+            await page.locator('#world').focus();await page.keyboard.down('w');
+            try{await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.collisions)>0,null,{timeout:25000});}finally{await page.keyboard.up('w');}
+            const blocked=(await app.getAttribute('data-position')).split(',').map(Number);
+            assert.ok(blocked[2]>-3.15,'camera does not enter turbine collider');assert.ok(Number(await app.getAttribute('data-collisions'))>0);
+            await page.locator('[data-tool="dcs"]').click();
+            await page.getByLabel('Select immersive training lesson',{exact:true}).selectOption('balance');
+            await page.getByRole('button',{name:'Advance immersive simulation 60 seconds',exact:true}).click();
+            assert.equal(await app.getAttribute('data-inventory'),'4700');assert.equal(await app.getAttribute('data-sim-time'),'60');
+            await page.getByRole('button',{name:'SCADA Trends',exact:true}).click();
+            assert.equal(await page.getByLabel('Live fictional inventory and indicated level trend',{exact:true}).count(),1);
+            await page.getByRole('button',{name:'SCADA Events',exact:true}).click();
+            assert.match(await page.locator('#panelContent').innerText(),/Inventory sample/);
+            await page.getByRole('button',{name:'SCADA Overview',exact:true}).click();
+            await page.getByLabel('Go to plant station',{exact:true}).selectOption('dcs');
+            await page.waitForTimeout(250);
+            await page.screenshot({path:'immersive-scada.png'});
+            await page.locator('[data-tool="meter"]').click();
+            await page.getByRole('button',{name:'Set healthy level signal',exact:true}).click();
+            assert.match(await page.locator('.meter-face .screen').innerText(),/12\.000 mA/);
+            await page.getByRole('button',{name:'Meter V',exact:true}).click();
+            assert.match(await page.locator('.meter-face .screen').innerText(),/3\.000 V/);
+            await page.getByRole('button',{name:'Set missing level signal',exact:true}).click();
+            assert.match(await page.locator('.meter-face .screen').innerText(),/NO DATA/);
+            await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
+            await page.getByRole('button',{name:'Switch day or night lighting',exact:true}).click();
+            assert.equal(await app.getAttribute('data-lighting'),'night');
+            await page.getByLabel('Go to plant station',{exact:true}).selectOption('entry');
+            await page.waitForTimeout(250);
+            await page.screenshot({path:'immersive-night.png'});
+            assert.deepEqual(errors,[]);console.log('Desktop GLB, movement, collision, field, SCADA, meter and lighting passed. Releasing desktop GPU context.');
+            await page.close();
+            const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
+            await mobile.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')?r.continue():r.abort());
+            await mobile.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await mobile.locator('#app[data-ready=true][data-rendered=true]').waitFor({timeout:90000});console.log('Mobile GLB rendered');
+            await mobile.getByRole('button',{name:'Enter plant →',exact:true}).click();
+            await mobile.waitForTimeout(250);await mobile.screenshot({path:'immersive-mobile.png'});
+            assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+            const mb=await mobile.getByRole('button',{name:'Walk forward',exact:true}).boundingBox();
+            await mobile.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);await mobile.mouse.down();
+            try{await mobile.waitForFunction(()=>Number(document.querySelector('#app').dataset.distance)>.18,null,{timeout:25000});}finally{await mobile.mouse.up();}
+            assert.ok(Number(await mobile.locator('#app').getAttribute('data-distance'))>.1);console.log('Mobile movement passed. Releasing mobile GPU context.');await mobile.close();
+            const fallback=await browser.newPage({viewport:{width:390,height:844}});
+            await fallback.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')&&!r.request().url().endsWith('/plant.glb')?r.continue():r.abort());
+            await fallback.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await fallback.locator('#app[data-renderer=unavailable]').waitFor({timeout:60000});
+            assert.equal(await fallback.getByRole('link',{name:'Open engineering reference lab ↗',exact:true}).isVisible(),true);
+            await browser.close();
+            console.log('PASS: original Blender GLB actually rendered in WebGL2, instanced geometry, ground-floor movement and collision, field station focus, shared fictional SCADA/Meter state, night lighting, mobile movement and fallback.');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immersive-plant-first-person
+          path: immersive-*.png
