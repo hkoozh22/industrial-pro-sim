@@ -114,7 +114,7 @@ export function createEquipmentInspector({app,onExit,onDirty}){
    const floor=new THREE.Mesh(new THREE.CircleGeometry(3.05,64),new THREE.MeshStandardMaterial({color:0x243b46,metalness:.15,roughness:.85}));ownedGeometry.add(floor.geometry);mats.add(floor.material);floor.rotation.x=-Math.PI/2;floor.position.y=stageBottom;scene.add(floor);
    const s=document.createElement('canvas');s.width=s.height=256;const sg=s.getContext('2d'),grad=sg.createRadialGradient(128,128,3,128,128,124);grad.addColorStop(0,'rgba(0,0,0,.46)');grad.addColorStop(.52,'rgba(0,0,0,.20)');grad.addColorStop(1,'rgba(0,0,0,0)');sg.fillStyle=grad;sg.fillRect(0,0,256,256);const tex=new THREE.CanvasTexture(s);ownedTextures.add(tex);const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));ownedGeometry.add(shadow.geometry);mats.add(shadow.material);shadow.rotation.x=-Math.PI/2;shadow.position.y=stageBottom+.003;scene.add(shadow);
  }
- function partFor(name){const k=classify(name,config.kind);if(!groups.has(k)){const g=new THREE.Group();g.name=k;g.userData.materials=[];groups.set(k,g);groupRoot.add(g);}return groups.get(k);}
+ function partFor(name){const prefix=config.kind==='transmitter'?config.prefixes.find(p=>name===p||name.startsWith(p+'_')||name.startsWith(p+'.')):null;const partName=prefix?name.slice(prefix.length):name;const k=classify(partName,config.kind);if(!groups.has(k)){const g=new THREE.Group();g.name=k;g.userData.materials=[];groups.set(k,g);groupRoot.add(g);}return groups.get(k);}
  function lcdFor(mesh,grp){
    if(display)return;const box=new THREE.Box3().setFromObject(mesh),dim=box.getSize(new THREE.Vector3()),p=box.getCenter(new THREE.Vector3());
    if(dim.x<=0||dim.y<=0)return;
@@ -156,7 +156,7 @@ export function createEquipmentInspector({app,onExit,onDirty}){
    app.dataset.inspection='true';app.dataset.equipment=id;app.dataset.equipmentGeometry=String(total);dock.hidden=false;reset();redraw();return true;
  }
  function close(){if(!config)return;dock.hidden=true;app.dataset.inspection='false';app.dataset.equipment='';dispose();root=null;readingFn=null;config=null;modelId=null;onExit?.();invalidate();}
- function resize(w,h){if(!cam||!w||!h)return;cam.aspect=w/h;cam.clearViewOffset();if(w>720){cam.setViewOffset(w,h,Math.round(w*.12),0,w,h);}else{cam.setViewOffset(w,h,0,Math.round(h*.13),w,h);}cam.updateProjectionMatrix();camera();}
+ function resize(w,h){if(!cam||!w||!h)return;cam.aspect=w/h;cam.clearViewOffset();if(w>720){cam.setViewOffset(w,h,Math.round(w*.12),0,w,h);}else{cam.setViewOffset(w,h,0,Math.round(h*.20),w,h);}cam.updateProjectionMatrix();camera();}
  slider.oninput=e=>setExplode(e.target.value);
  get('equipmentClose').onclick=close;get('equipmentReset').onclick=reset;
  get('equipmentRotateLeft').onclick=()=>{azimuth-=.38;camera();invalidate()};

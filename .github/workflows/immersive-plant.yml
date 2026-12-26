@@ -110,6 +110,7 @@ jobs:
             const plantPos=await app.getAttribute('data-position');await page.getByRole('button',{name:'Open selected 3D equipment',exact:true}).click();
             await page.locator('#app[data-inspection=true][data-equipment-source=module]').waitFor({timeout:45000});
             assert.equal(await app.getAttribute('data-equipment'),'localLT');assert.equal(await app.getAttribute('data-equipment-geometry'),'90');assert.equal(await app.getAttribute('data-equipment-value'),'50.0 %');assert.ok(requests.some(u=>u.endsWith('/immersive/equipment/localLT.glb')));
+            await page.getByRole('button',{name:'Highlight Process module',exact:true}).click();assert.equal(await app.getAttribute('data-equipment-part'),'body');
             await page.getByRole('button',{name:'Highlight Electronics housing',exact:true}).click();assert.equal(await app.getAttribute('data-equipment-part'),'electronics');
             await page.locator('#equipmentExplode').fill('70');assert.equal(await app.getAttribute('data-equipment-explode'),'70');
             await page.getByRole('button',{name:'Rotate equipment right',exact:true}).click();await page.waitForTimeout(300);await page.screenshot({path:'immersive-equipment-exploded.png'});
