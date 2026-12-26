@@ -1,20 +1,20 @@
 {
-  "purpose": "Original fictional boiler visual review, selected device contour and installed/close-up views, isolated original transmitter body/mount/tubing, optimized industrial context. No certified engineering, BMS or operating logic.",
+  "purpose": "Original fictional boiler visual workshop. Detailed segmented drum insulation, face-on installed/close-up instrumentation, visual manifold hardware and metallic mounting, distant independent service bay and original surface wear. No certified plant engineering or BMS logic.",
   "source_file": "design/boiler-preview.py",
-  "source_sha256": "2691bfc9d46849fc43ebceb4e17571b8b6bce285c132f725531b8c63da527d07",
+  "source_sha256": "e62706f36e641053b37ee9ba14533a7da344bdbca1be7b79e32fa265e2fb184d",
   "blender_generator": "Khronos glTF Blender I/O v4.3.47",
-  "uncompressed_bytes": 15140756,
-  "uncompressed_sha256": "cd37593162ed804d1c2227e119c5b0844f8f9a3491538b0e71fd1b975c82f5ac",
+  "uncompressed_bytes": 15643556,
+  "uncompressed_sha256": "0be71642370d7bba32dccebb58e92ca1d318a2fa454e82f86afa23ab04130314",
   "compression_source": "design/boiler-preview-compress.mjs",
   "compression_versions": {
     "gltf_transform": "4.2.1",
     "draco3dgltf": "1.5.7"
   },
   "model": "boiler.glb",
-  "compressed_bytes": 1105596,
-  "compressed_sha256": "4f6cb07387aeff5087cd77b45f838f16172a18a6317f1b654057e14cca93f0d2",
-  "nodes": 238,
-  "meshes": 192,
+  "compressed_bytes": 1142824,
+  "compressed_sha256": "a58eabd539757de16ebaad053f58bc4a73baeffc2c77941fe3667850f5426ff8",
+  "nodes": 239,
+  "meshes": 193,
   "components": [
     "GROUND",
     "YARD",
@@ -64,10 +64,10 @@
     "LG_DRUM"
   ],
   "license_note": "Original SA Engineering geometry. Context and local surfaces use documented CC0 sources. Illustrative visual dimensions only.",
-  "source_git": "c31c685588721a56b64fdea0b899cfbbbc696101",
-  "compressed_git": "daae39d5e87f173a3788d2dc25065e4ccc7e5d09",
-  "mesh_instances": 192,
-  "triangles": 357528,
-  "background_triangles": 56520,
+  "source_git": "daa47745ff8f012f6b87a254692cb325ff1bf7df",
+  "compressed_git": "6b83811baa16e7d679cc1c0a3a29e507fdbec9a3",
+  "mesh_instances": 193,
+  "triangles": 373388,
+  "background_triangles": 60520,
   "rack_triangles": 13340
 }

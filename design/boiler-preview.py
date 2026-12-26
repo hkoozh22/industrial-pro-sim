@@ -177,6 +177,12 @@ for side in [-1,1]:
 for x in [-6,-2]:
  box((x,6.38,sz),(.41,.43,1.65),darksteel,"STEAM_DRUM")
  torus((x,sy,sz),sr+.017,.024,(1,0,0),darksteel,"STEAM_DRUM")
+# Original segmented insulation cladding with fine seams and restrained fastening.
+for xx in [-6.62,-5.87,-5.12,-4.37,-3.62,-2.87,-2.12,-1.37]:
+ torus((xx,sy,sz),sr+.004,.008,(1,0,0),darksteel,"STEAM_DRUM")
+ for theta in [pi*.18,pi*.47,pi*.83]:
+  yy=sy+sr*cos(theta);zz=sz+sr*sin(theta)
+  cyl((xx,yy,zz),(xx+.012,yy,zz),.012,bright,"STEAM_DRUM",vertices=8,be=0)
 for x in [-6.8,-1.2]:
  pipe((x,6.16,sz),(x,5.9,sz),.18,"STEAM_DRUM")
 # Access platform and realistic handrails / stair silhouette.
@@ -260,17 +266,32 @@ pipe((px-.28,.83,pz),(px+.18,.83,pz),.12,"FEED_PUMP",bright)
 flange((px+.92,.9,pz),(1,0,0),.36,"FEED_PUMP")
 tube([(px+.9,.9,pz),(.45,.9,pz),(1.7,.9,pz),(1.96,.95,pz-.25),(1.96,1.52,3.80),(1.1,1.85,2.2),(-.8,1.85,2.2)],.16,teal,"FEED_LINE")
 # Local transmitter station and cabinet, visual-only fittings.
-ix,iy,iz=-2.8,7.03,-.73
+ix,iy,iz=-2.8,7.03,-.95
 # Original instrument specimen on drum platform: cast housing, display cover, manifold, bracket and cable gland.
-box((ix,6.43,iz),(.32,.10,.31),base,"LT_MOUNT")
+box((ix,6.43,iz),(.23,.035,.23),steel,"LT_MOUNT",.007)
+for dx in [-.082,.082]:
+ for dz in [-.082,.082]:anchor((ix+dx,6.445,iz+dz),.012,"LT_MOUNT")
+box((ix,6.68,iz-.028),(.13,.23,.10),darksteel,"LT_MOUNT",.007)
 pipe((ix,6.47,iz),(ix,6.81,iz),.035,"LT_MOUNT",steel)
 box((ix,iy-.22,iz),(.30,.12,.20),steel,"LT",.012)
 box((ix,iy-.31,iz),(.35,.10,.23),bright,"LT",.016)
 cyl((ix,iy-.16,iz),(ix,iy-.075,iz),.067,bright,"LT",vertices=32)
-ltblue=mat("TRANSMITTER ENAMEL","2e729b",.12,.43)
+ltblue=mat("TRANSMITTER ENAMEL","174e79",.17,.39)
 sphere((ix,iy,iz),(.16,.16,.15),ltblue,"LT",48)
 cyl((ix,iy,iz-.075),(ix,iy,iz+.15),.145,ltblue,"LT",vertices=64,be=0)
 torus((ix,iy,iz+.15),.137,.013,(0,0,1),ltblue,"LT")
+torus((ix,iy,iz-.09),.128,.009,(0,0,1),darksteel,"LT")
+for aa in [0,pi/2,pi,1.5*pi]:
+ xx=ix+.133*cos(aa);yy=iy+.133*sin(aa)
+ cyl((xx,yy,iz+.132),(xx,yy,iz+.145),.007,bright,"LT",vertices=6,be=0)
+# Compact cast manifold with three clearly distinct hand-valve silhouettes; visual training only.
+for xx in [ix-.125,ix+.125]:
+ cyl((xx,iy-.31,iz+.12),(xx,iy-.31,iz+.20),.014,bright,"LT",vertices=20,be=.002)
+ box((xx,iy-.31,iz+.204),(.067,.016,.016),darksteel,"LT",.004)
+ torus((xx,iy-.31,iz+.19),.026,.004,(0,0,1),bright,"LT")
+cyl((ix,iy-.31,iz+.13),(ix,iy-.31,iz+.20),.014,bright,"LT",vertices=20,be=.002)
+box((ix,iy-.31,iz+.204),(.056,.014,.014),darksteel,"LT",.003)
+
 cyl((ix,iy,iz+.149),(ix,iy,iz+.165),.116,black,"LT",vertices=64)
 for xx in [ix-.11,ix+.11]:
  cyl((xx,iy-.31,iz+.065),(xx,iy-.31,iz+.135),.023,bright,"LT",vertices=6)
@@ -503,6 +524,25 @@ for k,(xx,zz,h,rad) in enumerate([(-17.3,-20.6,18.5,1.13),(-10.5,-23.5,23.8,1.23
 for x in [-17.5,-13.5,-9.5,-5.5,-1.5,2.5,6.5,10.5,14.5,18.5]:
  box((x,1.0,-16.7),(.23,2.0,.30),base,"BOILER_CONTEXT",.025)
  if x<18:box((x+2.0,.85,-16.7),(3.82,1.70,.18),concrete,"BOILER_CONTEXT",.015)
+# Distant original industrial service bay, open structural framing and neutral pipe silhouettes.
+for xx in [-24.0,-19.5,-15.0]:
+ for zz in [-10.8,-14.9]:
+  box((xx,.17,zz),(.72,.32,.72),base,"BOILER_CONTEXT",.02)
+  box((xx,3.75,zz),(.20,7.15,.21),darksteel,"BOILER_CONTEXT",.01)
+  box((xx,7.32,zz),(.34,.22,.34),steel,"BOILER_CONTEXT",.015)
+ for yy in [4.4,7.02]:
+  box((xx,yy,-12.85),(.18,.22,4.25),darksteel,"BOILER_CONTEXT",.01)
+for zz in [-10.8,-14.9]:
+ for yy in [4.4,7.02]:
+  box((-19.5,yy,zz),(9.1,.25,.20),darksteel,"BOILER_CONTEXT",.01)
+ for yy in [7.5,8.02]:
+  pipe((-24.6,yy,zz),(-14.4,yy,zz),.19,"BOILER_CONTEXT",steel)
+for xx,zz in [(-21,-7.8),(-17.2,-5.0)]:
+ box((xx,.10,zz),(3.30,.20,2.0),base,"BOILER_CONTEXT",.02)
+ cyl((xx-1.3,1.35,zz),(xx+1.3,1.35,zz),.72,steel,"BOILER_CONTEXT",vertices=24,be=0)
+ for sign in [-1,1]:
+  sphere((xx+sign*1.3,1.35,zz),(.35,.72,.72),steel,"BOILER_CONTEXT",20)
+  box((xx+sign*.80,.47,zz),(.18,.52,1.28),darksteel,"BOILER_CONTEXT",.01)
 # Original visual cable raceway beside the furnace and drum, not an electrical design.
 for xx in [-6.5,-4.2,-1.2,1.9]:
  box((xx,.15,3.15),(.25,.25,.25),base,"CABLE_RACEWAY")
@@ -560,3 +600,4 @@ for cat,os in groups.items():
 out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/boiler-preview.glb'
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_apply=True,export_yup=True,export_materials='EXPORT',export_animations=False)
 print('SA ORIGINAL BOILER SAMPLE',len(groups),'component groups',len(bpy.data.objects),'objects',out)
+
