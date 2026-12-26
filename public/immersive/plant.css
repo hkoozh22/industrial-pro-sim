@@ -42,3 +42,5 @@
 @media(max-width:375px){.quiet{padding:4px;font-size:8px}.topright{gap:2px}.brandmark{width:30px;height:30px}.tools button{min-width:44px;width:48px}.nav-controls button{min-width:58px}}
 
 .panel:not([hidden])~.nav-controls{visibility:hidden}@media(max-width:700px){.brand{flex:0 0 88px;gap:5px}.brand strong{font-size:9px;max-width:53px;line-height:1.05}.brand small{display:none}.topright{flex-shrink:1;gap:3px}.topright a.quiet[aria-label="Open engineering reference lab"]{font-size:0;padding:5px 7px}.topright a.quiet[aria-label="Open engineering reference lab"]::after{content:'Lab ↗';font-size:9px}#rendererState{font-size:7.2px;padding:5px 4px}.top{gap:4px}.topright .quiet{font-size:9px}}
+
+.loop-workshop-link{display:block;margin:8px 0;padding:9px 10px;color:#c1f7e3;border:1px solid #628b86;border-radius:7px;background:#21454b;text-align:center;text-decoration:none;font-weight:700;font-size:12px}.loop-workshop-link:hover,.loop-workshop-link:focus-visible{background:#28665c;border-color:#9be8d0}
