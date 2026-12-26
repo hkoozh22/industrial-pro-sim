@@ -2,7 +2,7 @@ name: Optional GPU rendering acceptance
 on:
   push:
     branches: [main]
-    paths: ['public/lube-scene.js','public/plant-scene.js','public/lube-gpu.js','public/instrument-theme.css','public/vendor/three-r185/**','.github/workflows/gpu-renderer.yml']
+    paths: ['public/lube-scene.js','public/plant-scene.js','public/boiler-scene.js','public/lube-gpu.js','public/instrument-theme.css','public/vendor/three-r185/**','.github/workflows/gpu-renderer.yml']
   pull_request:
     branches: [main]
 permissions:
@@ -119,6 +119,39 @@ jobs:
             await plant.getByRole('button',{name:'Reset simulation inside scene',exact:true}).click();
             await plant.getByRole('button',{name:'Close full plant view',exact:true}).click();
             assert.deepEqual(errors,[]);
+
+            await page.goto('http://127.0.0.1:8123/?item=a305');
+            const boiler=page.locator('.boilerScene');await page.locator('.boilerScene[data-boiler-faces]').waitFor();
+            assert.equal(await boiler.getAttribute('data-renderer'),'canvas');
+            assert.ok(Number(await boiler.getAttribute('data-boiler-faces'))>2400);
+            assert.equal(await boiler.locator('.plantTag').count(),13);
+            assert.equal(await boiler.locator('.boilerReading').count(),13);
+            assert.equal(await boiler.getByLabel('Steam cycle lesson',{exact:true}).locator('option').count(),9);
+            const math=await page.evaluate(()=>{const b=window.SA_BOILER_SCENE,r={...b.initial,feed:17,steam:21};return [b.balance(r),b.advance(r,60).inventory,b.level(b.advance(r,60)),b.measured({...r,levelSignal:false}),b.advance({...r,inventory:10,feed:0},60).inventory];});
+            assert.deepEqual(math,[-5,4700,47,null,0]);
+            await boiler.getByRole('button',{name:'Expand steam plant view',exact:true}).click();
+            assert.ok((await boiler.locator('.plantViewport').boundingBox()).height>=500);
+            await boiler.getByRole('button',{name:'Use enhanced steam renderer',exact:true}).click();
+            await page.locator('.boilerScene[data-renderer="webgl-pbr"][data-gpu-status="ready"]').waitFor({timeout:25000});
+            assert.ok(Number(await boiler.getAttribute('data-gpu-triangles'))>3500);
+            assert.equal(await boiler.getAttribute('data-gpu-revision'),'185');
+            assert.equal(await boiler.locator('[data-steam-metric=inventory]').innerText(),'5000.0 kg');
+            await boiler.locator('.plantViewport').screenshot({path:'steam-plant-enhanced.png'});
+            await boiler.getByLabel('Steam cycle lesson',{exact:true}).selectOption('balance');
+            await boiler.getByRole('button',{name:'Advance steam model 60 seconds',exact:true}).click();
+            assert.equal(await boiler.locator('[data-steam-metric=inventory]').innerText(),'4700.0 kg');
+            assert.equal(await boiler.locator('[data-steam-metric=net]').innerText(),'-5.0 kg/s');
+            await boiler.getByLabel('Steam cycle lesson',{exact:true}).selectOption('missing');
+            assert.equal(await boiler.locator('[data-steam-metric=residual]').innerText(),'Not observed');
+            assert.match(await boiler.getByRole('button',{name:'Read LT-501 Drum level indication',exact:true}).innerText(),/Not observed/);
+            await boiler.getByRole('button',{name:'Show Turbine tags',exact:true}).click();
+            assert.equal(await boiler.locator('.plantTag:visible').count(),2);
+            await boiler.getByLabel('Steam cycle lesson',{exact:true}).selectOption('balance');
+            await boiler.getByRole('button',{name:'Advance steam model 60 seconds',exact:true}).click();
+            await boiler.getByRole('button',{name:'Use standard steam renderer',exact:true}).click();
+            assert.equal(await boiler.locator('[data-steam-metric=inventory]').innerText(),'4700.0 kg');
+            assert.equal(await boiler.locator('.lubeGpuCanvas').count(),0);
+            assert.deepEqual(errors,[]);
             const fallback=await browser.newPage({viewport:{width:390,height:844}});
             await fallback.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')&&!r.request().url().endsWith('/lube-gpu.js')?r.continue():r.abort());
             await fallback.goto(url);
@@ -134,8 +167,20 @@ jobs:
             assert.equal(await fallbackPlant.locator('.plantTag').count(),8);
             assert.equal(await fallbackPlant.locator('[data-plant-metric=pump] strong').innerText(),'RUNNING');
             assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+            await fallback.goto('http://127.0.0.1:8123/?item=a305');
+            const fBoiler=fallback.locator('.boilerScene');await fBoiler.getByRole('button',{name:'Use enhanced steam renderer',exact:true}).click();
+            await fallback.locator('.boilerScene[data-renderer="canvas"][data-gpu-status="unavailable"]').waitFor();
+            assert.equal(await fBoiler.locator('.plantTag').count(),13);
+            assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+            await fBoiler.getByLabel('Steam cycle lesson',{exact:true}).selectOption('pump');
+            assert.match(await fBoiler.getByRole('button',{name:'Read P-501 Feedwater pump recorded state',exact:true}).innerText(),/STOPPED/);
+            await fBoiler.getByRole('button',{name:'Advance steam model 10 seconds',exact:true}).click();
+            assert.equal(await fBoiler.locator('[data-steam-metric=inventory]').innerText(),'4800.0 kg');
+            await fBoiler.getByRole('button',{name:'Reset steam model',exact:true}).click();
+            assert.equal(await fBoiler.locator('[data-steam-metric=inventory]').innerText(),'5000.0 kg');
+            await fBoiler.locator('.plantViewport').screenshot({path:'steam-plant-mobile.png'});
             await browser.close();
-            console.log('PASS: original local oil and PID WebGL PBR frames, exact tag projection, unchanged sample observations and simulation state, no default vendor download and classic fallback.');
+            console.log('PASS: original local oil, PID and steam-cycle WebGL PBR frames, exact tag projection, unchanged sample observations and simulation state, no default vendor download and classic fallback.');
           })().catch(e=>{console.error(e);process.exit(1)});
           NODE
       - uses: actions/upload-artifact@v4
@@ -144,3 +189,4 @@ jobs:
           path: |
             oil-skid-*.png
             process-plant-*.png
+            steam-plant-*.png
