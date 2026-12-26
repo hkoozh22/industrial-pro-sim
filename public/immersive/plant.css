@@ -31,3 +31,5 @@
 @media(max-width:700px){.equipment-dock{left:9px;right:9px;top:auto;bottom:60px;width:auto;height:40%;padding:11px;border-radius:10px}.equipment-head h2{font-size:15px;margin:3px 0 5px}.equipment-head small{font-size:8px}.equipment-reading{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;margin:5px 0;gap:8px}.equipment-reading strong{font-size:18px}.equipment-reading span{font-size:9px}.equipment-actions{margin:5px 0}.equipment-actions button{padding:5px;min-height:32px}.equipment-range{margin:6px 0}.equipment-parts{display:flex;overflow-x:auto;padding-bottom:3px}.equipment-parts button{min-width:105px;min-height:33px}.equipment-dock .part-detail{min-height:0;font-size:11px}.equipment-tip{font-size:9px}#app[data-inspection=true] .telemetry{opacity:.75}}
 
 #app[data-inspection=true] .telemetry{display:none!important}
+
+#rendererState{cursor:pointer;padding:7px 8px;line-height:1.1}#rendererState:disabled{cursor:default;opacity:.8}@media(max-width:700px){#rendererState{font-size:8px;padding:6px 5px}}

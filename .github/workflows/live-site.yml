@@ -36,6 +36,7 @@ jobs:
             verify_file public/immersive/plant.css /immersive/plant.css || return 1
             verify_file public/immersive/plant.js /immersive/plant.js || return 1
             verify_file public/immersive/equipment-inspect.js /immersive/equipment-inspect.js || return 1
+            verify_file public/immersive/plant-surfaces.js /immersive/plant-surfaces.js || return 1
             verify_file public/immersive/equipment/manifest.json /immersive/equipment/manifest.json || return 1
             for component in public/immersive/equipment/*.glb; do
               verify_file "$component" "/immersive/equipment/$(basename "$component")" || return 1
