@@ -185,3 +185,18 @@ body.instrument-console,body.instrument-cad{background-color:#e4eef0;background-
 /* Optional reusable 3D flow lab with the original worksheet field nodes. */
 .flowStationHost[hidden],.levelInputCanvas[hidden],.dpPlantLegend[hidden]{display:none!important}.flowFieldGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.flowFieldGrid>.field{grid-row:auto!important;grid-column:auto!important;margin:0;min-width:0;background:#1c3a47!important;color:#e5f3f4!important;border-color:#4e737f!important;padding:7px!important}.flowFieldGrid>.field label{color:#e1eff0!important;font-size:11px}.flowFieldGrid>.field input,.flowFieldGrid>.field select{max-width:100%;min-width:0;box-sizing:border-box}.flowStationScene .plantTagValue{white-space:normal}
 @media(max-width:600px){.flowFieldGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.flowFieldGrid>.field{padding:5px!important}.flowStationScene .plantViewport{height:345px}}
+
+/* Expanded flow bench: prioritize geometry and readable dark-scene copy over oversized fields. */
+.flowStationScene .plantPIDTerms{color:#bde6d9!important;font-size:12px!important;line-height:1.45;margin:3px 0}
+.flowStationScene .plantSceneInfo h3{color:#e4f3f4!important;line-height:1.3}
+.flowStationScene .plantSceneInfo p{color:#c6dce0!important}
+.flowFieldBar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 7px;min-width:0}
+.flowFieldBar .chip{background:#285462;color:#f0fcff;border:1px solid #71949f;padding:7px 10px;font-size:12px}
+.flowCalcStatus{flex:1;min-width:130px;font:700 11px system-ui;color:#f3d49d}
+.flowCalcStatus[data-valid=true]{color:#bde7d3}
+.flowFieldGrid>.field{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.flowFieldGrid .field input,.flowFieldGrid .field select{height:34px!important;min-height:34px!important;padding:5px 8px!important;font-size:13px!important;margin:0!important}
+.flowFieldGrid .field label{line-height:1.25;margin:0!important}
+.flowStationScene.plantExpanded .plantViewport{min-height:400px}
+@media(min-width:1050px){.flowStationScene.plantExpanded .flowFieldGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.flowStationScene.plantExpanded .plantViewport{min-height:456px}}
+@media(max-width:600px){.flowStationScene .plantPIDTerms{font-size:11px!important}.flowStationScene.plantExpanded .plantViewport{min-height:300px}.flowFieldBar{gap:5px}.flowCalcStatus{flex-basis:100%}.flowFieldBar .chip{flex:1;white-space:nowrap}}
