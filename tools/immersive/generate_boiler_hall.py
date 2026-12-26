@@ -76,6 +76,19 @@ def cylinder(name,a,b,r,mat='STAINLESS',low=False):
     rot=Vector((0,0,1)).rotation_difference(d.normalized())
     o=obj(name,'cylinder12' if low else 'cylinder',mat,((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),(r,r,d.length),rot)
     return o
+def tapered_shell(name,x0,x1,y,z,r0,r1,mat='STAINLESS'):
+    # Original smooth cast transition physically joins adjacent casing stages.
+    rings=32; verts=[]
+    for x,r in [(x0,r0),(x1,r1)]:
+        for k in range(rings):
+            a=2*pi*k/rings;verts.append(tuple(v((x,y+r*cos(a),z+r*sin(a)))))
+    faces=[]
+    for k in range(rings):
+        j=(k+1)%rings;faces.append((k,j,rings+j,rings+k))
+    faces.extend([tuple(reversed(range(rings))),tuple(range(rings,2*rings))])
+    data=bpy.data.meshes.new(name+'_mesh');data.from_pydata(verts,[],faces);data.update();data.materials.append(M[mat])
+    for p in data.polygons:p.use_smooth=len(p.vertices)==4
+    o=bpy.data.objects.new(name,data);bpy.context.collection.objects.link(o);return o
 def sphere(name,p,scales,mat):
     return obj(name,'sphere',mat,p,(scales[0],scales[2],scales[1]))
 def beam(name,a,b,width,depth,mat='STEEL_STRUCTURE'):
@@ -398,6 +411,8 @@ for x,rr in [(5.25,.43),(6.30,.71),(7.55,.97),(8.60,1.10)]:
     length=1.10
     cylinder('TURBINE_CASING',(x-length/2,2.05,-5.55),(x+length/2,2.05,-5.55),rr,'STAINLESS')
     flange('TURBINE_SPLIT_RING',(x+length/2,2.05,-5.55),(1,0,0),rr*1.03,'GALVANIZED',14)
+for i,(a,b,r0,r1) in enumerate([(5.63,5.97,.43,.71),(6.72,7.16,.71,.97),(7.90,8.18,.97,1.10)]):
+    tapered_shell('TURBINE_CAST_TRANSITION_'+str(i+1),a,b,2.05,-5.55,r0,r1)
 for x in [5.0,6.0,7.1,8.25]:
     box('CASING_HORIZONTAL_SPLIT',(x,2.05,-5.55),(1.15,.12,2.1 if x>7 else 1.4),'DARK_IRON')
     for z in [-6.3,-4.80]:
