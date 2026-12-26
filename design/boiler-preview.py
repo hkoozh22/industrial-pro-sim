@@ -161,7 +161,7 @@ for dx in [-.44,.44]:
 # Feedwater and steam lines: stylized connected visual flow topology only.
 pipe((-3.0,7.89,-2.35),(-3.0,8.70,-2.35),.20,"STEAM_LINE")
 flange((-3.0,8.15,-2.35),(0,1,0),.31,"STEAM_LINE",8)
-tube([(-3,8.68,-2.35),(-2.7,9.18,-2.35),(-1.85,9.22,-2.35),(5.65,9.22,-2.35),(6.38,8.65,-2.35),(6.38,3.05,-2.35)],.20,steel,"STEAM_LINE")
+tube([(-3,8.68,-2.35),(-2.7,9.18,-2.35),(-1.85,9.22,-2.35),(5.65,9.22,-2.35),(6.38,8.9,-3.05),(6.38,8.9,-8.4)],.20,steel,"STEAM_LINE")
 for x in [-1,2,5]:flange((x,9.22,-2.35),(1,0,0),.28,"STEAM_LINE",8)
 # Economizer/rear flue-gas enclosure and distinct boiler flue stack.
 ex,ez=1.05,-3.45
@@ -185,30 +185,31 @@ for y in [5.25,10.7]:
 cyl((kx,11.15,kz),(kx,12.0,kz),.86,red,"STACK",vertices=48)
 for dx in [-.23,.23]:pipe((kx+dx,.3,kz+1.16),(kx+dx,11.1,kz+1.16),.025,"STACK",yellow)
 for i in range(34):pipe((kx-.23,.55+i*.31,kz+1.16),(kx+.23,.55+i*.31,kz+1.16),.018,"STACK",yellow)
-# Steam turbine and driven generator on own concrete skid.
-tx,ty,tz=6.65,1.18,-1.65
-box((tx+1.65,.25,tz),(7.5,.47,3.2),base,"TURBINE",.06)
-box((tx+1.65,.51,tz),(7.0,.14,2.82),darksteel,"TURBINE")
-sphere((tx,ty,tz),(1.44,.88,.88),teal,"TURBINE",56)
-cyl((tx-1.23,ty,tz),(tx+1.23,ty,tz),.78,teal,"TURBINE",vertices=56)
-for x in [tx-1.15,tx+1.15]:torus((x,ty,tz),.78,.042,(1,0,0),bright,"TURBINE")
-box((tx,ty,tz),(2.65,.11,1.88),darksteel,"TURBINE",.025)
-for i in range(9):
- for dz in [-.83,.83]:anchor((tx-1.12+i*.28,ty+.07,tz+dz),.027,"TURBINE")
-pipe((tx,2.0,tz),(tx,3.0,tz),.33,"TURBINE")
-flange((tx,2.31,tz),(0,1,0),.45,"TURBINE",12)
-tube([(6.38,3.05,-2.35),(6.38,2.85,-2.35),(6.46,2.73,-1.84),(6.65,2.73,-1.65),(6.65,2.79,-1.65)],.20,steel,"STEAM_LINE")
-# Drive housing, coupling guard, generator fins.
-gx=10.0
-cyl((tx+1.24,ty,tz),(tx+1.60,ty,tz),.25,bright,"TURBINE")
-for xx in [tx+1.28,tx+1.78]:torus((xx,ty,tz),.43,.045,(1,0,0),yellow,"TURBINE")
-for i in range(12):
- a=2*pi*i/12;pipe((tx+1.28,ty+.43*cos(a),tz+.43*sin(a)),(tx+1.78,ty+.43*cos(a),tz+.43*sin(a)),.015,"TURBINE",steel)
-cyl((gx-.82,ty,tz),(gx+1.15,ty,tz),.69,blue,"GENERATOR",vertices=48)
-for i in range(32):
- a=2*pi*i/32;o=box((gx+.12,ty+.72*cos(a),tz+.72*sin(a)),(1.74,.11,.056),blue,"GENERATOR",.008);o.rotation_euler.x=-a
-sphere((gx+1.15,ty,tz),(.22,.72,.72),blue,"GENERATOR")
-box((gx+.22,2.0,tz),(.76,.27,.49),blue,"GENERATOR")
+# Standalone turbine/generator removed. A compact steam-drive turbine is adjacent to the FD fan and motor.
+# This is illustrative equipment arrangement only; not an actual coupled drive design.
+tx,ty,tz=-13.13,fany,fanz
+box((tx,.18,tz),(2.16,.32,2.35),base,"FAN_TURBINE",.05)
+box((tx,.39,tz),(2.08,.13,2.15),darksteel,"FAN_TURBINE")
+sphere((tx,ty,tz),(.74,.58,.60),teal,"FAN_TURBINE",56)
+cyl((tx-.54,ty,tz),(tx+.54,ty,tz),.53,teal,"FAN_TURBINE",vertices=56)
+box((tx,ty,tz),(1.35,.11,1.32),darksteel,"FAN_TURBINE",.025)
+for xx in [tx-.60,tx+.60]:
+ flange((xx,ty,tz),(1,0,0),.46,"FAN_TURBINE",10)
+for xx in [tx-.46,tx,tx+.46]:
+ torus((xx,ty,tz),.56,.027,(1,0,0),teal,"FAN_TURBINE")
+ for zz in [tz-.54,tz+.54]:anchor((xx,ty+.075,zz),.026,"FAN_TURBINE")
+for xx in [tx-.42,tx+.42]:
+ for zz in [tz-.47,tz+.47]:
+  box((xx,.67,zz),(.34,.46,.30),teal,"FAN_TURBINE",.035)
+  box((xx,.47,zz),(.41,.09,.37),darksteel,"FAN_TURBINE")
+  anchor((xx,.54,zz),.025,"FAN_TURBINE")
+pipe((tx,1.87,tz),(tx,2.75,tz),.19,"FAN_TURBINE")
+flange((tx,2.14,tz),(0,1,0),.26,"FAN_TURBINE",8)
+tube([(tx,2.75,tz),(tx,3.0,tz),(tx,3.36,tz-.32),(tx,3.36,tz-1.35)],.16,steel,"FAN_TURBINE",3)
+cyl((tx+.64,ty,tz),(tx+.98,ty,tz),.12,bright,"FAN_TURBINE")
+for xx in [tx+.63,tx+.98]:torus((xx,ty,tz),.28,.024,(1,0,0),yellow,"FAN_TURBINE")
+for i in range(10):
+ aa=2*pi*i/10;pipe((tx+.63,ty+.28*cos(aa),tz+.28*sin(aa)),(tx+.98,ty+.28*cos(aa),tz+.28*sin(aa)),.014,"FAN_TURBINE",steel)
 # Condenser and feedwater skid visual equipment.
 cx,cz=6.4,3.25
 box((cx,.18,cz),(4.6,.31,2.65),base,"CONDENSER")
@@ -224,7 +225,7 @@ for i in range(24):
 sphere((px+.51,.9,pz),(.43,.58,.55),teal,"FEED_PUMP")
 pipe((px-.28,.83,pz),(px+.18,.83,pz),.12,"FEED_PUMP",bright)
 flange((px+.92,.9,pz),(1,0,0),.36,"FEED_PUMP")
-tube([(px+.9,.9,pz),(px+1.53,.9,pz),(px+1.80,1.4,pz),(px+1.8,1.6,3.80),(px+1.6,1.85,2.2),(-.8,1.85,2.2)],.16,teal,"FEED_LINE")
+tube([(px+.9,.9,pz),(.45,.9,pz),(1.7,.9,pz),(1.96,.95,pz-.25),(1.96,1.52,3.80),(1.1,1.85,2.2),(-.8,1.85,2.2)],.16,teal,"FEED_LINE")
 # Local transmitter station and cabinet, visual-only fittings.
 ix,iy,iz=-1.7,1.67,2.63
 box((ix,.12,iz),(.50,.14,.50),base,"LT")
@@ -264,7 +265,9 @@ for i in range(7):
  z=shz-.86+i*.285
  tube([(shx-.48,shy-.48,z),(shx-.48,shy+.25,z),(shx-.24,shy+.52,z),(shx+.24,shy+.52,z),(shx+.48,shy+.25,z),(shx+.48,shy-.48,z)],.055,bright,"SUPERHEATER",2)
 for xx in [shx-.49,shx+.49]:pipe((xx,shy-.62,shz-1.05),(xx,shy-.62,shz+1.05),.13,"SUPERHEATER",steel)
-box((shx+.64,shy,shz),(.08,1.42,2.15),darksteel,"SUPERHEATER",.015)
+# Open teaching-side frame keeps the visual tube bank visible; no representation of actual access.
+for yy in [shy-.64,shy+.64]:box((shx+.64,yy,shz),(.08,.12,2.15),darksteel,"SUPERHEATER",.015)
+for zz in [shz-1.02,shz+1.02]:box((shx+.64,shy,zz),(.08,1.42,.12),darksteel,"SUPERHEATER",.015)
 # Visual external steam / water line dressing and support, not a certified piping design.
 for zz in [-3.05,-1.52]:
  tube([(-6.72,6.9,zz),(-7.05,6.5,zz),(-7.17,5.9,zz),(-7.17,1.1,zz),(-6.85,.85,zz),(-6.55,.85,zz)],.14,steel,"STEAM_LINE",3)
@@ -289,26 +292,126 @@ for i in range(20):
  a=2*pi*i/20;o=box((ix2+.74,.93+.40*cos(a),iz2+.40*sin(a)),(.86,.075,.042),blue,"ID_FAN",.006);o.rotation_euler.x=-a
 box((ix2-.48,1.94,iz2),(.82,.77,.83),steel,"ID_FAN")
 box((ix2-.48,2.52,iz2-1.0),(.84,.72,2.2),steel,"ID_FAN",.04)
-# Generic fictional fuel-service visual skid, not a real fuel train or sequence.
-box((-2.15,.13,1.85),(2.46,.25,.52),base,"FUEL_VISUAL")
-pipe((-3.25,.70,1.85),(-.98,.70,1.85),.061,"FUEL_VISUAL",yellow)
-for xx in [-2.87,-2.25,-1.62]:
- for yy in [.70]:
-  cyl((xx-.11,yy,1.85),(xx+.11,yy,1.85),.095,steel,"FUEL_VISUAL")
-  flange((xx-.12,yy,1.85),(1,0,0),.12,"FUEL_VISUAL",6)
-  flange((xx+.12,yy,1.85),(1,0,0),.12,"FUEL_VISUAL",6)
-  box((xx,.86,1.85),(.19,.18,.17),darksteel,"FUEL_VISUAL")
-for xx in [-3.1,-1.12]:pipe((xx,.24,1.85),(xx,.67,1.85),.028,"FUEL_VISUAL",steel)
+# Distinct, recognizable educational valve bodies and observation instruments.
+# Layout and dimensions are fictional visual examples, not approved fuel train or BMS design.
+def control_valve(x,y,z,r,cat,paint):
+ cyl((x-.28,y,z),(x+.28,y,z),r*1.07,paint,cat,vertices=40)
+ sphere((x,y,z),(.22,r*1.45,r*1.25),paint,cat)
+ for xx in [x-.28,x+.28]:flange((xx,y,z),(1,0,0),r*1.57,cat,8)
+ cyl((x,y+r*.98,z),(x,y+r*1.70,z),r*.55,bright,cat)
+ for xx in [x-.09,x+.09]:box((xx,y+r*2.05,z),(.038,r*1.28,.10),paint,cat,.007)
+ cyl((x,y+r*1.79,z),(x,y+r*2.48,z),.027,bright,cat)
+ cyl((x,y+r*2.42,z),(x,y+r*2.57,z),r*1.30,paint,cat,vertices=48)
+ sphere((x,y+r*2.57,z),(r*1.31,r*.46,r*1.31),paint,cat,48)
+ torus((x,y+r*2.49,z),r*1.30,.019,(0,1,0),darksteel,cat)
+ for i in range(8):
+  aa=2*pi*i/8;anchor((x+r*1.14*cos(aa),y+r*2.5,z+r*1.14*sin(aa)),.017,cat)
+ box((x+.19,y+r*1.83,z+.14),(.19,.26,.13),darksteel,cat,.025)
+ for yy in [y+r*1.80,y+r*2.03]:
+  cyl((x+.25,yy,z+.21),(x+.25,yy,z+.25),.043,bright,cat,vertices=24)
+ tube([(x+.17,y+r*1.85,z+.2),(x+.39,y+r*2.14,z+.2),(x+.45,y+r*2.45,z+.08)],.013,bright,cat,2)
+def isolation_valve(x,y,z,r,cat,paint=red):
+ cyl((x-.21,y,z),(x+.21,y,z),r*1.34,steel,cat,vertices=40)
+ for xx in [x-.21,x+.21]:flange((xx,y,z),(1,0,0),r*1.7,cat,8)
+ cyl((x,y+r,z),(x,y+r*2.03,z),.044,bright,cat)
+ box((x,y+r*2.08,z),(.19,.13,.18),darksteel,cat,.02)
+ cyl((x-.22,y+r*2.53,z),(x+.22,y+r*2.53,z),r*.83,paint,cat,vertices=32)
+ box((x,y+r*3.21,z),(.14,.10,.12),darksteel,cat,.01)
+ box((x,y+r*3.26,z+.065),(.088,.065,.018),yellow,cat,.004)
+ box((x+.17,y+r*2.66,z+.10),(.105,.14,.084),darksteel,cat,.012)
+# Water control valve and visible positioner along the illustrative feedwater equipment.
+control_valve(1.04,.90,5.4,.16,"FEEDWATER_CONTROL",teal)
+box((1.04,.15,5.4),(.75,.24,.57),base,"FEEDWATER_CONTROL")
+for xx in [.65,1.47]:pipe((xx,.29,5.4),(xx,.77,5.4),.035,"FEEDWATER_CONTROL",steel)
+# Gas service teaching skid. Individual devices are recognizable, not a prescribed process sequence.
+box((-3.35,.13,2.05),(5.25,.24,.89),base,"FUEL_VISUAL")
+pipe((-5.67,.85,2.05),(-.92,.85,2.05),.09,"FUEL_VISUAL",yellow)
+for xx in [-5.42,-3.35,-1.12]:pipe((xx,.25,2.05),(xx,.75,2.05),.035,"FUEL_VISUAL",steel)
+control_valve(-4.97,.85,2.05,.13,"GAS_CONTROL",teal)
+for xx in [-3.90,-2.98]:isolation_valve(xx,.85,2.05,.125,"MAIN_GAS_VALVES",red)
+# Pilot hardware is shown separately as a compact educational component.
+box((-1.85,.16,2.64),(1.30,.26,.64),base,"PILOT_GAS")
+pipe((-2.37,.64,2.64),(-1.25,.64,2.64),.041,"PILOT_GAS",yellow)
+isolation_valve(-1.85,.64,2.64,.065,"PILOT_GAS",red)
+for xx in [-2.28,-1.38]:pipe((xx,.28,2.64),(xx,.60,2.64),.023,"PILOT_GAS",steel)
+# Field flame-scanner housing, viewing head and protected cable visual.
+scx,scy,scz=-3.10,2.75,1.04
+cyl((scx,scy,scz-.18),(scx,scy,scz+.12),.095,darksteel,"BE_FLAME",vertices=40)
+flange((scx,scy,scz-.11),(0,0,1),.13,"BE_FLAME",6)
+cyl((scx,scy,scz+.08),(scx,scy,scz+.29),.115,blue,"BE_FLAME",vertices=40)
+cyl((scx,scy,scz+.29),(scx,scy,scz+.33),.106,black,"BE_FLAME")
+tube([(scx,scy+.08,scz+.24),(scx+.23,scy+.14,scz+.32),(scx+.42,scy+.12,scz+.22)],.015,black,"BE_FLAME",2)
+# Field local control station face and standalone observation instruments (not real operating controls).
+lcx,lcy,lcz=-6.15,1.43,3.48
+box((lcx,.09,lcz),(.43,.14,.43),base,"LCS")
+box((lcx,.72,lcz),(.08,1.34,.08),darksteel,"LCS")
+box((lcx,lcy,lcz),(.39,.57,.18),blue,"LCS",.035)
+box((lcx,lcy,lcz+.11),(.31,.49,.045),grey,"LCS",.014)
+for yy,c in [(lcy+.13,green),(lcy-.04,red),(lcy-.19,yellow)]:
+ cyl((lcx,yy,lcz+.135),(lcx,yy,lcz+.174),.056,c,"LCS",vertices=32)
+for cat,x,y,z in [('FT_WATER',.25,1.33,5.4),('PT_GAS',-1.35,1.28,2.05),('AT_STACK',2.15,3.05,-6.98)]:
+ pipe((x,y-.26,z),(x,y-.08,z),.028,cat,bright)
+ cyl((x,y,z-.08),(x,y,z+.08),.112,blue,cat,vertices=40)
+ torus((x,y,z+.08),.109,.010,(0,0,1),bright,cat)
+ cyl((x,y,z+.08),(x,y,z+.093),.084,black,cat,vertices=40)
 # Connect visual steam-cycle condensate and feedwater sections so major equipment is not floating.
-tube([(7.22,.91,-1.05),(7.22,.97,-.7),(7.22,1.12,.25),(6.8,1.1,1.0),(6.25,1.10,2.1),(6.35,1.10,2.55)],.24,steel,"CONDENSATE_LINE",3)
+tube([(4.2,1.10,3.25),(3.85,1.1,3.25),(3.55,1.07,3.8),(3.55,.91,4.7),(3.05,.91,4.7)],.18,steel,"CONDENSATE_LINE",3)
 tube([(-.8,1.85,2.2),(-.45,1.85,1.62),(0.55,1.85,.68),(1.05,1.85,-1.69),(1.05,1.85,-1.92)],.16,teal,"FEED_LINE",3)
 tube([(-5.1,2.66,1.62),(-4.95,2.35,1.65),(-4.7,2.28,1.6),(-4.45,2.28,1.6)],.33,steel,"AIR_DUCT",3)
 # Additional generic field instrumentation, local display bodies and pipe positions.
-for cat,x,y,z in [('PT_STEAM',-2.0,7.92,-1.47),('FT_AIR',-7.65,4.43,3.14),('BE_FLAME',-3.10,2.75,1.04)]:
+for cat,x,y,z in [('PT_STEAM',-2.0,7.92,-1.47),('FT_AIR',-7.65,4.43,3.14)]:
  pipe((x,y-.24,z),(x,y-.08,z),.032,cat,bright)
  cyl((x,y,z-.07),(x,y,z+.075),.125,blue,cat,vertices=40)
  torus((x,y,z+.075),.119,.010,(0,0,1),bright,cat)
  cyl((x,y,z+.075),(x,y,z+.092),.098,black,cat,vertices=40)
+
+# Original visual dressing for a lived-in industrial yard, isolated from any actual installation.
+# The open rear rack provides industrial silhouette and recognizable steelwork, not a functional network.
+for x in [-13,-8,-3,2,7,12]:
+ for z in [-11.05,-13.05]:
+  box((x,.09,z),(.54,.16,.52),base,"PIPE_RACK",.04)
+  box((x,2.60,z),(.17,5.10,.19),darksteel,"PIPE_RACK",.02)
+  box((x,5.13,z),(.34,.13,.31),steel,"PIPE_RACK")
+ for y in [3.38,5.05]:box((x,y,-12.05),(.18,.23,2.32),darksteel,"PIPE_RACK")
+for y in [3.38,5.05]:
+ for z in [-11.05,-13.05]:box((-.5,y,z),(25.5,.18,.19),darksteel,"PIPE_RACK",.01)
+for x in [-13,-3,7]:
+ for z in [-13.05]:
+  pipe((x,.45,z),(x+5,4.94,z),.055,"PIPE_RACK",darksteel)
+  pipe((x,4.94,z),(x+5,.45,z),.055,"PIPE_RACK",darksteel)
+for z,r,mm in [(-11.32,.19,steel),(-11.83,.26,steel),(-12.47,.15,teal),(-12.82,.10,steel)]:
+ pipe((-14,3.62,z),(13.5,3.62,z),r,"PIPE_RACK",mm)
+ for x in [-12.5,-8,-3,2,7,12]:torus((x,3.62,z),r+.007,.015,(1,0,0),bright,"PIPE_RACK")
+for z,r in [(-11.48,.21),(-12.18,.15),(-12.73,.13)]:
+ pipe((-14,5.32,z),(13.5,5.32,z),r,"PIPE_RACK")
+ for x in [-11,-7,-2.5,2.3,8,12.5]:torus((x,5.32,z),r+.01,.011,(1,0,0),bright,"PIPE_RACK")
+# Ground and access area markings are visible art, not safe-work instructions.
+for x in [-13.7,-12.1,12.1,13.7]:
+ for z in [8.55,10.25]:
+  box((x,.004,z),(1.25,.013,.09),yellow,"YARD",0)
+for i in range(7):box((.6+i*.33,.004,10.1),(.17,.013,1.0),white,"YARD",0)
+for x,z in [(-7.8,8.5),(-3.8,8.5),(3.5,8.5),(11.9,7.0)]:
+ cyl((x,.025,z),(x,.76,z),.065,yellow,"YARD",vertices=24)
+ cyl((x,.44,z),(x,.56,z),.068,black,"YARD",vertices=24)
+ box((x,.023,z),(.17,.04,.17),darksteel,"YARD",.008)
+# Adjacent steam drive casing inspection detail.
+for xx in [tx-.46,tx+.40]:
+ box((xx,1.64,tz+.46),(.15,.14,.14),darksteel,"FAN_TURBINE",.018)
+ cyl((xx,1.71,tz+.47),(xx,1.82,tz+.47),.036,bright,"FAN_TURBINE",vertices=24)
+ tube([(xx,1.82,tz+.47),(xx,1.91,tz+.62),(xx,1.62,tz+.74),(xx,.48,tz+.74)],.014,black,"FAN_TURBINE",2)
+# Fan external casting and flange fasteners, motor terminal housing and pedestal.
+for x,z in [(fanx+.56,fanz-.55),(fanx+.56,fanz+.55)]:
+ box((x,.54,z),(.72,.24,.38),blue,"FD_FAN",.045)
+ for dx in [-.2,.2]:anchor((x+dx,.69,z),.028,"FD_FAN")
+for i in range(14):
+ a=2*pi*i/14;y=fany+.22+.88*cos(a);z=fanz+.88*sin(a)
+ cyl((fanx+1.34,y,z),(fanx+1.49,y,z),.036,bright,"FD_FAN",vertices=6)
+box((fanx-.88,1.89,fanz+.04),(.58,.24,.39),teal,"FAN_MOTOR",.04)
+for dx in [-.19,.19]:
+ for dz in [-.13,.13]:anchor((fanx-.88+dx,2.02,fanz+.04+dz),.022,"FAN_MOTOR")
+# Cutaway-side tube-bank highlights: physical frame and original inspection labels are educational art.
+for y in [1.65,4.95]:
+ for z in [fz-1.15,fz+1.15]:cyl((fx-2.98,y,z),(fx-2.89,y,z),.035,bright,"WATER_WALL",vertices=6)
 
 # Join objects by component/material for efficient WebGL and original authoring metadata.
 groups={}
@@ -327,4 +430,3 @@ for cat,os in groups.items():
 out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/boiler-preview.glb'
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_apply=True,export_yup=True,export_materials='EXPORT',export_animations=False)
 print('SA ORIGINAL BOILER SAMPLE',len(groups),'component groups',len(bpy.data.objects),'objects',out)
-
