@@ -87,6 +87,7 @@ const items={
     "youtube": "5qxenj3NpE0"
   }
 };
+Object.assign(items,{"bn-probes":{"title":"Proximity Probes and Other Sensors","maker":"Bently Nevada · Baker Hughes","url":"https://www.youtube.com/watch?v=4dfgGg0lJoI","youtube":"4dfgGg0lJoI"},"bn3500":{"title":"Introduction to 3500","maker":"Bently Nevada · Baker Hughes","url":"https://www.youtube.com/watch?v=mACErK4rtFw","youtube":"mACErK4rtFw"},"bn-phase":{"title":"Everything you ever wanted to know about Keyphasors","maker":"Bently Nevada · Baker Hughes","url":"https://www.youtube.com/watch?v=C3-l0jYMAXE","youtube":"C3-l0jYMAXE"}});
 const live=new Set();
 function n(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
 function stopAll(){for(const stop of Array.from(live))stop(false)}
