@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SA Engineering | Signal Path Workshop</title><link rel="stylesheet" href="/immersive/loop-lab.css"><script type="importmap">{"imports":{"three":"/vendor/three-r185/three.module.min.js"}}</script></head><body><main class="loop-shell"><nav class="loop-top"><a href="/immersive/">← Immersive plant</a><span>Designed &amp; Developed by Shaker Alharbi</span></nav><div id="loopHost" aria-label="Signal path workshop"></div></main><script type="module">
+import {mountLoopLab} from './loop-lab-ui.mjs';import {createLoopNetwork} from './loop-network.mjs';import {createLoopWorld} from './loop-lab-world.js';
+let world=null;const network=createLoopNetwork(),lab=mountLoopLab(document.querySelector('#loopHost'),network,{onFocusTerminal:id=>world?.focusTerminal(id),onStage:id=>world?.focusStage(id),onChange:(s,v)=>world?.sync(s,v)});
+try{world=createLoopWorld(lab.canvas,{onPick:id=>lab.selectTerminal(id),onWire:id=>lab.selectWire(id)});lab.draw();}catch(error){lab.canvas.dataset.renderer='unavailable';lab.fallback.hidden=false;}
+let last=performance.now();const timer=setInterval(()=>{const now=performance.now(),dt=Math.min(.25,(now-last)/1000);last=now;const p=network.snapshot().process;if(!document.hidden&&(p.pump||p.valve>0))lab.advance(dt);},250);
+window.addEventListener('pagehide',()=>{clearInterval(timer);world?.dispose();},{once:true});
+</script></body></html>

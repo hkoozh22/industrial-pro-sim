@@ -1,0 +1,68 @@
+name: Multi-stage signal network acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['public/immersive/loop-*','public/immersive/wire-rig-core.mjs','tests/loop-network.mjs','.github/workflows/loop-network.yml']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  loop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/loop-network.mjs
+      - run: npm install --no-save playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - name: Real 3D terminal focus and fallback graph/SCADA
+        run: |
+          set -eu
+          python -m http.server 8125 --directory public >/tmp/loop-server.log 2>&1 &
+          node <<'NODE'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          (async()=>{
+            const url='http://127.0.0.1:8125/immersive/loop-lab.html';
+            const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const page=await browser.newPage({viewport:{width:1200,height:900}});page.setDefaultTimeout(60000);
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8125/')?r.continue():r.abort());
+            await page.goto(url);const canvas=page.locator('canvas'),host=page.locator('#loopHost');await page.locator('canvas[data-rendered=true][data-renderer=webgl2]').waitFor({timeout:90000});
+            await page.screenshot({path:'loop-bay-overview.png'});
+            await page.getByRole('button',{name:'Inspect terminal level.source',exact:true}).click();
+            assert.equal(await canvas.getAttribute('data-focus-stage'),'field');assert.equal(await canvas.getAttribute('data-focus-terminal'),'level.source');
+            assert.match(await host.locator('[data-meter]').textContent(),/10\.4 mA/);
+            await page.getByRole('button',{name:'Select wire tool',exact:true}).click();
+            async function physical(id){const b=await canvas.boundingBox(),p=JSON.parse(await canvas.getAttribute('data-terminal-targets'))[id];assert.ok(p,id+' projected');await page.mouse.click(b.x+p[0],b.y+p[1]);await page.waitForFunction(id=>document.querySelector('canvas').dataset.pickedTerminal===id,id);}
+            await physical('level.source');await page.getByRole('button',{name:'Focus Junction box',exact:true}).click();await page.waitForTimeout(300);await physical('jb.A01.L');
+            assert.equal(await host.getAttribute('data-loop-wires'),'1');assert.equal(await canvas.getAttribute('data-focus-stage'),'jb');await page.getByRole('button',{name:'Select meter tool',exact:true}).click();await page.getByRole('button',{name:'Inspect terminal mc.A01.L',exact:true}).click();assert.equal(await host.locator('[data-meter]').textContent(),'OPEN_PATH');assert.equal(await canvas.getAttribute('data-focus-stage'),'mc');
+            await page.screenshot({path:'loop-bay-terminal-focus.png',fullPage:true});assert.deepEqual(errors,[]);await browser.close();
+            const fallback=await chromium.launch({headless:true,args:['--disable-webgl']});
+            const fp=await fallback.newPage({viewport:{width:1280,height:1000}});fp.setDefaultTimeout(60000);const errs=[];fp.on('pageerror',e=>errs.push(e.message));await fp.goto(url);const lab=fp.locator('#loopHost');await fp.locator('canvas[data-renderer=unavailable]').waitFor({timeout:30000});
+            await fp.getByRole('button',{name:'Select wire tool',exact:true}).click();
+            const channels=[
+              ['Show 4–20 mA channels','Select LT-701 · Level','A01','level.source','input.level'],
+              ['Show Digital input channels','Select LCS-701 · Command','D01','local.source','input.local'],
+              ['Show Digital input channels','Select P-701 · Feedback','D02','pump.feedback','input.feedback'],
+              ['Show Digital output channels','Select P-701 · Output','O01','pump.command','output.pump'],
+              ['Show Digital output channels','Select LV-701 · Output','O02','valve.command','output.valve']];
+            for(const [type,name,tag,field,plc] of channels){await fp.getByRole('button',{name:type,exact:true}).click();await fp.getByRole('button',{name,exact:true}).click();const pairs=[[field,'jb.'+tag+'.L'],['jb.'+tag+'.R','mc.'+tag+'.L'],['mc.'+tag+'.R','sc.'+tag+'.L'],['sc.'+tag+'.R',plc]];for(const [a,b] of pairs){await fp.getByRole('button',{name:'Inspect terminal '+a,exact:true}).click();await fp.getByRole('button',{name:'Inspect terminal '+b,exact:true}).click();}}
+            assert.equal(await lab.getAttribute('data-loop-wires'),'20');assert.equal(await lab.getAttribute('data-loop-paths'),'5');await fp.getByRole('button',{name:'Loop Local start',exact:true}).click();await fp.getByRole('button',{name:'Advance loop model five seconds',exact:true}).click();assert.equal(await lab.getAttribute('data-loop-pump'),'true');assert.ok(Number(await lab.getAttribute('data-loop-flow'))>8);
+            await fp.getByRole('button',{name:'Show 4–20 mA channels',exact:true}).click();await fp.getByRole('button',{name:'Select meter tool',exact:true}).click();await fp.getByRole('button',{name:'Inspect terminal input.level',exact:true}).click();assert.match(await lab.locator('[data-meter]').textContent(),/mA/);await fp.screenshot({path:'loop-network-running.png',fullPage:true});
+            await fp.getByRole('button',{name:'Select loop wire L3',exact:true}).click();await fp.getByRole('button',{name:'Remove selected loop wire',exact:true}).click();await fp.getByRole('button',{name:'Confirm loop wire removal',exact:true}).click();
+            assert.equal(await lab.getAttribute('data-loop-fault'),'true');assert.equal(await lab.getAttribute('data-loop-pump'),'false');assert.equal(await lab.getAttribute('data-loop-flow'),'0');
+            await fp.getByRole('button',{name:'Inspect terminal input.level',exact:true}).click();assert.equal(await lab.locator('[data-meter]').textContent(),'OPEN_PATH');await fp.getByRole('button',{name:'Inspect terminal mc.A01.R',exact:true}).click();assert.match(await lab.locator('[data-meter]').textContent(),/mA/);
+            await fp.screenshot({path:'loop-network-fault.png',fullPage:true});await fp.getByRole('button',{name:'Undo last loop connection change',exact:true}).click();assert.equal(await lab.getAttribute('data-loop-wires'),'20');assert.equal(await lab.getAttribute('data-loop-pump'),'false');await fp.getByRole('button',{name:'Reset loop fault',exact:true}).click();await fp.getByRole('button',{name:'Loop Local start',exact:true}).click();assert.equal(await lab.getAttribute('data-loop-pump'),'true');assert.deepEqual(errs,[]);
+            const mobile=await fallback.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});await mobile.goto(url);await mobile.locator('canvas[data-renderer=unavailable]').waitFor();assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await mobile.locator('.loop-scroll').evaluate(e=>e.scrollWidth>e.clientWidth),true);await mobile.getByRole('button',{name:'Select wire tool',exact:true}).tap();await mobile.getByRole('button',{name:'Inspect terminal level.source',exact:true}).tap();await mobile.getByRole('button',{name:'Inspect terminal jb.A01.L',exact:true}).tap();assert.equal(await mobile.locator('#loopHost').getAttribute('data-loop-wires'),'1');await mobile.screenshot({path:'loop-network-mobile.png',fullPage:true});await fallback.close();
+            console.log('PASS: actual spatial diagram-to-terminal focus and physical picks, 20 multi-stage links, live shared controller, analog continuity fault localization, meter, undo/reset, mobile and no-WebGL fallback.');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loop-network-acceptance
+          path: loop-*.png
+          if-no-files-found: warn
