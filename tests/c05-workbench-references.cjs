@@ -150,3 +150,69 @@ const speed=WF[31](3000,60,3000);check(speed,'Shaft speed',3000,'w32');check(spe
 // w33: four 1000 kg cells in parallel, 2 mV/V x 10 V => 20 mV span, not 80.
 const load=WF[32](1000,2,10,4,10.5,.5,200);check(load,'Nominal full-scale signal',20,'w33');check(load,'Estimated gross',2000,'w33');check(load,'Estimated net',1800,'w33');
 console.log('PASS 19 additional workbench field-basis, endpoint and adverse-condition cases');
+
+
+// Third field-basis batch — the remaining 13 workbenches.
+// NIST Monograph 175 Appendix B tables B2.1.1–B9.1.1 (mV, ITS-90, 0°C ref).
+// https://nvlpubs.nist.gov/nistpubs/Legacy/MONO/nistmonograph175.pdf
+// Independently tabulated reference junction (40°C), hot junction (100°C)
+// and rounded raw terminal EMF = E(hot)-E(reference). B uses 50°C/1000°C.
+// Tolerances cover rounded 1 µV table resolution; not sensor accuracy.
+const cjcCases=[
+ [10,'K',40,100,1.612,4.096,0,200],
+ [11,'J',40,100,2.059,5.269,0,200],
+ [12,'T',40,100,1.612,4.279,0,200],
+ [13,'E',40,100,2.420,6.319,0,200],
+ [14,'N',40,100,1.065,2.774,0,200],
+ [15,'R',40,100,.232,.647,0,200],
+ [16,'S',40,100,.235,.646,0,200],
+ [17,'B',50,1000,.002,4.834,500,1500]
+];
+for(const [i,type,cj,hot,eCold,eHot,lo,hi] of cjcCases){
+ const z=WF[i](lo,hi,cj,eHot-eCold);
+ near(metric(z,'Cold junction equivalent'),eCold,.00051,'w'+(i+1)+' '+type+' CJC µV rounding');
+ near(metric(z,'Compensated EMF'),eHot,.00051,'w'+(i+1)+' '+type+' compensated');
+ near(metric(z,'Calculated temperature'),hot,.25,'w'+(i+1)+' '+type+' inversion');
+ near(metric(z,'Expected linear output'),12,.025,'w'+(i+1)+' '+type+' midspan current');
+ near(z.rows[2][2],eHot,.00051,'w'+(i+1)+' '+type+' row zero-reference');
+ near(z.rows[2][3],eHot-eCold,.0011,'w'+(i+1)+' '+type+' row raw terminal EMF');
+ assert.throws(()=>WF[i](hi,lo,cj,eHot-eCold));
+}
+assert.throws(()=>WF[17](250,1500,0,0),'Type B rejects ambiguous low-temperature inverse');
+const negT=WF[12](-100,100,40,-3.379-1.612);
+near(metric(negT,'Calculated temperature'),-100,.25,'w13 T negative terminal EMF');
+console.log('PASS 8 nonzero-reference ITS-90 thermocouple workbenches');
+// w34: pressure ratio preserves water fraction, partial pressure changes with absolute pressure.
+const moisture=WF[33](0,2,1);
+check(moisture,'Water vapor fraction',3056.05,'w34');
+check(moisture,'Target water vapor pressure',305.605,'w34');
+assert.ok(metric(moisture,'Target dew/frost point')<0,'w34 pressure reduction lowers dew/frost point');
+const mt=metric(moisture,'Target dew/frost point'),round=WF[33](mt,1,2);
+near(metric(round,'Target dew/frost point'),0,.002,'w34 round-trip pressure basis');
+assert.throws(()=>WF[33](50,.1,1),'w34 invalid vapor fraction');
+assert.throws(()=>WF[33](-60,100,.1),'w34 unsupported inverse range');
+// w35: signed average, normalized absolute/RMS, trapezoidal IAE and output samples counted separately.
+const perf=WF[34](0,200,80,5,70,80,90,100,60,0,30,60,100,50);
+check(perf,'Mean signed error',0,'w35');check(perf,'Mean absolute error',6,'w35');
+check(perf,'RMSE',Math.sqrt(200)/2,'w35');check(perf,'Approximate IAE',225,'w35');check(perf,'Samples at output limits',2,'w35');
+assert.deepEqual(perf.rows.map(r=>r[0]),[0,5,10,15,20]);assert.throws(()=>WF[34](200,0,80,5,70,80,90,100,60,0,30,60,100,50));
+// w36: wet reference head offset, independent process level falls 1 m; observed DP includes +1 kPa residual.
+const dpRef=WF[35](1000,1000,1,1000,3,2,0,1,-g+1,.5);
+check(dpRef,'Expected DP A',0,'w36');check(dpRef,'Expected DP B',-g,'w36');check(dpRef,'Expected DP change',-g,'w36');
+check(dpRef,'Residual change',1,'w36');check(dpRef,'Equivalent additional LP pressure change',-1,'w36');
+assert.equal(metric(dpRef,'Comparison'),'REVIEW DISCREPANCY');
+assert.equal(metric(WF[35](1000,1000,1,1000,3,2,0,1,-g,.5),'Comparison'),'WITHIN ENTERED THRESHOLD');
+// w37: TX engineering 0–200 vs DCS −50–50; same current, stage-specific span.
+const chain=WF[36](100,100,0,200,12,12,-50,50,2,1);
+check(chain,'Expected transmitter current',12,'w37');check(chain,'Measured current equivalent',100,'w37');
+check(chain,'Raw channel equivalent',0,'w37');check(chain,'Display residual',2,'w37');check(chain,'Stages outside entered threshold',1,'w37');
+assert.equal(metric(chain,'TX/DCS range comparison'),'DIFFERENT NUMERIC ENDPOINTS');
+assert.deepEqual(chain.rows.map(r=>r[5]),['WITHIN THRESHOLD','WITHIN THRESHOLD','WITHIN THRESHOLD','REVIEW']);
+assert.throws(()=>WF[36](100,100,200,0,12,12,-50,50,2,1));
+// w38: demand, feedback and independently measured travel differ; never equate demand with travel.
+const stroke=WF[37](20,20,20,20,70,65,45,43,2);
+check(stroke,'Command change',50,'w38');check(stroke,'Demand change',45,'w38');
+check(stroke,'Independent travel change',23,'w38');check(stroke,'Final position deviation',-22,'w38');
+check(stroke,'Feedback deviation from independent B',2,'w38');
+assert.deepEqual(stroke.rows.map(r=>r[4]),['REVIEW','REVIEW','WITHIN THRESHOLD','REVIEW']);
+console.log('PASS 13 remaining workbench non-default field-basis cases (38/38 covered in cumulative batches; no independent A04 certification)');
