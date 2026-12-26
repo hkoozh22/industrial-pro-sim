@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from '/vendor/three-r185/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from '/vendor/three-r185/addons/loaders/DRACOLoader.js';
+import {KTX2Loader} from '/vendor/three-r185/addons/loaders/KTX2Loader.js';
+import {MeshoptDecoder} from '/vendor/three-r185/addons/libs/meshopt_decoder.module.js';
 import {loadPhotographicMaterials,loadPhotographicSky} from '../photographic-materials.js';
 import {makeIndustrialSurfaces} from './surface-detail.js';
 import {createWaterRig,endpoints,colors} from '../wire-rig-core.mjs';
@@ -75,6 +77,27 @@ function decoratePipework(pipeKit,powerKit){
  // Supported rack at the back; paired real-model flanges add scale and visual depth.
  for(const x of [-7.6,-2.6,2.6,7.6]){pedestal(x,-6.65,3.15);box([x,3.17,-6.65],[.28,.16,1.45],paint);}
  for(const z of [-6.25,-7.05])for(let x=-8;x<7.9;x+=3.16)exactPipe('pipe02',[x,3.35,z],[Math.min(x+3.15,8),3.35,z],1.32);
+
+ // Original visual-only manifold tubing routes continue to mock vessel ports;
+ // do not treat this as a real impulse-line or field wiring installation design.
+ const stainless=new THREE.MeshStandardMaterial({color:0xa4b0b4,metalness:.78,roughness:.31});
+ function bolt(p,r,len,mat,axis='z',segments=6){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,segments),mat);if(axis==='z')m.rotation.x=Math.PI/2;else if(axis==='x')m.rotation.z=Math.PI/2;return object(m,p);}
+ curved([[1.405,.75,2.55],[1.13,.75,2.41],[.8,.79,1.74],[.63,.92,.80],[.3,1.16,-.20],[-.51,1.26,-1.03],[-.81,1.35,-1.20]],.010,stainless);
+ curved([[1.635,.75,2.55],[1.42,.78,2.40],[1.08,.82,1.70],[.91,1.12,.56],[.75,1.55,-.26],[-.22,2.45,-.78],[-.70,2.86,-1.22]],.010,stainless);
+ for(const [p,y] of [[[ -.81,1.35,-1.20],1.35],[[-.70,2.86,-1.22],2.86]]){bolt([p[0],y,p[2]],.035,.08,steel,'z',12);bolt([p[0],y,p[2]+.055],.021,.046,stainless);}
+ // Visible compression fittings and small clamp handles on the fictional manifold.
+ for(const x of [1.86,2,2.14]){bolt([x,1.125,3.31],.027,.053,stainless);bolt([x,1.125,3.347],.015,.04,paint,'z',12);box([x,1.125,3.372],[.066,.013,.015],stainless);}
+ // More legible and individually modelled terminal strip insert, no real conductor map.
+ // It is visually attached to the existing opening virtual JB.
+ const ivory=new THREE.MeshStandardMaterial({color:0xaab4a9,roughness:.65}),blueTerm=new THREE.MeshStandardMaterial({color:0x365c8e,roughness:.56}),orangeTerm=new THREE.MeshStandardMaterial({color:0xc58539,roughness:.57});
+ box([4.7,1.44,2.928],[.37,.57,.006],paint);
+ for(let i=0;i<12;i++){const y=1.184+i*.0465,mat=i===0?orangeTerm:i===11?blueTerm:ivory;
+  box([4.7,y,2.940],[.30,.039,.016],mat);
+  for(const x of [4.615,4.785]){box([x,y,2.951],[.071,.027,.010],zinc);bolt([x,y,2.956],.012,.006,stainless,'z',12);box([x,y,2.960],[.018,.002,.001],rubber);}
+ }
+ const labels=document.createElement('canvas');labels.width=128;labels.height=768;const lc=labels.getContext('2d');lc.fillStyle='#e6e5d9';lc.fillRect(0,0,128,768);lc.font='bold 42px monospace';lc.textAlign='center';lc.fillStyle='#21343b';for(let i=0;i<12;i++){lc.fillText(String(12-i).padStart(2,'0'),64,47+i*64);lc.fillRect(0,i*64,128,2);}
+ const labelTex=new THREE.CanvasTexture(labels);labelTex.colorSpace=THREE.SRGBColorSpace;const strip=new THREE.Mesh(new THREE.PlaneGeometry(.05,.558),new THREE.MeshBasicMaterial({map:labelTex}));strip.position.set(4.7,1.44,2.958);decor.add(strip);
+
  // Dress the instrument cable inside a supported raceway, not over the walking area.
  const loose=root.getObjectByName('CABLE');if(loose)loose.visible=false;
  for(const x of [2.77,3.72,4.5])pedestal(x,2.63,.47);
@@ -89,6 +112,23 @@ function decoratePipework(pipeKit,powerKit){
 async function installLicensedProps(){
  const loader=new GLTFLoader();const results=await Promise.allSettled([loader.loadAsync('./props/modular_industrial_pipes_01.glb'),loader.loadAsync('./props/power_box_01.glb')]);
  if(results.every(r=>r.status==='fulfilled')){decoratePipework(results[0].value.scene,results[1].value.scene);app.dataset.propsStatus='ready';}else app.dataset.propsStatus='fallback';
+}
+
+
+async function installIndustrialContext(){
+ // CC0 pinned tevy background set, downloaded locally. Decorative only; no live process I/O.
+ // A low-detail distant context preserves field-device focus and mobile performance.
+ try{
+  const ktx=new KTX2Loader().setTranscoderPath('/vendor/three-r185/addons/libs/basis/').setWorkerLimit(1).detectSupport(renderer);
+  const loader=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder);
+  const model=await loader.loadAsync('./props/refinery-context-v2-lod1.glb');ktx.dispose();
+  const art=model.scene;
+  for(const name of ['flare_flame','flare_flame_card','flare_lights']){const n=art.getObjectByName(name);if(n)n.visible=false;}
+  const set=new THREE.Group();set.name='DISTANT_CC0_INDUSTRIAL_CONTEXT';scene.add(set);
+  function place(x,z,yaw,scale){const o=art.clone(true);o.scale.setScalar(scale);o.rotation.y=yaw;o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o);const center=b.getCenter(new THREE.Vector3());o.position.set(x-center.x,-.18-b.min.y,z-center.z);o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=true;}});set.add(o);}
+  place(-25,-35,.22,.77);place(29,-43,-1.15,.86);
+  app.dataset.contextStatus='ready';app.dataset.contextUnits='2';
+ }catch(e){console.warn('Optional industrial context unavailable',e);app.dataset.contextStatus='fallback';}
 }
 
 function installFlowMarkers(){
@@ -139,7 +179,7 @@ async function begin(){try{
  const results=await Promise.allSettled([loadPhotographicMaterials(renderer),loadPhotographicSky(renderer)]);
  if(results[0].status==='fulfilled'){photo=results[0].value;const mats=new Set();root.traverse(o=>{if(o.isMesh&&!mats.has(o.material)){mats.add(o.material);const n=o.material.name;if(n==='CONCRETE_FLOOR')photo.apply(o.material,'floor',[4.5,4.1],.57);else if(n==='CONCRETE_BASE')photo.apply(o.material,'base',[1,1],.45);else if(n==='ROAD ASPHALT')photo.apply(o.material,'road',[7,2],.65);}});app.dataset.photo='ready';}else app.dataset.photo='fallback';
  if(results[1].status==='fulfilled'){sky=results[1].value;scene.background=sky.sky;scene.backgroundIntensity=1.08;scene.environment=sky.environment.texture;scene.environmentIntensity=.74;app.dataset.sky='ready';}else app.dataset.sky='fallback';
- await installLicensedProps();installLabels();installFlowMarkers();resize();window.addEventListener('resize',()=>{resize();select(selected,!$('detail').hidden);});app.dataset.meshes=String(meshes);app.dataset.ready='true';app.dataset.model='original-glb';app.dataset.finish='industrial-pbr';renderer.shadowMap.needsUpdate=true;ready=true;$('loader').hidden=true;select('overview');requestAnimationFrame(tick);
+ await installLicensedProps();installLabels();installFlowMarkers();resize();window.addEventListener('resize',()=>{resize();select(selected,!$('detail').hidden);});app.dataset.meshes=String(meshes);app.dataset.ready='true';app.dataset.model='original-glb';app.dataset.finish='industrial-pbr';renderer.shadowMap.needsUpdate=true;ready=true;$('loader').hidden=true;select('overview');requestAnimationFrame(tick);installIndustrialContext();
  }catch(e){console.error('Field preview could not render',e);$('loading').textContent='The original 3D sample requires hardware-accelerated WebGL.';$('fallback').hidden=false;app.dataset.ready='false';}}
 begin();
 

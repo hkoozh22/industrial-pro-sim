@@ -40,6 +40,24 @@ jobs:
           names={n['name'] for n in j['nodes']}
           assert {'LT','PUMP','VALVE','JB','DOOR','VESSEL','ROTOR','GROUND','BACKGROUND'}<=names
           print('Original fictional sample',len(b),'bytes',hashlib.sha256(b).hexdigest())
+          props=Path('public/immersive/field-preview/props')
+          pm=json.loads((props/'sources.json').read_text())
+          assert pm['license']=='CC0' and len(pm['models'])==2
+          for item in pm['models']:
+              data=(props/item['file']).read_bytes()
+              assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256']
+              assert data[:4]==b'glTF' and len(data)==struct.unpack_from('<I',data,8)[0]
+          root=Path('public/vendor/three-r185/addons')
+          dm=json.loads((root/'libs/draco/SOURCE.json').read_text())
+          for item in dm['sources']:
+              data=(root/item['path']).read_bytes()
+              assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256']
+          context=json.loads((props/'context-source.json').read_text())
+          data=(props/context['asset']).read_bytes()
+          assert context['license']=='CC0 1.0' and len(data)==context['bytes'] and hashlib.sha256(data).hexdigest()==context['sha256']
+          for item in context['viewer_dependencies']['sources']:
+              dep=(root/item['path']).read_bytes()
+              assert len(dep)==item['bytes'] and hashlib.sha256(dep).hexdigest()==item['sha256']
           PY
           node --input-type=module --check < public/immersive/field-preview/field.js
       - run: npm install --no-save playwright@1.52.0
@@ -66,7 +84,7 @@ jobs:
               page.on('response',r=>{if(r.ok())requests.push(r.url())});
               await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')||r.request().url().startsWith('blob:')?r.continue():r.abort());
               await page.goto(url,{waitUntil:'domcontentloaded'});
-              const app=page.locator('#app[data-ready=true][data-model=original-glb][data-photo=ready][data-sky=ready][data-finish=industrial-pbr][data-props-status=ready]');await app.waitFor();assert.ok(Number(await app.getAttribute('data-props'))>=20);
+              const app=page.locator('#app[data-ready=true][data-model=original-glb][data-photo=ready][data-sky=ready][data-finish=industrial-pbr][data-props-status=ready]');await app.waitFor();assert.ok(Number(await app.getAttribute('data-props'))>=20);await page.locator('#app[data-context-status=ready][data-context-units="2"]').waitFor({timeout:120000});assert.ok(requests.some(x=>x.endsWith('refinery-context-v2-lod1.glb')));
               await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.frame)>2);
               assert.equal(await app.getAttribute('data-meshes'),'64');assert.equal(await app.getAttribute('data-pump'),'true');assert.ok(Number(await app.getAttribute('data-flow'))>0);
               assert.ok(requests.some(x=>x.endsWith('field.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));assert.ok(requests.some(x=>x.endsWith('modular_industrial_pipes_01.glb')));assert.ok(requests.some(x=>x.endsWith('power_box_01.glb')));
