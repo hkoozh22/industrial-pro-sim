@@ -200,3 +200,7 @@ body.instrument-console,body.instrument-cad{background-color:#e4eef0;background-
 .flowStationScene.plantExpanded .plantViewport{min-height:400px}
 @media(min-width:1050px){.flowStationScene.plantExpanded .flowFieldGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.flowStationScene.plantExpanded .plantViewport{min-height:456px}}
 @media(max-width:600px){.flowStationScene .plantPIDTerms{font-size:11px!important}.flowStationScene.plantExpanded .plantViewport{min-height:300px}.flowFieldBar{gap:5px}.flowCalcStatus{flex-basis:100%}.flowFieldBar .chip{flex:1;white-space:nowrap}}
+
+/* Signal comparison station uses the same compact field and control treatment. */
+.signalStationScene .plantTag{max-width:118px}.signalStationScene .plantTagValue{line-height:1.15}.signalStationScene .flowFieldGrid>.field{align-content:start}.signalStationScene .plantViewport{height:clamp(360px,43vw,485px)}
+@media(max-width:600px){.signalStationScene .plantTag{max-width:83px}.signalStationScene .plantTagValue{font-size:8px}.signalStationScene .plantViewport{height:350px}}
