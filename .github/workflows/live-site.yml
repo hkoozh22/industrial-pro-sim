@@ -2,7 +2,7 @@ name: Live site verification
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'public/library-photos/**', 'public/cad/**', 'public/instrument-theme.css', 'public/rack-lab.js', 'public/loop-lab.js', 'public/plant-scene.js', 'public/learning-video.js', '.github/workflows/live-site.yml']
+    paths: ['index.html', 'public/library-photos/**', 'public/cad/**', 'public/instrument-theme.css', 'public/rack-lab.js', 'public/loop-lab.js', 'public/plant-scene.js', 'public/machine-scene.js', 'public/learning-video.js', '.github/workflows/live-site.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +28,7 @@ jobs:
             verify_file public/rack-lab.js /rack-lab.js || return 1
             verify_file public/loop-lab.js /loop-lab.js || return 1
             verify_file public/plant-scene.js /plant-scene.js || return 1
+            verify_file public/machine-scene.js /machine-scene.js || return 1
             verify_file public/instrument-theme.css /instrument-theme.css || return 1
             verify_file public/cad/index.html /cad/ || return 1
             verify_file public/cad/viewer.js /cad/viewer.js || return 1
