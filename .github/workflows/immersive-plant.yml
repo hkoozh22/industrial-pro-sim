@@ -49,7 +49,7 @@ jobs:
           (async()=>{
             const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
             const url='http://127.0.0.1:8123/immersive/';
-            const page=await browser.newPage({viewport:{width:1440,height:900}});
+            const page=await browser.newPage({viewport:{width:1280,height:800}});
             const errors=[],requests=[];
             page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
             await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')?r.continue():r.abort());
@@ -65,9 +65,10 @@ jobs:
             await page.waitForTimeout(300);
             await page.screenshot({path:'immersive-entry.png'});
             const before=(await app.getAttribute('data-position')).split(',').map(Number);
-            await page.locator('#world').focus();await page.keyboard.down('w');await page.waitForTimeout(850);await page.keyboard.up('w');
+            await page.locator('#world').focus();await page.keyboard.down('w');
+            try{await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.distance)>.40,null,{timeout:25000});}finally{await page.keyboard.up('w');}
             const after=(await app.getAttribute('data-position')).split(',').map(Number);
-            assert.equal(after[1],1.68);assert.ok(after[2]<before[2]-.25,'first person movement through scene');
+            console.log('Walk positions:',before,after);assert.equal(after[1],1.68);assert.ok(after[2]<before[2]-.25,'first person movement through scene');
             assert.ok(Number(await app.getAttribute('data-distance'))>.25);
             await page.getByLabel('Go to plant station',{exact:true}).selectOption('boiler');
             await page.waitForTimeout(250);
@@ -75,7 +76,8 @@ jobs:
             await page.getByLabel('Go to plant station',{exact:true}).selectOption('turbine');
             await page.waitForTimeout(250);
             await page.screenshot({path:'immersive-turbine.png'});
-            await page.locator('#world').focus();await page.keyboard.down('w');await page.waitForTimeout(1500);await page.keyboard.up('w');
+            await page.locator('#world').focus();await page.keyboard.down('w');
+            try{await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.collisions)>0,null,{timeout:25000});}finally{await page.keyboard.up('w');}
             const blocked=(await app.getAttribute('data-position')).split(',').map(Number);
             assert.ok(blocked[0]<3.30,'camera does not enter turbine collider');assert.ok(Number(await app.getAttribute('data-collisions'))>0);
             await page.locator('[data-tool="dcs"]').click();
@@ -111,7 +113,8 @@ jobs:
             await mobile.waitForTimeout(250);await mobile.screenshot({path:'immersive-mobile.png'});
             assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
             const mb=await mobile.getByRole('button',{name:'Walk forward',exact:true}).boundingBox();
-            await mobile.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);await mobile.mouse.down();await mobile.waitForTimeout(800);await mobile.mouse.up();
+            await mobile.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);await mobile.mouse.down();
+            try{await mobile.waitForFunction(()=>Number(document.querySelector('#app').dataset.distance)>.18,null,{timeout:25000});}finally{await mobile.mouse.up();}
             assert.ok(Number(await mobile.locator('#app').getAttribute('data-distance'))>.1);
             const fallback=await browser.newPage({viewport:{width:390,height:844}});
             await fallback.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8123/')&&!r.request().url().endsWith('/plant.glb')?r.continue():r.abort());
