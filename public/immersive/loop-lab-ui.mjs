@@ -30,7 +30,7 @@ export function mountLoopLab(host,network=createLoopNetwork(),options={}){
  function selectTerminal(id){
   const t=loopTerminals.find(x=>x.id===id);if(!t)return;const c=channels.find(x=>x.id===t.channel);
   if(c.id!==selectedChannel){selectedChannel=c.id;activeType=c.type;first=null;}
-  selected=id;selectedWire=null;confirm=false;options.onFocusTerminal?.(id);
+  selected=id;selectedWire=null;confirm=false;options.onFocusTerminal?.(id,{tool});
   if(tool==='wire'){if(!first){first=id;message='Select second compatible terminal';}else if(first===id){first=null;message='Selection cleared';}else{const r=network.connect(first,id,color);message=r.ok?'Connected '+r.edge:r.reason;first=null;}}
   else message=tool==='meter'?'Measuring '+t.label:'Focused '+t.label;
   draw();
