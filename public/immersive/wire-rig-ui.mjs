@@ -6,7 +6,7 @@ const label=(p,x,y,t,attrs={})=>{const e=svg(p,'text',{x,y,...attrs});e.textCont
 const btn=(p,t,aria,fn)=>{const b=add(p,'button',t);b.type='button';b.setAttribute('aria-label',aria);b.onclick=fn;return b;};
 const val=n=>n==null?'NO DATA':String(n);
 const coords=Object.fromEntries(endpoints.map((e,i)=>[e.id,{x:e.side==='field'?115:415,y:75+Math.floor(i/2)*62}]));
-export function createRigWorkbench(host,rig=createWaterRig()){
+export function createRigWorkbench(host,rig=createWaterRig(),options={}){
  let door=false,wireMode=false,first=null,selected=null,confirm=false,color=colors[0],showWire=true,showTray=true,showTags=true,message='',meterPoint='input.level',lastSignature='';
  host.classList.add('wire-rig');host.replaceChildren();
  const toolbar=add(host,'div',null,'rig-toolbar');const head=add(toolbar,'div',null,'rig-heading');add(head,'small','SA ENGINEERING / ISOLATED WATER LOOP');add(head,'h1','Field → Controller → Process');
@@ -14,11 +14,11 @@ export function createRigWorkbench(host,rig=createWaterRig()){
  const cols=add(host,'div',null,'rig-grid');
  const cabinet=add(cols,'section',null,'rig-card');add(cabinet,'h2','JB-701 / IO-701');add(cabinet,'p','Open the training cabinet and connect matching signal types.','rig-muted');
  const tools=add(cabinet,'div',null,'rig-actions');
- const doorButton=btn(tools,'Open cabinet','Open or close training cabinet',()=>{door=!door;first=null;selected=null;confirm=false;rebuild();});
- const wireButton=btn(tools,'Wire mode','Toggle wire mode',()=>{wireMode=!wireMode;first=null;selected=null;confirm=false;rebuild();});
- const wireVisibility=btn(tools,'Wires','Show or hide wires',()=>{showWire=!showWire;drawCabinet();syncButtons();});
- const trayVisibility=btn(tools,'Tray','Show or hide cable tray',()=>{showTray=!showTray;drawCabinet();syncButtons();});
- const tagVisibility=btn(tools,'Tags','Show or hide terminal tags',()=>{showTags=!showTags;drawCabinet();syncButtons();});
+ const doorButton=btn(tools,'Open cabinet','Open or close training cabinet',()=>toggleDoor());
+ const wireButton=btn(tools,'Wire mode','Toggle wire mode',()=>toggleWireMode());
+ const wireVisibility=btn(tools,'Wires','Show or hide wires',()=>{showWire=!showWire;drawCabinet();syncButtons();paint();});
+ const trayVisibility=btn(tools,'Tray','Show or hide cable tray',()=>{showTray=!showTray;drawCabinet();syncButtons();paint();});
+ const tagVisibility=btn(tools,'Tags','Show or hide terminal tags',()=>{showTags=!showTags;drawCabinet();syncButtons();paint();});
  const swatches=add(cabinet,'div',null,'rig-colors');add(swatches,'span','Wire colour');const colorNames=['Blue','Yellow','Orange','Green','Violet'];
  colors.forEach((c,i)=>{const b=btn(swatches,'',colorNames[i]+' wire',()=>{color=c;syncButtons();});b.dataset.color=c;b.style.background=c;});
  const diagram=svg(cabinet,'svg',{viewBox:'0 0 530 420',class:'rig-cabinet',role:'group','aria-label':'Interactive fictional cabinet and terminal connections'});
@@ -70,6 +70,8 @@ export function createRigWorkbench(host,rig=createWaterRig()){
   for(const [b,state] of [[wireVisibility,showWire],[trayVisibility,showTray],[tagVisibility,showTags]])b.setAttribute('aria-pressed',String(state));
   for(const b of swatches.querySelectorAll('button'))b.setAttribute('aria-pressed',String(color===b.dataset.color));
  }
+ function toggleDoor(){door=!door;first=null;selected=null;confirm=false;if(!door)wireMode=false;rebuild();}
+ function toggleWireMode(){if(!door)return;wireMode=!wireMode;first=null;selected=null;confirm=false;rebuild();}
  function onTerminal(id){if(!door||!wireMode)return;if(!first){first=id;message='SELECT SECOND TERMINAL';}
   else if(first===id){first=null;message='SELECTION CLEARED';}
   else{const r=rig.connect(first,id,color);message=r.ok?'CONNECTION CREATED':r.reason;first=null;}selected=null;confirm=false;rebuild();}
@@ -113,7 +115,8 @@ export function createRigWorkbench(host,rig=createWaterRig()){
   for(const [label,on] of [['Signal valid',s.quality==='GOOD'],['Command selected',s.request],['Fault clear',!s.latched],['Output',s.output],['Feedback',s.feedback===true]])blocks[label].classList.toggle('on',on);
   meterValue.textContent=val(rig.signal(meterPoint));
   const sig=s.events.map(e=>e.tick+e.type+e.detail).join('|');if(sig!==lastSignature){lastSignature=sig;eventList.replaceChildren();for(const e of [...s.events].reverse().slice(0,12)){const l=add(eventList,'li');add(l,'small','SCAN '+e.tick+' / '+e.type);add(l,'b',e.detail);}}
+  options.onChange?.(s,{door,wireMode,showWire,showTray,showTags,first,selected,message});
  }
  rebuild();
- return {paint,advance:seconds=>{rig.advance(seconds);paint();},rig};
+ return {paint,advance:seconds=>{rig.advance(seconds);paint();},rig,toggleDoor,toggleWireMode,pickTerminal:onTerminal,selectWire,view:()=>({door,wireMode,showWire,showTray,showTags,first,selected,message})};
 }
