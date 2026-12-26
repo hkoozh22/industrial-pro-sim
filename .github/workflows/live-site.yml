@@ -29,13 +29,14 @@ jobs:
             verify_file public/cad/reference/index.html /cad/reference/ || return 1
             verify_file public/cad/reference/reference.js /cad/reference/reference.js || return 1
             verify_file public/cad/reference/reference.css /cad/reference/reference.css || return 1
-            for name in dp valve sov coil coriolis radar; do
+            for name in dp valve sov coil coriolis radar gauge gaugeparts ballcut cylinder butterfly; do
               verify_file "public/library-photos/$name.jpg" "/library-photos/$name.jpg" || return 1
             done
+            verify_file public/library-photos/ballparts.png /library-photos/ballparts.png || return 1
           }
           for i in $(seq 1 12); do
             if verify_release; then
-              echo "LIVE HTTPS root, 6 photos and 5 CAD files verified against exact commit"
+              echo "LIVE HTTPS root, 12 photos and 5 CAD files verified against exact commit"
               echo "Third-party embed rendering is not asserted by byte comparison"
               exit 0
             fi
