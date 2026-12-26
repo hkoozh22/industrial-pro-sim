@@ -139,12 +139,12 @@ export function createOilRenderer(canvas,baseFaces,{onLost=()=>{},profile='oil'}
   const ambient=new THREE.HemisphereLight(0xd5eaf2,0x60746c,1.65);scene.add(ambient);
   key=new THREE.DirectionalLight(0xfff2de,2.40);key.position.set(-4.5,9,5.5);
   key.target.position.set(0,0,0);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
-  key.shadow.camera.left=-7;key.shadow.camera.right=7;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;
+  key.shadow.camera.left=profile==='boiler'?-9:-7;key.shadow.camera.right=profile==='boiler'?9:7;key.shadow.camera.top=profile==='boiler'?8:6;key.shadow.camera.bottom=profile==='boiler'?-8:-6;
   key.shadow.camera.near=.2;key.shadow.camera.far=24;key.shadow.bias=-.00025;key.shadow.normalBias=.025;key.shadow.radius=2.0;
   scene.add(key,key.target);
   const fill=new THREE.DirectionalLight(0xa5d6fc,1.0);fill.position.set(5,3.8,-5.5);scene.add(fill);
   const rim=new THREE.DirectionalLight(0xffffff,.65);rim.position.set(.5,6,-6);scene.add(rim);
-  floorTexture=originalConcrete();floor=new THREE.Mesh(new THREE.PlaneGeometry(profile==='plant'?10:11,profile==='plant'?7.8:6),new THREE.MeshStandardMaterial({
+  floorTexture=originalConcrete();floor=new THREE.Mesh(new THREE.PlaneGeometry(profile==='boiler'?15:profile==='plant'?10:11,profile==='boiler'?9:profile==='plant'?7.8:6),new THREE.MeshStandardMaterial({
    color:0x52626b,map:floorTexture,metalness:.04,roughness:.90
   }));floor.rotation.x=-Math.PI/2;floor.position.y=-.025;floor.receiveShadow=true;scene.add(floor);
   base=groupFaces(baseFaces,materials);scene.add(base);
