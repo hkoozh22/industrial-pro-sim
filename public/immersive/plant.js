@@ -229,7 +229,7 @@ function installInstrumentDisplays(){
  for(const item of list){
   const c=document.createElement('canvas');c.width=256;c.height=116;
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-  const plane=new THREE.Mesh(new THREE.PlaneGeometry(.12,.055),new THREE.MeshBasicMaterial({map:t,side:THREE.FrontSide}));plane.position.set(...item.p);plane.position.z+=.003;scene.add(plane);
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(.148,.068),new THREE.MeshBasicMaterial({map:t,side:THREE.FrontSide}));plane.position.set(...item.p);plane.position.y+=.005;plane.position.z+=.010;scene.add(plane);
   instrumentDisplays.push({...item,c,t});
  }
  drawInstrumentDisplays();

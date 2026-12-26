@@ -19,7 +19,7 @@ jobs:
       - name: Original model and pinned upstream source verification
         run: |
           set -eu
-          echo "f7d7f3fe814de1e7ccfa3064e7111b3b9b5f963537f143a1a36e4dae5455c29b  public/immersive/assets/plant.glb" | sha256sum -c -
+          echo "fe72db9e45ae1303da4de0bd6e1c347bd0f98bdddf92d192b1f4d2604a85b949  public/immersive/assets/plant.glb" | sha256sum -c -
           echo "cd6fb6d1316ef17623f3d8e6b04d4bd59acd6f1a0447d9b106a189aeb0fa7f04  public/immersive/assets/preview-open.webp" | sha256sum -c -
           test "$(git hash-object public/vendor/three-r185/addons/loaders/GLTFLoader.js)" = 91629ef9f7a39b11180acb7459701eccc6cd3aa0
           test "$(git hash-object public/vendor/three-r185/addons/utils/BufferGeometryUtils.js)" = 4e1221c238634f36110688a6b309d1686f1834b4
@@ -32,7 +32,7 @@ jobs:
           length=struct.unpack_from('<I',d,12)[0]
           doc=json.loads(d[20:20+length])
           assert 'Blender' in doc['asset']['generator']
-          assert len(doc['nodes'])==2671 and len(doc['meshes'])==60
+          assert len(doc['nodes'])==3382 and len(doc['meshes'])==61
           assert not any(n.get('name','').startswith(('ROOF_','TRUSS_','BOTTOM_CHORD','HIGHBAY_','LOW_WALL_PANEL','HIGH_WINDOW','UPPER_WALL')) for n in doc['nodes'])
           assert any(n.get('name','').startswith('FLOODLIGHT_POLE') for n in doc['nodes'])
           names=[n.get('name','') for n in doc['nodes']]
@@ -76,9 +76,9 @@ jobs:
             await page.goto(url);
             await page.locator('#app[data-ready=true][data-renderer=webgl2][data-rendered=true]').waitFor({timeout:45000});
             const app=page.locator('#app');
-            assert.equal(await app.getAttribute('data-objects'),'2671');
+            assert.equal(await app.getAttribute('data-objects'),'3382');
             const batches=Number(await app.getAttribute('data-instanced-meshes'));
-            assert.ok(batches>30&&batches<80,'shared geometry instances, not 2671 draw groups');
+            assert.ok(batches>30&&batches<80,'shared geometry instances, not 3382 draw groups');
             assert.ok(requests.some(u=>u.endsWith('/immersive/assets/plant.glb')));
             await page.getByRole('button',{name:'Enter plant →',exact:true}).click();
             await page.locator('#app[data-entered=true]').waitFor();
@@ -109,11 +109,11 @@ jobs:
             await page.locator('[data-tool="field"]').click();await page.getByLabel('Select original equipment module',{exact:true}).selectOption('localLT');
             const plantPos=await app.getAttribute('data-position');await page.getByRole('button',{name:'Open selected 3D equipment',exact:true}).click();
             await page.locator('#app[data-inspection=true][data-equipment-source=module]').waitFor({timeout:45000});
-            assert.equal(await app.getAttribute('data-equipment'),'localLT');assert.equal(await app.getAttribute('data-equipment-geometry'),'15');assert.equal(await app.getAttribute('data-equipment-value'),'50.0 %');assert.ok(requests.some(u=>u.endsWith('/immersive/equipment/localLT.glb')));
+            assert.equal(await app.getAttribute('data-equipment'),'localLT');assert.equal(await app.getAttribute('data-equipment-geometry'),'90');assert.equal(await app.getAttribute('data-equipment-value'),'50.0 %');assert.ok(requests.some(u=>u.endsWith('/immersive/equipment/localLT.glb')));
             await page.getByRole('button',{name:'Highlight Electronics housing',exact:true}).click();assert.equal(await app.getAttribute('data-equipment-part'),'electronics');
             await page.locator('#equipmentExplode').fill('70');assert.equal(await app.getAttribute('data-equipment-explode'),'70');
             await page.getByRole('button',{name:'Rotate equipment right',exact:true}).click();await page.waitForTimeout(300);await page.screenshot({path:'immersive-equipment-exploded.png'});
-            await page.getByRole('button',{name:'Reset equipment view',exact:true}).click();assert.equal(await app.getAttribute('data-equipment-explode'),'0');await page.waitForTimeout(300);await page.screenshot({path:'immersive-equipment.png'});
+            await page.getByRole('button',{name:'Reset equipment view',exact:true}).click();assert.equal(await app.getAttribute('data-equipment-explode'),'0');assert.equal(await app.getAttribute('data-equipment-frame'),'inside');await page.waitForTimeout(300);await page.screenshot({path:'immersive-equipment.png'});
             await page.getByRole('button',{name:'Return to plant',exact:true}).click();assert.equal(await app.getAttribute('data-inspection'),'false');assert.equal(await app.getAttribute('data-position'),plantPos);
             await page.getByRole('button',{name:'Close tool panel',exact:true}).click();
             await page.getByRole('button',{name:'Toggle slow inspection walk',exact:true}).click();
@@ -212,7 +212,7 @@ jobs:
             await mobile.waitForFunction(()=>Number(document.querySelector('#app').dataset.speed)<.03);await cdp.detach();
             await mobile.screenshot({path:'immersive-mobile-joystick.png'});
             await mobile.locator('[data-tool="field"]').click();await mobile.getByLabel('Select original equipment module',{exact:true}).selectOption('pump');await mobile.getByRole('button',{name:'Open selected 3D equipment',exact:true}).click();
-            await mobile.locator('#app[data-inspection=true][data-equipment-source=module]').waitFor({timeout:45000});assert.equal(await mobile.locator('#app').getAttribute('data-equipment-geometry'),'113');assert.equal(await mobile.locator('#app').getAttribute('data-equipment-value'),'RUNNING');
+            await mobile.locator('#app[data-inspection=true][data-equipment-source=module]').waitFor({timeout:45000});assert.equal(await mobile.locator('#app').getAttribute('data-equipment-geometry'),'161');assert.equal(await mobile.locator('#app').getAttribute('data-equipment-value'),'RUNNING');assert.equal(await mobile.locator('#app').getAttribute('data-equipment-frame'),'inside');
             assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await mobile.screenshot({path:'immersive-mobile-equipment.png'});
             await mobile.getByRole('button',{name:'Return to plant',exact:true}).click();assert.equal(await mobile.locator('#app').getAttribute('data-inspection'),'false');console.log('Mobile movement passed. Releasing mobile GPU context.');await mobile.close();
             const fallback=await browser.newPage({viewport:{width:390,height:844}});
