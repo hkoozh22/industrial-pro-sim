@@ -10,7 +10,10 @@ const palettes=new Map([
  ['48,74,84',[0.34,0.52]],['48,99,128',[0.22,0.37]],
  ['37,121,103',[0.24,0.42]],['190,145,54',[0.45,0.36]],
  ['223,174,63',[0.12,0.48]],['37,158,158',[0.20,0.36]],
- ['90,112,119',[0.42,0.52]]
+ ['90,112,119',[0.42,0.52]],
+ ['154,174,182',[.80,.35]],['196,211,214',[.86,.29]],['145,163,168',[.68,.36]],['80,102,112',[.34,.52]],
+ ['44,110,92',[.24,.42]],['20,121,143',[.20,.39]],['28,100,150',[.22,.37]],['186,167,79',[.45,.40]],
+ ['119,140,150',[.35,.48]],['206,220,223',[.55,.34]],['32,165,169',[.10,.33]],['110,179,185',[.2,.25]],['48,59,66',[.03,.75]],['48,63,70',[.18,.58]]
 ]);
 
 // Procedural reflection studio, not a downloaded photograph.
@@ -94,9 +97,10 @@ function groupFaces(faces,materials){
   let material=materials.get(key);
   if(!material){
    const rgb=key.split(',').map(Number),[metalness,roughness]=palettes.get(key)||[.22,.52];
-   material=new THREE.MeshStandardMaterial({
-    color:new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace),
-    metalness,roughness,side:THREE.DoubleSide
+   const color=new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace);
+   const lamp=['83,226,153','218,66,65','244,190,84'].includes(key);
+   material=new THREE.MeshStandardMaterial({color,metalness,roughness,side:THREE.DoubleSide,
+    ...(lamp?{emissive:color.clone(),emissiveIntensity:.60}: {})
    });materials.set(key,material);
   }
   const geom=new THREE.BufferGeometry();
@@ -109,7 +113,7 @@ function groupFaces(faces,materials){
 }
 function destroyGeometry(group){if(group)group.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();});}
 
-export function createOilRenderer(canvas,baseFaces,{onLost=()=>{}}={}){
+export function createOilRenderer(canvas,baseFaces,{onLost=()=>{},profile='oil'}={}){
  // An actual WebGL2 context must initialize before the UI can claim enhanced rendering.
  let renderer,scene,environment,base,dynamic,floor,floorTexture,key,disposed=false;
  const materials=new Map(),camera=new THREE.PerspectiveCamera();
@@ -140,7 +144,7 @@ export function createOilRenderer(canvas,baseFaces,{onLost=()=>{}}={}){
   scene.add(key,key.target);
   const fill=new THREE.DirectionalLight(0xa5d6fc,1.0);fill.position.set(5,3.8,-5.5);scene.add(fill);
   const rim=new THREE.DirectionalLight(0xffffff,.65);rim.position.set(.5,6,-6);scene.add(rim);
-  floorTexture=originalConcrete();floor=new THREE.Mesh(new THREE.PlaneGeometry(11,6),new THREE.MeshStandardMaterial({
+  floorTexture=originalConcrete();floor=new THREE.Mesh(new THREE.PlaneGeometry(profile==='plant'?10:11,profile==='plant'?7.8:6),new THREE.MeshStandardMaterial({
    color:0x52626b,map:floorTexture,metalness:.04,roughness:.90
   }));floor.rotation.x=-Math.PI/2;floor.position.y=-.025;floor.receiveShadow=true;scene.add(floor);
   base=groupFaces(baseFaces,materials);scene.add(base);
@@ -165,3 +169,5 @@ export function createOilRenderer(canvas,baseFaces,{onLost=()=>{}}={}){
  }
  return {render,dispose,revision};
 }
+
+export function createPlantRenderer(canvas,baseFaces,options={}){return createOilRenderer(canvas,baseFaces,{...options,profile:'plant'});}
