@@ -1,7 +1,7 @@
 name: Original field workshop sample acceptance
 on:
   pull_request:
-    branches: [main]
+    branches: [main, immersive-design-hold-2026-12-26]
   push:
     branches: [main]
     paths: ['public/immersive/**','public/vendor/three-r185/**','design/field-preview.py','.github/workflows/field-preview.yml']
@@ -118,4 +118,3 @@ jobs:
         with:
           name: original-field-workshop-sample-${{ matrix.profile }}
           path: field-*.png
-
