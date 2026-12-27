@@ -23,7 +23,7 @@ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,1,.035,250);
 scene.background=new THREE.Color(0xb8d0df);scene.fog=new THREE.FogExp2(0xb9c7d0,.005);
 const target=new THREE.Vector3(),spherical=new THREE.Spherical(),ray=new THREE.Raycaster(),cursor=new THREE.Vector2();
 let renderer,root,photo,sky,surfaces,door,rotor,display,displayContext,displayTexture,frame=0,last=0,elapsed=0,selected='overview',doorOpen=false,dragged=false,ready=false;
-let inventoryGauge=null;
+let inventoryGauge=null,travelIndicator=null;
 let lastDisplay='',pump=false,flow=0,flowPhase=0,flowDots=[],doorAnimation=null,software=false,frameDelay=25;
 const views={
  overview:{p:[8.4,5.1,10.8],t:[-.8,1.35,.0],mobile:[11.4,6.4,15.0]},
@@ -52,7 +52,7 @@ function updateReadouts(){dirty=true;const s=rig.snapshot();pump=s.pump;flow=s.f
  if(selected==='pump')r=metric('Feedback',s.pump?'RUNNING':'STOPPED')+metric('Flow',s.flow.toFixed(2)+' u/s');
  if(selected==='valve')r=metric('Travel',s.valve.toFixed(1)+' %')+metric('Command',s.controllerOutput.toFixed(1)+' %')+metric('Deviation',(s.travelError).toFixed(1)+' pp');
  if(selected==='box')r=metric('Signal quality',s.quality)+metric('Virtual cover',doorOpen?'OPEN':'CLOSED');
- $('readout').innerHTML=r;drawLCD(s);updateInventoryGauge(s);
+ $('readout').innerHTML=r;drawLCD(s);updateInventoryGauge(s);updateTravelIndicator(s);
  app.dataset.pump=String(s.pump);app.dataset.valve=String(s.valve);app.dataset.level=s.levelPV===null?'BAD':s.levelPV.toFixed(1);app.dataset.flow=s.flow.toFixed(2);app.dataset.fault=String(s.latched);app.dataset.door=String(doorOpen);app.dataset.controlMode=s.controlMode;app.dataset.commandSource=s.mode;app.dataset.setpoint=String(s.setpoint);app.dataset.demand=String(s.demand);if(scadaDialog.open)scadaPanel?.paint();
 }
 function btn(label,fn,danger=false){const b=document.createElement('button');b.type='button';b.textContent=label;if(danger)b.className='danger';b.onclick=()=>{fn();updateReadouts();};return b;}
@@ -166,10 +166,37 @@ function installInventoryGauge(){
 function updateInventoryGauge(s){if(!inventoryGauge)return;const value=s.level.toFixed(1);if(inventoryGauge.last===value)return;
  const {fill,ctx,tex}=inventoryGauge;inventoryGauge.last=value;const height=Math.max(.001,s.level/100);fill.scale.y=height;fill.position.y=-.52+height/2;fill.visible=s.level>0;ctx.fillStyle='#143540';ctx.fillRect(0,0,512,164);ctx.fillStyle='#b6e8ee';ctx.font='bold 29px monospace';ctx.fillText('SIM INVENTORY',18,42);ctx.font='bold 82px monospace';ctx.fillText(value+' %',18,132);tex.needsUpdate=true;app.dataset.gaugeLevel=value;app.dataset.gaugeFill=height.toFixed(4);dirty=true;
 }
+function installTravelIndicator(){
+ // Original scene-mounted virtual travel indicator. Purely illustrative feedback of the water trainer,
+ // not a real actuator mechanism, positioner setup, or an instrument calibration specification.
+ const parent=root.getObjectByName('VALVE');if(!parent)return;
+ const group=new THREE.Group();group.name='VIRTUAL_VALVE_TRAVEL_INDICATOR';group.position.set(.275,1.93,3.99);parent.add(group);
+ const steel=new THREE.MeshStandardMaterial({color:0x8c9ba1,metalness:.7,roughness:.34}),dark=new THREE.MeshStandardMaterial({color:0x28383b,metalness:.25,roughness:.62}),plate=new THREE.MeshStandardMaterial({color:0xd5dcd9,metalness:.3,roughness:.52}),accent=new THREE.MeshStandardMaterial({color:0xf5b03b,metalness:.22,roughness:.54});
+ const box=(size,pos,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.position.set(...pos);m.castShadow=m.receiveShadow=true;group.add(m);return m;};
+ // Side standoff and sealed enclosure with fasteners. The scale sits on the forward face.
+ box([.22,.055,.24],[-.10,-.15,-.10],steel);box([.065,.30,.13],[-.15,0,-.09],steel);
+ box([.24,.48,.10],[0,0,0],dark);box([.22,.46,.025],[0,0,.055],steel);
+ box([.19,.30,.012],[0,-.015,.074],plate);box([.025,.25,.012],[.038,-.015,.084],dark);
+ for(const y of [-.202,.202])for(const x of [-.09,.09]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.014,8),steel);m.rotation.x=Math.PI/2;m.position.set(x,y,.075);group.add(m);}
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=396;const c=canvas.getContext('2d'),tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ const scale=new THREE.Mesh(new THREE.PlaneGeometry(.14,.29),new THREE.MeshBasicMaterial({map:tex}));scale.position.set(-.023,-.015,.092);group.add(scale);
+ c.fillStyle='#e1e6df';c.fillRect(0,0,256,396);c.fillStyle='#26393d';c.font='bold 31px Arial';c.fillText('TRAVEL %',11,34);c.font='bold 25px monospace';for(let i=0;i<=4;i++){const y=358-i*74;c.fillText(String(i*25),13,y+8);c.fillRect(96,y,58,4);}tex.needsUpdate=true;
+ // Actual-travel marker translates with the shared simulated feedback (never the requested command).
+ const pointer=box([.055,.015,.016],[.044,-.135,.106],accent);
+ const read=document.createElement('canvas');read.width=384;read.height=100;const ctx=read.getContext('2d'),rt=new THREE.CanvasTexture(read);rt.colorSpace=THREE.SRGBColorSpace;
+ const screen=new THREE.Mesh(new THREE.PlaneGeometry(.190,.058),new THREE.MeshBasicMaterial({map:rt}));screen.position.set(0,.172,.084);group.add(screen);
+ travelIndicator={pointer,ctx,tex:rt,last:null};updateTravelIndicator(rig.snapshot());
+}
+function updateTravelIndicator(s){
+ if(!travelIndicator)return;const {pointer,ctx,tex}=travelIndicator,value=s.valve.toFixed(1);if(travelIndicator.last===value)return;
+ travelIndicator.last=value;const position=-.135+.222*s.valve/100;pointer.position.y=position;
+ ctx.fillStyle='#193735';ctx.fillRect(0,0,384,100);ctx.fillStyle='#d5f4e3';ctx.font='bold 55px monospace';ctx.fillText(value+'%',12,69);ctx.font='bold 23px monospace';ctx.fillText('SIM',294,67);tex.needsUpdate=true;
+ app.dataset.valveIndicatorTravel=value;app.dataset.valveIndicatorY=position.toFixed(4);dirty=true;
+}
 function installLabels(){physicalLabel('V-701  /  WATER',[-3.65,2.74,-1.113],.67,.16);physicalLabel('P-701',[-4.14,1.18,3.43],.35,.087);physicalLabel('TRAINING ONLY',[2,1.26,3.215],.22,.055);
  // Device LCD is generated from shared virtual process state, not baked text.
  const c=document.createElement('canvas');c.width=512;c.height=216;displayContext=c.getContext('2d');displayTexture=new THREE.CanvasTexture(c);displayTexture.colorSpace=THREE.SRGBColorSpace;display=new THREE.Mesh(new THREE.PlaneGeometry(.21,.089),new THREE.MeshBasicMaterial({map:displayTexture}));display.position.set(2,1.615,3.331);scene.add(display);drawLCD(rig.snapshot());
- installInventoryGauge();
+ installInventoryGauge();installTravelIndicator();
  if(door){const tag=physicalLabel('JB-701',[4.7,1.65,2.971],.39,.097);door.attach(tag);}
 }
 function resize(){dirty=true;if(!renderer)return;const w=app.clientWidth,h=app.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();updateTags();}
@@ -190,7 +217,7 @@ function tick(now){
  if(door)app.dataset.doorAngle=door.rotation.y.toFixed(3);
  // Paused process is visually stationary, but camera, cover, and explicit step changes still render.
  if(running&&rotor&&pump)rotor.rotation.x+=dt*5.4;
- if(running||dirty){animateFlow(running?dt:0);renderer.render(scene,camera);frame++;app.dataset.frame=String(frame);app.dataset.renderedView=selected;app.dataset.renderedGaugeLevel=app.dataset.gaugeLevel||'';app.dataset.renderedQuality=app.dataset.level==='BAD'?'bad':'good';dirty=false;}
+ if(running||dirty){animateFlow(running?dt:0);renderer.render(scene,camera);frame++;app.dataset.frame=String(frame);app.dataset.renderedView=selected;app.dataset.renderedGaugeLevel=app.dataset.gaugeLevel||'';app.dataset.renderedValveTravel=app.dataset.valveIndicatorTravel||'';app.dataset.renderedQuality=app.dataset.level==='BAD'?'bad':'good';dirty=false;}
  app.dataset.clockRunning=String(running);app.dataset.rotorAngle=rotor?rotor.rotation.x.toFixed(4):'0';
  setTimeout(()=>requestAnimationFrame(tick),document.hidden?250:frameDelay);
 }
