@@ -71,6 +71,27 @@ export function mountScadaPanel(host,source,options={}){
   const lab=add(page,'section',null,'scada-faceplate scada-tuning-exercise');add(lab,'h3','Compare example responses');add(lab,'p','Balanced PI, higher integral action (more repeated setpoint crossings in this synthetic model), and PID with derivative damping. Apply a preset, change the same setpoint or load, then inspect Trends.','scada-muted');
   const presets=add(lab,'div',null,'scada-actionbar scada-tuning-presets');for(const [label,preset] of [['Balanced PI',{kp:2.1,ki:.48,kd:0}],['High integral',{kp:.4,ki:3,kd:0}],['Damped PID',{kp:5,ki:.25,kd:3}]])btn(presets,label,'Tuning preset '+label,()=>apply(preset));
   add(lab,'h3','Observe the response');tuningStatus=add(lab,'p','','scada-muted');const act=add(lab,'div',null,'scada-actionbar');btn(act,'+30 s','Advance tuning simulation thirty seconds',()=>dispatch(()=>source.advance(30),'Advanced thirty simulated seconds'));btn(act,'View trends','Tuning response trends',()=>setTab('trends'));btn(act,'Setpoint / load','Tuning overview controls',()=>setTab('overview'));
+  if(typeof options.compareTuning==='function'){
+   let comparisonReport=null;const compareBtn=btn(act,'Compare all presets','Compare virtual PID presets',()=>{comparison.hidden=false;if(comparisonReport){drawComparison(comparisonReport);return;}compareBtn.disabled=true;comparisonSummary.textContent='Calculating three independent synthetic traces…';setTimeout(()=>{try{comparisonReport=options.compareTuning();drawComparison(comparisonReport);}catch(e){comparisonSummary.textContent='Comparison unavailable. Try again.';}finally{compareBtn.disabled=false;}},20);});
+   const comparison=add(page,'section',null,'scada-faceplate scada-comparison');comparison.hidden=true;
+   add(comparison,'h3','Independent preset comparison');add(comparison,'p','Same synthetic initial inventory, setpoint and load. Does not change the active workshop.','scada-muted');
+   const comparisonSummary=add(comparison,'p','','scada-muted'),legend=add(comparison,'div',null,'scada-legend');
+   const chart=svg(comparison,'svg',{viewBox:'0 0 600 220',role:'img','aria-label':'Comparison of three simulated PID process responses'});
+   const table=add(comparison,'table',null,'scada-event-table scada-compare-metrics');const tr=add(add(table,'thead'),'tr');for(const v of ['Preset','Peak PV','Crossings','Final error'])add(tr,'th',v);const results=add(table,'tbody');
+   function drawComparison(report){
+    chart.replaceChildren();legend.replaceChildren();results.replaceChildren();comparisonSummary.textContent='Initial inventory '+report.runs[0].points[0].pv+'% · SP '+report.setpoint+'% · load '+report.load+' synthetic u/s · '+report.seconds+' s';
+    svg(chart,'rect',{x:0,y:0,width:600,height:220,rx:7,fill:'#102a35'});
+    const ymin=Math.max(0,Math.floor(Math.min(...report.runs.flatMap(r=>r.points.map(p=>p.pv)))/10)*10-5),ymax=Math.min(100,Math.ceil(Math.max(...report.runs.flatMap(r=>r.points.map(p=>p.pv)))/10)*10+5);
+    const y=v=>195-(v-ymin)/(ymax-ymin)*175;
+    for(let i=0;i<=5;i++){const value=ymin+(ymax-ymin)*i/5;svg(chart,'path',{d:'M38 '+y(value)+' H587',stroke:'#33525e','stroke-width':1});text(chart,30,y(value)+3,round(value,0)+'%',{'text-anchor':'end',class:'scada-axis'});}
+    svg(chart,'path',{d:'M38 '+y(report.setpoint)+' H587',stroke:'#e9e9e1','stroke-width':1.6,'stroke-dasharray':'4 4'});
+    for(const r of report.runs){const n=add(legend,'span',r.label);n.style.borderLeft='3px solid '+r.color;const d=r.points.map((v,i)=>(i?'L':'M')+(38+v.time/report.seconds*549).toFixed(1)+' '+y(v.pv).toFixed(1)).join(' ');svg(chart,'path',{d,stroke:r.color,'stroke-width':2.6,fill:'none','data-preset':r.label});
+     const row=add(results,'tr');for(const value of [r.label,round(r.peak,1)+'%',String(r.crossings),round(r.finalError,2)+'%'])add(row,'td',value);}
+    const sp=add(legend,'span','Setpoint');sp.style.borderLeft='3px solid #e9e9e1';
+    for(let i=0;i<=5;i++)text(chart,38+i/5*549,213,round(report.seconds*i/5,0)+'s',{'text-anchor':i===0?'start':i===5?'end':'middle',class:'scada-axis'});
+    host.dataset.comparisonRuns=String(report.runs.length);host.dataset.comparisonCrossings=report.runs.map(r=>r.crossings).join(',');
+   }
+  }
   tuningFields.update=values=>{if(draftDirty)return;for(const key of ['kp','ki','kd'])if(document.activeElement!==tuningFields[key])tuningFields[key].value=String(values[key]);};
  }
  const message=add(host,'p','','scada-command-message');message.setAttribute('role','status');add(host,'small','Isolated educational process values. No connection to live plant equipment or real protection systems.','scada-muted');

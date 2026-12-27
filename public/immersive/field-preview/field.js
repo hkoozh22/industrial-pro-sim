@@ -9,12 +9,13 @@ import {loadPhotographicMaterials,loadPhotographicSky} from '../photographic-mat
 import {makeIndustrialSurfaces} from './surface-detail.js';
 import {createWaterRig,endpoints,colors} from '../wire-rig-core.mjs';
 import {mountScadaPanel} from './scada-panel.mjs';
+import {compareVirtualPid} from './pid-comparison.mjs';
 const $=id=>document.getElementById(id),app=$('app'),canvas=$('world'),rig=createWaterRig();
 for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
 rig.command('local','start');rig.advance(4);
 const scadaDialog=$('waterScadaDialog');
 let scadaPanel=null,dirty=true,fallbackTimer=null;
-function openScada(){if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true});scadaPanel.paint();if(!scadaDialog.open)scadaDialog.showModal();}
+function openScada(){if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true,compareTuning:compareVirtualPid});scadaPanel.paint();if(!scadaDialog.open)scadaDialog.showModal();}
 $('waterScadaToggle').onclick=openScada;$('fallbackScada').onclick=openScada;
 $('waterScadaClose').onclick=()=>scadaDialog.close();
 scadaDialog.addEventListener('close',()=>{dirty=true;});

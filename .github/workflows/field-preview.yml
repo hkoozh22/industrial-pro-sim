@@ -61,6 +61,7 @@ jobs:
           PY
           node --input-type=module --check < public/immersive/field-preview/field.js
           node tests/virtual-water-tuning.mjs
+          node tests/virtual-pid-comparison.mjs
           node tests/rig-control.mjs
           node tests/wire-rig.mjs
           node tests/loop-network.mjs
@@ -103,7 +104,7 @@ jobs:
               const app=page.locator('#app[data-ready=true][data-model=original-glb][data-photo=ready][data-sky=ready][data-finish=industrial-pbr][data-props-status=ready]');await app.waitFor();assert.ok(Number(await app.getAttribute('data-props'))>=20);await page.locator('#app[data-context-status=ready][data-context-units="2"]').waitFor({timeout:120000});assert.ok(requests.some(x=>x.endsWith('refinery-context-v2-lod1.glb')));
               await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.frame)>2);
               assert.equal(await app.getAttribute('data-meshes'),'64');assert.equal(await app.getAttribute('data-pump'),'true');assert.ok(Number(await app.getAttribute('data-flow'))>0);
-              assert.ok(requests.some(x=>x.endsWith('/field-preview/scada-panel.mjs')));assert.ok(requests.some(x=>x.endsWith('/field-preview/scada-panel.css')));assert.ok(requests.some(x=>x.endsWith('field.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));assert.ok(requests.some(x=>x.endsWith('modular_industrial_pipes_01.glb')));assert.ok(requests.some(x=>x.endsWith('power_box_01.glb')));
+              assert.ok(requests.some(x=>x.endsWith('/field-preview/pid-comparison.mjs')));assert.ok(requests.some(x=>x.endsWith('/field-preview/scada-panel.mjs')));assert.ok(requests.some(x=>x.endsWith('/field-preview/scada-panel.css')));assert.ok(requests.some(x=>x.endsWith('field.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));assert.ok(requests.some(x=>x.endsWith('modular_industrial_pipes_01.glb')));assert.ok(requests.some(x=>x.endsWith('power_box_01.glb')));
               const prefix=mobile?'field-mobile':'field-desktop';
               await page.screenshot({path:prefix+'-overview.png',timeout:120000});if(!mobile){const yaw=await app.getAttribute('data-orbit-yaw');await page.mouse.move(1050,360);await page.mouse.down();await page.mouse.move(1110,375,{steps:3});await page.mouse.up();assert.notEqual(await app.getAttribute('data-orbit-yaw'),yaw);await page.getByRole('button',{name:'Overview',exact:true}).click();}
               await page.getByRole('button',{name:'LT-701',exact:true}).click();
@@ -164,6 +165,9 @@ jobs:
               const pt=Number(await h.getAttribute('data-scada-sim-time'));await page.getByRole('button',{name:'Advance tuning simulation thirty seconds',exact:true}).click();assert.equal(Number(await h.getAttribute('data-scada-sim-time')),pt+30);await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-pid-high-i.png',timeout:120000});
               await page.getByRole('spinbutton',{name:'Virtual kp tuning'}).fill('13');await page.getByRole('button',{name:'Apply virtual PID tuning'}).click();assert.equal(await h.getAttribute('data-tuning-kp'),'0.4');assert.ok((await h.locator('.scada-command-message').innerText()).includes('Invalid'));
               await page.getByRole('button',{name:'Tuning preset Damped PID',exact:true}).click();assert.equal(await h.getAttribute('data-tuning-kd'),'3');await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-pid-damped.png',timeout:120000});
+              const originalState=await h.evaluate(e=>Object.fromEntries(['scadaPv','scadaOutput','scadaSimTime','tuningKp','tuningKi','tuningKd'].map(k=>[k,e.dataset[k]])));
+              await page.getByRole('button',{name:'Compare virtual PID presets',exact:true}).click();await h.locator('[data-preset]').first().waitFor();assert.equal(await h.locator('[data-preset]').count(),3);assert.equal(await h.getAttribute('data-comparison-crossings'),'5,13,3');
+              const unchanged=await h.evaluate(e=>Object.fromEntries(['scadaPv','scadaOutput','scadaSimTime','tuningKp','tuningKi','tuningKd'].map(k=>[k,e.dataset[k]])));assert.deepEqual(unchanged,originalState);await h.locator('.scada-comparison').scrollIntoViewIfNeeded();await page.screenshot({path:prefix+'-pid-comparison.png',timeout:120000});
               await page.getByRole('button',{name:'Advance tuning simulation thirty seconds',exact:true}).click();await page.getByRole('button',{name:'Tuning response trends',exact:true}).click();await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-pid-trends.png',timeout:120000});
               assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
               await page.close();
