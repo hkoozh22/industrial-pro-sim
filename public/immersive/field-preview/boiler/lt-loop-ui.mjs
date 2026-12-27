@@ -1,5 +1,5 @@
 import {createLevelLoop,LT_STAGES} from './lt-loop-core.mjs';
-export function createLevelTrainer({onUpdate,onInspect,onScada,onTrace}){
+export function createLevelTrainer({onUpdate,onInspect,onScada,onTrace,onCalibration}){
  const loop=createLevelLoop(),dialog=document.getElementById('ltLoop'),q=id=>document.getElementById(id);
  let probe='plc';
  const format=(n,unit,digits=2)=>n===null?'NO DATA':n.toFixed(digits)+' '+unit;
@@ -33,5 +33,6 @@ export function createLevelTrainer({onUpdate,onInspect,onScada,onTrace}){
  q('ltInspectPLC').onclick=()=>{dialog.close();onInspect?.('plc');};
  q('ltSCADA').onclick=()=>{dialog.close();onScada?.();};
  q('ltTrace').onclick=()=>{dialog.close();onTrace?.(probe);};
+ q('ltCalibration').onclick=()=>{dialog.close();onCalibration?.();};
  return {snapshot:loop.snapshot,setLevel(value){const s=loop.setLevel(value);render();return s;},setSegment(id,connected){const s=loop.setSegment(id,connected);render();return s;},open(){render();if(!dialog.open)dialog.showModal();},refresh:render};
 }

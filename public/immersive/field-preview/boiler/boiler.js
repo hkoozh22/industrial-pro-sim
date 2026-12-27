@@ -6,6 +6,7 @@ import {createSignalCabinets} from './lt-cabinet.mjs';
 import {createScadaView} from './lt-scada-ui.mjs';
 import {createMissionView} from './lt-mission-ui.mjs';
 import {createProbeTracker} from './lt-probe.mjs';
+import {createCalibrationLab} from './lt-calibration-ui.mjs';
 import {mergeGeometries} from '/vendor/three-r185/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from '/vendor/three-r185/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from '/vendor/three-r185/addons/loaders/DRACOLoader.js';
@@ -73,7 +74,8 @@ function updateDetailExpansion(){const p=$('readout').querySelector('p');if(p)p.
 const signalCabinets=createSignalCabinets(scene);
 const scada=createScadaView({onInspect:k=>select(k),onLoop:()=>openLoop(),onSource:value=>levelTrainer.setLevel(value),canInspect:()=>!boilerFallback});
 let mission,traceActive=false;
-const levelTrainer=createLevelTrainer({onUpdate:s=>{mission?.refresh();if(traceActive)refreshTrace(s);scada.observe(s);signalCabinets.sync(s);const reading=s.complete?s.plcLevel.toFixed(1)+'% · '+s.plcMa.toFixed(2)+' mA':'NO DATA · OPEN PATH';S.mc.read=reading;S.plc.read=reading;if(['mc','plc'].includes(selected))$('readout').querySelector('.metric strong')?.replaceChildren(reading);updateLtFace(s.level);S.level.read=s.level.toFixed(1)+'% · virtual '+s.commandMa.toFixed(2)+' mA';app.dataset.ltSource=s.level.toFixed(1);app.dataset.ltQuality=s.complete?'good':'open-path';app.dataset.ltPlc=s.plcLevel===null?'no-data':s.plcLevel.toFixed(1);if(selected==='level'){$('readout').querySelector('.metric strong')?.replaceChildren(S.level.read);}markDirty();},onInspect:k=>select(k),onScada:()=>openScada(),onTrace:point=>startTrace(point)});
+const levelTrainer=createLevelTrainer({onUpdate:s=>{mission?.refresh();if(traceActive)refreshTrace(s);scada.observe(s);signalCabinets.sync(s);const reading=s.complete?s.plcLevel.toFixed(1)+'% · '+s.plcMa.toFixed(2)+' mA':'NO DATA · OPEN PATH';S.mc.read=reading;S.plc.read=reading;if(['mc','plc'].includes(selected))$('readout').querySelector('.metric strong')?.replaceChildren(reading);updateLtFace(s.level);S.level.read=s.level.toFixed(1)+'% · virtual '+s.commandMa.toFixed(2)+' mA';app.dataset.ltSource=s.level.toFixed(1);app.dataset.ltQuality=s.complete?'good':'open-path';app.dataset.ltPlc=s.plcLevel===null?'no-data':s.plcLevel.toFixed(1);if(selected==='level'){$('readout').querySelector('.metric strong')?.replaceChildren(S.level.read);}markDirty();},onInspect:k=>select(k),onScada:()=>openScada(),onTrace:point=>startTrace(point),onCalibration:()=>calibration.open()});
+const calibration=createCalibrationLab({onReturn:()=>openLoop()});
 mission=createMissionView({trainer:levelTrainer,onScada:()=>openScada(),onLoop:()=>openLoop()});
 $('missionToggle').onclick=()=>{endTrace();mission.open();};
 // Independent original virtual sockets, visible only in the training mode.

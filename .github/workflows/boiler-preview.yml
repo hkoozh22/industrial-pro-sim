@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test isolated LT signal model
-        run: node --test public/immersive/field-preview/boiler/lt-loop-core.test.mjs public/immersive/field-preview/boiler/lt-wire-practice.test.mjs public/immersive/field-preview/boiler/lt-scada-core.test.mjs public/immersive/field-preview/boiler/lt-mission-core.test.mjs public/immersive/field-preview/boiler/lt-probe.test.mjs
+        run: node --test public/immersive/field-preview/boiler/lt-loop-core.test.mjs public/immersive/field-preview/boiler/lt-wire-practice.test.mjs public/immersive/field-preview/boiler/lt-scada-core.test.mjs public/immersive/field-preview/boiler/lt-mission-core.test.mjs public/immersive/field-preview/boiler/lt-probe.test.mjs public/immersive/field-preview/boiler/lt-calibration.test.mjs
       - name: Verify original compressed model and complete component groups
         run: |
           python - <<'PY'
@@ -213,7 +213,14 @@ jobs:
             await fb.getByRole('button',{name:'SCADA monitor',exact:true}).click();assert.equal(await fb.locator('#scadaPV').innerText(),'NO DATA');assert.equal(await fb.getByRole('button',{name:'Inspect MC-SIM in 3D'}).isEnabled(),false);
             await fb.getByRole('button',{name:'ACK alarm'}).click();assert.ok((await fb.locator('#scadaAlarmText').innerText()).includes('acknowledged'));await fb.screenshot({path:prefix+'-2d-scada-bad.png'});
             await fb.locator('#scadaOpenLoop').click();await fb.getByRole('button',{name:'Restore JB → Marshalling'}).click();await fb.getByRole('button',{name:'SCADA monitor',exact:true}).click();assert.equal(await fb.locator('#scadaPV').innerText(),'75.0%');assert.equal(await fb.locator('#scadaCurrent').innerText(),'16.00 mA');await fb.screenshot({path:prefix+'-2d-scada-restored.png'});
-            await fb.getByRole('button',{name:'Close SCADA monitor'}).click();assert.equal(await fallbackApp.getAttribute('data-ready'),'false');assert.equal(await fb.getByRole('button',{name:'Tasks',exact:true}).isEnabled(),false);assert.deepEqual(fallbackErrors,[]);await noGpu.close();
+            await fb.getByRole('button',{name:'Close SCADA monitor'}).click();assert.equal(await fallbackApp.getAttribute('data-ready'),'false');assert.equal(await fb.getByRole('button',{name:'Tasks',exact:true}).isEnabled(),false);
+            await fb.getByRole('button',{name:'Open 2D signal trainer'}).click();assert.equal(await fb.locator('#ltPlcMa').innerText(),'16.00 mA');await fb.getByRole('button',{name:'Calibration lab'}).click();
+            const cal=fb.locator('#calDialog');assert.equal(await fb.getByRole('button',{name:'Begin as-left'}).isEnabled(),false);
+            for(let i=0;i<10;i++)await fb.getByRole('button',{name:'Record next point'}).click();
+            assert.equal(await cal.getAttribute('data-found-count'),'10');assert.equal(await fb.locator('#calFoundResult').innerText(),'OUTSIDE EXERCISE TOLERANCE');await fb.screenshot({path:prefix+'-cal-found.png'});
+            await fb.getByLabel('Virtual zero adjustment').fill('-1.6');await fb.getByLabel('Virtual span adjustment').fill('0');await fb.getByRole('button',{name:'Begin as-left'}).click();
+            for(let i=0;i<10;i++)await fb.getByRole('button',{name:'Record next point'}).click();assert.equal(await cal.getAttribute('data-left-pass'),'true');assert.equal(await cal.getAttribute('data-left-count'),'10');assert.equal(await fb.locator('#calRows tr').count(),20);assert.equal(await fb.locator('#calRows tr:visible').count(),10);assert.equal(await fb.locator('#calPlot path[data-phase=Left]').count(),2);assert.equal(await fb.locator('#calPlot path[data-phase=Found]').count(),2);await fb.locator('.cal-plot').scrollIntoViewIfNeeded();await fb.screenshot({path:prefix+'-cal-left.png'});
+            await fb.getByRole('button',{name:'Return to signal trainer'}).click();assert.equal(await fb.locator('#ltPlcMa').innerText(),'16.00 mA');assert.equal(await fb.locator('#ltValueOut').innerText(),'75.0%');assert.deepEqual(fallbackErrors,[]);await noGpu.close();
             console.log('PASS actual separate boiler 3D and truthful no-WebGL 2D signal training; no live plant controls');
           })().catch(e=>{console.error(e);process.exit(1)});
           NODE
