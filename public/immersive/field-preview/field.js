@@ -15,7 +15,7 @@ for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.
 rig.command('local','start');rig.advance(4);
 const scadaDialog=$('waterScadaDialog');
 let scadaPanel=null,dirty=true,fallbackTimer=null;
-function openScada(){if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true,compareTuning:compareVirtualPid,valveExercise:true});scadaPanel.paint();if(!scadaDialog.open)scadaDialog.showModal();}
+function openScada(){if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true,compareTuning:compareVirtualPid,valveExercise:true,virtualIo:true});scadaPanel.paint();if(!scadaDialog.open)scadaDialog.showModal();}
 $('waterScadaToggle').onclick=openScada;$('fallbackScada').onclick=openScada;
 $('waterScadaClose').onclick=()=>scadaDialog.close();
 scadaDialog.addEventListener('close',()=>{dirty=true;});
