@@ -10,13 +10,15 @@ import {makeIndustrialSurfaces} from './surface-detail.js';
 import {createWaterRig,endpoints,colors} from '../wire-rig-core.mjs';
 import {mountScadaPanel,virtualLevelPercent} from './scada-panel.mjs';
 import {compareVirtualPid} from './pid-comparison.mjs';
+import {createWaterDiagnosis} from './water-diagnosis.mjs';
 const $=id=>document.getElementById(id),app=$('app'),canvas=$('world'),rig=createWaterRig();
 for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
 rig.command('local','start');rig.advance(4);
-const scadaDialog=$('waterScadaDialog');
+const scadaDialog=$('waterScadaDialog'),workDialog=$('waterWorkOrder'),work=createWaterDiagnosis();
 let scadaPanel=null,dirty=true,fallbackTimer=null;
-function openScada(){if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true,compareTuning:compareVirtualPid,valveExercise:true,virtualIo:true});scadaPanel.paint();if(!scadaDialog.open)scadaDialog.showModal();}
+function openScada(){if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true,compareTuning:compareVirtualPid,valveExercise:true,virtualIo:true});scadaPanel.paint();if(!scadaDialog.open)scadaDialog.showModal();paintWork();}
 $('waterScadaToggle').onclick=openScada;$('fallbackScada').onclick=openScada;
+new MutationObserver(paintWork).observe($('waterScadaHost'),{attributes:true,attributeFilter:['data-scada-tab']});
 $('waterScadaClose').onclick=()=>scadaDialog.close();
 scadaDialog.addEventListener('close',()=>{dirty=true;});
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,1,.035,250);
@@ -55,6 +57,24 @@ function updateTags(){
   if(!candidate){b.hidden=true;continue;}placed.push({...candidate,w:bw,h:bh});b.style.left=candidate.x+'px';b.style.top=candidate.y+'px';
  }
 }
+function paintWork(){
+ const w=work.snapshot(),active=!['idle','complete'].includes(w.stage),e=w.evidence,io=$('waterScadaHost').dataset.scadaTab==='io';
+ $('workOrderToggle').textContent=w.stage==='idle'?'Tasks':w.stage==='complete'?'Task ✓':'Task '+Object.keys(e).length+'/7';
+ app.dataset.workStage=w.stage;app.dataset.workEvidence=String(Object.keys(e).length);
+ $('captureIo').hidden=!(active&&io);const field=$('captureField');if(field)field.hidden=!active;
+ if(!workDialog.open)return;
+ $('workIntro').textContent=w.stage==='idle'?'Investigate why the fictional water loop stopped. Collect evidence from the physical station, Live I/O and the junction box.':'Inspect the same live virtual process. Record observations only while the stated condition is present.';
+ const rows=[['station','LCS fault / stopped feedback'],['input','Live I/O source vs received'],['junction','JB physical observation'],['diagnosis','Diagnosis supported by evidence'],['restored','Restored I/O, pump still stopped'],['localStart','Explicit local restart'],['flow','Positive FT-701 flow']];
+ $('workProgress').replaceChildren(...rows.map(([key,label])=>{const d=document.createElement('div');d.className='work-row';const b=document.createElement('b');b.textContent=e[key]?'✓':'○';b.className=e[key]?'done':'';const t=document.createElement('span');t.textContent=label;d.append(b,t);if(e[key]){const small=document.createElement('small');small.textContent=e[key];t.append(small);}return d;}));
+ $('workMessage').textContent=w.note;$('workDiagnose').hidden=w.stage!=='investigate'||!e.station||!e.input||!e.junction;
+ $('workBegin').hidden=w.stage!=='idle';$('workEnd').hidden=w.stage==='idle';$('workResume').hidden=w.stage==='idle';
+}
+$('workOrderToggle').onclick=()=>{workDialog.showModal();paintWork();};
+$('workClose').onclick=$('workResume').onclick=()=>workDialog.close();
+$('workEnd').onclick=()=>{work.end();paintWork();workDialog.close();};
+$('workBegin').onclick=()=>{const s=rig.snapshot();if(work.begin(s)){rig.disconnect(levelWire(s).id);updateReadouts();workDialog.close();select('overview');}else paintWork();};
+for(const b of $('workDiagnose').querySelectorAll('[data-cause]'))b.onclick=()=>{work.diagnose(b.dataset.cause,rig.snapshot());paintWork();};
+$('captureIo').onclick=()=>{if($('waterScadaHost').dataset.scadaTab==='io'){work.record('input',rig.snapshot());paintWork();}};
 function metric(label,value){return '<div class="metric"><span>'+label+'</span><strong>'+value+'</strong></div>'}
 function drawLCD(s){const value=s.io['level.source']===null?'BAD':virtualLevelPercent(s.io['level.source'])+' %';if(value===lastDisplay||!displayContext)return;lastDisplay=value;const c=displayContext;c.fillStyle='#adbe99';c.fillRect(0,0,512,216);c.fillStyle='#293d2f';c.font='bold 34px monospace';c.fillText('LT-701  /  PV',24,53);c.font='bold 94px monospace';c.fillText(value,22,156);displayTexture.needsUpdate=true;}
 function updateReadouts(){dirty=true;const s=rig.snapshot();pump=s.pump;flow=s.flow;const pv=s.levelPV===null?'BAD':s.levelPV.toFixed(1)+'%',source=s.io['level.source'],sourcePV=source===null?'BAD':virtualLevelPercent(source)+'%',linked=levelWire(s)!==undefined;$('state').textContent=s.latched?'FAULT LATCHED':s.pump?'PUMP RUNNING':'PUMP STOPPED';$('state').classList.toggle('fault',s.latched);
@@ -66,7 +86,7 @@ function updateReadouts(){dirty=true;const s=rig.snapshot();pump=s.pump;flow=s.f
  if(selected==='local')r=metric('Command source',s.mode.toUpperCase())+metric('Pump feedback',s.pump?'RUNNING':'STOPPED')+metric('Virtual station',s.latched?'FAULT LATCHED':s.mode==='remote'?'REMOTE SELECTED':s.pump?'LOCAL RUNNING':'LOCAL READY');
  if(selected==='box')r=metric('Virtual cover',doorOpen?'OPEN':'CLOSED')+metric('Virtual level link',linked?'CONNECTED':'OPEN')+metric('LT source',sourcePV)+metric('PLC measured PV',pv);
  $('readout').innerHTML=r;drawLCD(s);updateInventoryGauge(s);updateTravelIndicator(s);updateFlowMeter(s);updateJunctionLink(s);updateLocalStation(s);
- app.dataset.pump=String(s.pump);app.dataset.valve=String(s.valve);app.dataset.level=s.levelPV===null?'BAD':s.levelPV.toFixed(1);app.dataset.flow=s.flow.toFixed(2);app.dataset.fault=String(s.latched);app.dataset.door=String(doorOpen);app.dataset.controlMode=s.controlMode;app.dataset.commandSource=s.mode;app.dataset.setpoint=String(s.setpoint);app.dataset.demand=String(s.demand);if(scadaDialog.open)scadaPanel?.paint();
+ app.dataset.pump=String(s.pump);app.dataset.valve=String(s.valve);app.dataset.level=s.levelPV===null?'BAD':s.levelPV.toFixed(1);app.dataset.flow=s.flow.toFixed(2);app.dataset.fault=String(s.latched);app.dataset.door=String(doorOpen);app.dataset.controlMode=s.controlMode;app.dataset.commandSource=s.mode;app.dataset.setpoint=String(s.setpoint);app.dataset.demand=String(s.demand);if(scadaDialog.open)scadaPanel?.paint();paintWork();
 }
 function btn(label,fn,danger=false){const b=document.createElement('button');b.type='button';b.textContent=label;if(danger)b.className='danger';b.onclick=()=>{fn();updateReadouts();};return b;}
 function createActions(){const box=$('detailActions');box.replaceChildren();const row=document.createElement('div');row.className='buttons';box.appendChild(row);
@@ -77,6 +97,7 @@ function createActions(){const box=$('detailActions');box.replaceChildren();cons
  if(selected==='valve'){row.append(btn('Close virtual valve',()=>{rig.selectControlMode('manual');rig.setManualOutput(0);rig.advance(2);}),btn('Open 72%',()=>{rig.selectControlMode('manual');rig.setManualOutput(72);rig.advance(3);}),btn('Valve lab',()=>{openScada();scadaPanel.setTab('valve');}));}
  if(selected==='local'){row.append(btn('Select local',()=>{rig.selectMode('local');localResult='LOCAL SELECTED';}),btn('Local START',()=>localCommand('start')),btn('Local STOP',()=>localCommand('stop'),true),btn('Live I/O',()=>{openScada();scadaPanel.setTab('io');}));const msg=document.createElement('div');msg.id='localFeedback';msg.setAttribute('role','status');msg.className='local-feedback';box.appendChild(msg);}
  if(selected==='box'){const link=btn('Lift virtual level link',toggleJunctionLink);link.dataset.junctionAction='true';row.append(btn('Open / close cover',()=>{doorOpen=!doorOpen;if(door)doorAnimation={from:door.rotation.y,to:doorOpen?-1.62:0,start:performance.now()};}),link,btn('Open SCADA',openScada));}
+ if(['local','box','flow'].includes(selected)){const b=btn('Record observation',()=>{work.record(({local:'station',box:'junction',flow:'flow'})[selected],rig.snapshot(),{coverOpen:doorOpen});paintWork();},false);b.id='captureField';row.append(b);}
 }
 function physicalLabel(text,p,w,h,colors=['#e4e8df','#274047']){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=colors[0];x.fillRect(0,0,512,128);x.strokeStyle=colors[1];x.lineWidth=5;x.strokeRect(3,3,506,122);x.fillStyle=colors[1];x.font='bold 43px Arial';x.textAlign='center';x.fillText(text,256,81);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));m.position.set(...p);scene.add(m);return m;}
 
@@ -253,7 +274,7 @@ let localResult='Tap the physical START or STOP button.';
 function localCommand(action){
  const r=rig.command('local',action);
  localResult=r.ok?'VIRTUAL '+action.toUpperCase()+' ACCEPTED':'BLOCKED · '+r.reason;
- app.dataset.localResult=r.ok?'accepted':r.reason;updateReadouts();return r.ok;
+ app.dataset.localResult=r.ok?'accepted':r.reason;if(action==='start'&&r.ok)work.localStart(rig.snapshot());updateReadouts();return r.ok;
 }
 function installLocalStation(){
  const g=new THREE.Group();g.name='VIRTUAL_LOCAL_STATION';g.position.set(-5.25,0,3.74);root.add(g);
@@ -318,7 +339,7 @@ function tick(now){
 }
 function enableScadaFallback(message){
  if(fallbackTimer!==null)return;
- ready=false;app.dataset.ready='false';app.dataset.scadaFallback='true';app.dataset.renderMode='2d-only';
+ ready=false;$('workOrderToggle').hidden=true;workDialog.close();work.end();app.dataset.ready='false';app.dataset.scadaFallback='true';app.dataset.renderMode='2d-only';
  $('loader').hidden=false;$('loader').classList.add('fallback-active');$('loading').textContent=message;
  $('fallbackScada').hidden=false;$('fallback').hidden=false;
  $('waterScadaClose').textContent='Back to workshop ×';$('waterScadaClose').setAttribute('aria-label','Return to workshop');
@@ -353,7 +374,7 @@ async function begin(){try{
  const results=await Promise.allSettled([loadPhotographicMaterials(renderer),loadPhotographicSky(renderer)]);
  if(results[0].status==='fulfilled'){photo=results[0].value;const mats=new Set();root.traverse(o=>{if(o.isMesh&&!mats.has(o.material)){mats.add(o.material);const n=o.material.name;if(n==='CONCRETE_FLOOR')photo.apply(o.material,'floor',[4.5,4.1],.57);else if(n==='CONCRETE_BASE')photo.apply(o.material,'base',[1,1],.45);else if(n==='ROAD ASPHALT')photo.apply(o.material,'road',[7,2],.65);}});app.dataset.photo='ready';}else app.dataset.photo='fallback';
  if(results[1].status==='fulfilled'){sky=results[1].value;scene.background=sky.sky;scene.backgroundIntensity=1.08;scene.environment=sky.environment.texture;scene.environmentIntensity=.74;app.dataset.sky='ready';}else app.dataset.sky='fallback';
- await installLicensedProps();installLabels();installFlowMarkers();resize();window.addEventListener('resize',()=>{resize();select(selected,!$('detail').hidden);});app.dataset.meshes=String(meshes);app.dataset.ready='true';app.dataset.model='original-glb';app.dataset.finish='industrial-pbr';renderer.shadowMap.needsUpdate=true;ready=true;app.dataset.renderMode='3d';app.dataset.scadaFallback='false';$('loader').hidden=true;select('overview');requestAnimationFrame(tick);installIndustrialContext();
+ await installLicensedProps();installLabels();installFlowMarkers();resize();window.addEventListener('resize',()=>{resize();select(selected,!$('detail').hidden);});app.dataset.meshes=String(meshes);app.dataset.ready='true';app.dataset.model='original-glb';app.dataset.finish='industrial-pbr';renderer.shadowMap.needsUpdate=true;ready=true;app.dataset.renderMode='3d';app.dataset.scadaFallback='false';$('loader').hidden=true;$('workOrderToggle').hidden=false;select('overview');requestAnimationFrame(tick);installIndustrialContext();
  }catch(e){console.warn('Field preview 3D unavailable',e);enableScadaFallback('3D rendering is unavailable on this device. Continue the same virtual water loop in the 2D SCADA simulator.');}}
 begin();
 

@@ -64,6 +64,7 @@ jobs:
           node tests/virtual-pid-comparison.mjs
           node tests/virtual-valve-exercise.mjs
           node tests/virtual-io-monitor.mjs
+          node tests/water-diagnosis.mjs
           node tests/rig-control.mjs
           node tests/wire-rig.mjs
           node tests/loop-network.mjs
@@ -214,6 +215,20 @@ jobs:
               await page.getByRole('button',{name:'Select local',exact:true}).click();await pickLocal('start');assert.equal(await app.getAttribute('data-pump'),'true');
               await page.getByRole('button',{name:'JB',exact:true}).click();if(await app.getAttribute('data-door')!=='true')await page.getByRole('button',{name:'Open / close cover'}).click();await page.locator('#app[data-door-angle="-1.620"]').waitFor();await page.getByRole('button',{name:'Lift virtual level link'}).click();await page.getByRole('button',{name:'LCS',exact:true}).click();await page.locator('#app[data-rendered-view=local][data-rendered-local-run=false][data-rendered-local-fault=true]').waitFor();await pickLocal('start');assert.equal(await app.getAttribute('data-local-result'),'RESET REQUIRED');assert.equal(await app.getAttribute('data-pump'),'false');await page.screenshot({path:prefix+'-lcs-fault-blocked.png'});
               await page.getByRole('button',{name:'Live I/O',exact:true}).click();assert.equal(await h.locator('[data-channel=level]').getAttribute('data-received'),'NO DATA');assert.equal(await h.locator('[data-channel=pump]').getAttribute('data-received'),'OFF');await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-lcs-io.png'});await page.getByRole('button',{name:'Return to water loop 3D'}).click();
+              // End-to-end evidence-based work order on a fresh fictional loop, not a real plant.
+              await page.reload({waitUntil:'domcontentloaded'});await page.locator('#app[data-ready=true]').waitFor();
+              await page.getByRole('button',{name:'SCADA',exact:true}).click();await page.getByRole('button',{name:'Toggle simulation clock'}).click();await page.getByRole('button',{name:'Return to water loop 3D'}).click();
+              await page.locator('#workOrderToggle').click();await page.screenshot({path:prefix+'-work-initial.png'});await page.getByRole('button',{name:'Begin work order'}).click();assert.equal(await app.getAttribute('data-work-stage'),'investigate');assert.equal(await app.getAttribute('data-pump'),'false');
+              await page.getByRole('button',{name:'LCS',exact:true}).click();await page.locator('#app[data-rendered-view=local][data-rendered-local-fault=true]').waitFor();await page.getByRole('button',{name:'Record observation'}).click();await page.screenshot({path:prefix+'-work-station.png'});
+              await page.getByRole('button',{name:'Live I/O',exact:true}).click();await page.getByRole('button',{name:'Record I/O'}).click();assert.equal(await app.getAttribute('data-work-evidence'),'2');await page.screenshot({path:prefix+'-work-io.png'});await page.getByRole('button',{name:'Return to water loop 3D'}).click();
+              await page.getByRole('button',{name:'JB',exact:true}).click();await page.getByRole('button',{name:'Record observation'}).click();assert.equal(await app.getAttribute('data-work-evidence'),'2');
+              await page.getByRole('button',{name:'Open / close cover'}).click();await page.locator('#app[data-door-angle="-1.620"]').waitFor();await page.getByRole('button',{name:'Record observation'}).click();assert.equal(await app.getAttribute('data-work-evidence'),'3');await page.screenshot({path:prefix+'-work-junction.png'});
+              await page.locator('#workOrderToggle').click();await page.getByRole('button',{name:'Invalid source signal'}).click();assert.equal(await app.getAttribute('data-work-stage'),'investigate');await page.screenshot({path:prefix+'-work-wrong.png'});
+              await page.getByRole('button',{name:'Open virtual signal path'}).click();assert.equal(await app.getAttribute('data-work-stage'),'repair');await page.getByRole('button',{name:'Return to workshop',exact:true}).click();
+              await page.getByRole('button',{name:'Restore virtual level link'}).click();assert.equal(await app.getAttribute('data-pump'),'false');await page.getByRole('button',{name:'Open SCADA'}).click();await page.getByRole('button',{name:'SCADA Live I/O'}).click();await page.getByRole('button',{name:'Record I/O'}).click();assert.equal(await app.getAttribute('data-work-stage'),'restart');assert.equal(await app.getAttribute('data-pump'),'false');await page.screenshot({path:prefix+'-work-restored.png'});
+              await page.getByRole('button',{name:'SCADA reset fault'}).click();assert.equal(await app.getAttribute('data-pump'),'false');await page.getByRole('button',{name:'Return to water loop 3D'}).click();await page.getByRole('button',{name:'LCS',exact:true}).click();await page.locator('#app[data-rendered-view=local][data-rendered-local-fault=false]').waitFor();await pickLocal('start');assert.equal(await app.getAttribute('data-pump'),'true');
+              await page.getByRole('button',{name:'SCADA',exact:true}).click();await page.getByRole('button',{name:'SCADA Overview'}).click();await page.getByRole('button',{name:'SCADA advance five seconds'}).click();await page.getByRole('button',{name:'Return to water loop 3D'}).click();await page.getByRole('button',{name:'FT-701',exact:true}).click();await page.waitForFunction(()=>{const d=document.querySelector('#app').dataset;return d.renderedView==='flow'&&Number(d.renderedFlowMeter)>0;});
+              await page.getByRole('button',{name:'Record observation'}).click();await page.locator('#app[data-work-stage=complete]').waitFor();assert.equal(await app.getAttribute('data-work-evidence'),'7');await page.locator('#workOrderToggle').click();await page.screenshot({path:prefix+'-work-complete.png'});await page.getByRole('button',{name:'End exercise'}).click();assert.equal(await app.getAttribute('data-work-stage'),'idle');
               assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
               await page.close();
             }
@@ -223,7 +238,7 @@ jobs:
             const mobile=process.env.FIELD_PROFILE==='mobile',prefix=mobile?'field-mobile':'field-desktop';
             const fallbackPage=await noGpu.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
             const pageErrors=[];fallbackPage.on('pageerror',e=>pageErrors.push(e.message));
-            await fallbackPage.goto(url,{waitUntil:'domcontentloaded'});const fb=fallbackPage.locator('#app[data-ready=false][data-scada-fallback=true][data-render-mode="2d-only"]');await fb.waitFor();
+            await fallbackPage.goto(url,{waitUntil:'domcontentloaded'});const fb=fallbackPage.locator('#app[data-ready=false][data-scada-fallback=true][data-render-mode="2d-only"]');await fb.waitFor();assert.equal(await fallbackPage.locator('#workOrderToggle').isVisible(),false);
             await fallbackPage.screenshot({path:prefix+'-no-webgl.png'});await fallbackPage.getByRole('button',{name:'Open 2D SCADA simulator'}).click();
             const fh=fallbackPage.locator('#waterScadaHost');assert.equal(await fh.getAttribute('data-scada-pump'),'true');
             await fallbackPage.getByRole('button',{name:'Toggle simulation clock'}).click();assert.equal(await fh.getAttribute('data-scada-clock'),'false');
