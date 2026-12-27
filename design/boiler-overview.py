@@ -146,13 +146,55 @@ box((bx+.74,by+.35,bz+.63),(.28,.36,.20),grey,"BURNER")
 fanx,fany,fanz=-10.3,1.35,2.55
 box((fanx,.17,fanz),(4.8,.32,2.7),base,"FD_FAN",.05)
 box((fanx,.38,fanz),(4.52,.11,2.47),darksteel,"FD_FAN")
-sphere((fanx+.8,fany+.22,fanz),(.54,1.12,1.12),blue,"FD_FAN",48)
-cyl((fanx+.71,fany+.22,fanz),(fanx+1.43,fany+.22,fanz),.70,blue,"FD_FAN")
-flange((fanx+1.44,fany+.22,fanz),(1,0,0),.79,"FD_FAN",12)
-# Inlet grille and visible virtual rotor blades.
-torus((fanx+1.52,fany+.22,fanz),.59,.032,(1,0,0),steel,"FD_FAN")
-for i in range(9):
- a=2*pi*i/9;pipe((fanx+1.53,fany+.22,fanz),(fanx+1.53,fany+.22+cos(a)*.58,fanz+sin(a)*.58),.019,"FD_FAN",steel)
+# Generic visual centrifugal fan enclosure with an actually open inlet. Original artwork,
+# not an aerodynamic design, plant specification, or operating procedure.
+fanpaint=mat("FAN CAST ENAMEL","245774",.12,.53)
+nfan=24
+def shell_ring(x1,x2,y,z,rinner,outer,matl,side_mat):
+ # Side sheet, front and rear annular surfaces keep the opening visually open.
+ p=[]
+ for xx in (x1,x2):
+  for i in range(nfan):
+   aa=2*pi*i/nfan;r=outer(aa);p.append(tuple(v((xx,y+r*cos(aa),z+r*sin(aa)))))
+ fs=[(i,(i+1)%nfan,nfan+(i+1)%nfan,nfan+i) for i in range(nfan)]
+ objects[("FD_FAN",side_mat.name)].append((p,fs,True,None))
+ for xx,rev in [(x1,True),(x2,False)]:
+  q=[]
+  for inside in [False,True]:
+   for i in range(nfan):
+    aa=2*pi*i/nfan;r=rinner if inside else outer(aa);q.append(tuple(v((xx,y+r*cos(aa),z+r*sin(aa)))))
+  faces=[(i,(i+1)%nfan,nfan+(i+1)%nfan,nfan+i) for i in range(nfan)]
+  if rev:faces=[tuple(reversed(f)) for f in faces]
+  objects[("FD_FAN",matl.name)].append((q,faces,False,None))
+def inlet_tube(x1,x2,y,z,r,matl):
+ q=[tuple(v((xx,y+r*cos(2*pi*i/nfan),z+r*sin(2*pi*i/nfan)))) for xx in (x1,x2) for i in range(nfan)]
+ faces=[(i,nfan+i,nfan+(i+1)%nfan,(i+1)%nfan) for i in range(nfan)]
+ objects[("FD_FAN",matl.name)].append((q,faces,True,None))
+# Rounded asymmetric casing, side seam and open annular inspection face.
+def visual_outline(aa):return .91+.10*(1+cos(aa))+.065*sin(aa)
+shell_ring(fanx+.31,fanx+1.31,fany,fanz,.64,visual_outline,fanpaint,fanpaint)
+inlet_tube(fanx+.31,fanx+1.31,fany,fanz,.64,darksteel)
+# Rear cover is recessed behind the rotor and visually connects to the shaft.
+cyl((fanx+.275,fany,fanz),(fanx+.315,fany,fanz),.67,darksteel,"FD_FAN",vertices=nfan,be=0)
+shell_ring(fanx+1.30,fanx+1.51,fany,fanz,.59,lambda a:.73,fanpaint,fanpaint)
+inlet_tube(fanx+1.30,fanx+1.51,fany,fanz,.59,darksteel)
+torus((fanx+1.535,fany,fanz),.675,.035,(1,0,0),bright,"FD_FAN")
+torus((fanx+1.55,fany,fanz),.586,.023,(1,0,0),darksteel,"FD_FAN")
+for i in range(12):
+ a=2*pi*i/12
+ cyl((fanx+1.48,fany+.686*cos(a),fanz+.686*sin(a)),(fanx+1.55,fany+.686*cos(a),fanz+.686*sin(a)),.025,bright,"FD_FAN",vertices=6,be=0)
+# Fixed guard mesh: spokes and concentric hoops, separate from moving illustration.
+for rr in [.22,.40,.565]:torus((fanx+1.56,fany,fanz),rr,.010,(1,0,0),bright,"FD_FAN")
+for i in range(8):
+ a=2*pi*i/8
+ pipe((fanx+1.56,fany,fanz),(fanx+1.56,fany+cos(a)*.565,fanz+sin(a)*.565),.014,"FD_FAN",bright)
+# Reinforced lower support ribs and an original small inspection hatch.
+for zz in [fanz-.57,fanz+.57]:
+ box((fanx+.75,.53,zz),(.80,.25,.30),fanpaint,"FD_FAN",.015)
+ box((fanx+.75,.42,zz),(.88,.07,.38),darksteel,"FD_FAN",.01)
+box((fanx+.87,1.26,fanz+.92),(.46,.31,.065),fanpaint,"FD_FAN",.016)
+for xx in [fanx+.68,fanx+1.06]:
+ for yy in [1.14,1.38]:cyl((xx,yy,fanz+.95),(xx,yy,fanz+.983),.018,bright,"FD_FAN",vertices=6,be=0)
 # motor to the side
 cyl((fanx-1.67,fany,fanz),(fanx-.15,fany,fanz),.53,teal,"FAN_MOTOR")
 for i in range(28):
@@ -518,9 +560,6 @@ for xx in [tx-.46,tx+.40]:
 for x,z in [(fanx+.56,fanz-.55),(fanx+.56,fanz+.55)]:
  box((x,.54,z),(.72,.24,.38),blue,"FD_FAN",.045)
  for dx in [-.2,.2]:anchor((x+dx,.69,z),.028,"FD_FAN")
-for i in range(14):
- a=2*pi*i/14;y=fany+.22+.88*cos(a);z=fanz+.88*sin(a)
- cyl((fanx+1.34,y,z),(fanx+1.49,y,z),.036,bright,"FD_FAN",vertices=6)
 box((fanx-.88,1.89,fanz+.04),(.58,.24,.39),teal,"FAN_MOTOR",.04)
 for dx in [-.19,.19]:
  for dz in [-.13,.13]:anchor((fanx-.88+dx,2.02,fanz+.04+dz),.022,"FAN_MOTOR")

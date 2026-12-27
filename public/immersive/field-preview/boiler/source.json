@@ -1,18 +1,18 @@
 {
-  "purpose": "Original fictional boiler workshop and surrounding industrial yard. Original nearby service building, concrete wall, separated open utility rack, painted access lane, storage drums, and refined field devices. Visual scenery only, no certified installation or actual control/operation information.",
+  "purpose": "Original fictional industrial boiler visual workshop including a separate open annular FD fan inlet with fixed guard and original illustrative moving rotor, motor, adjacent turbine and surrounding yard. No real drive design, operating speed, certified installation or actual control.",
   "source_file": "design/boiler-preview.py",
-  "source_sha256": "a46d4866c85e26d5fa9bbb1fab835704409c01bb5de6986f4ded10ab9a5b72ba",
+  "source_sha256": "aa0beb5574c105d8234e06be5a22b8f240c5550a5ca292ea3b62297a39e016e6",
   "blender_generator": "Khronos glTF Blender I/O v4.3.47",
-  "uncompressed_bytes": 16536920,
-  "uncompressed_sha256": "1e23973fb3afbc90ca7ab946d0502174a11fe023362684e7fad08055b569ed02",
+  "uncompressed_bytes": 16425064,
+  "uncompressed_sha256": "97c626c48e2ee65a45f511addd5eebb8435ae3e125498ce09c59500cee4acd8f",
   "compression_source": "design/boiler-preview-compress.mjs",
   "compression_versions": {
     "gltf_transform": "4.2.1",
     "draco3dgltf": "1.5.7"
   },
   "model": "boiler.glb",
-  "compressed_bytes": 1718360,
-  "compressed_sha256": "aafbf3674fc29b11221e0181ffde981ecc75f8680649e1745a5640e19a24a46e",
+  "compressed_bytes": 1705988,
+  "compressed_sha256": "6753d9118345c489d2e574614c6f0eff1c20ac3c625fdb338d5d0dabe77da605",
   "nodes": 247,
   "meshes": 201,
   "components": [
@@ -64,22 +64,22 @@
     "LG_DRUM"
   ],
   "license_note": "Original SA Engineering geometry. Context and local surfaces use documented CC0 sources. Illustrative visual dimensions only.",
-  "source_git": "e6a85c8498de6848215d8ffdfec1ca9fed0fab02",
-  "compressed_git": "98b43751e10e3ecfb46f5a91c4a12dcd66527260",
+  "source_git": "79819b34e67bd8324530098ff8780686ab3fa053",
+  "compressed_git": "0b8fe2f974c9a3b2a18ae5019b5a2eecb987324f",
   "mesh_instances": 201,
-  "triangles": 392904,
+  "triangles": 391524,
   "background_triangles": 64276,
   "rack_triangles": 13340,
   "overview": {
-    "source_sha256": "3786f26fb8e977c842a67fbcb9bada5233141c3312749c6b2307a7221ce1eb7d",
-    "source_git": "b254f7da4115a1c35eb64666c0efef7d24f28bc7",
-    "compressed_bytes": 604896,
-    "compressed_sha256": "9b0f9c44b2c4842bf80d889973d5518a5c12fd0c53dca6c90cf54ba395a31375",
-    "compressed_git": "956cbbf3b4bb549c6771968b61ca09d048343219",
+    "source_sha256": "89a1b1fcbdf7e69676e2139cef2f4f42e7b0976d45fed33da13555c76dd9945a",
+    "source_git": "01a7224f571607a39e3cd197f8b2585e4f7c74ad",
+    "compressed_bytes": 606832,
+    "compressed_sha256": "455b23a3ee066ed01854a05f482158b9fa636ea4385a0e3c50ecfda41a9e0ca8",
+    "compressed_git": "df36eb79ef2837d502e5d9c3df0f2bb56269c766",
     "nodes": 247,
     "meshes": 201,
     "mesh_instances": 201,
-    "triangles": 98576,
+    "triangles": 98908,
     "components": [
       "GROUND",
       "YARD",
@@ -131,10 +131,11 @@
     "source_file": "design/boiler-overview.py",
     "model": "boiler-overview.glb",
     "uv_mapped_primitives": 201,
-    "uncompressed_bytes": 4921268,
-    "uncompressed_sha256": "49ec1aa228f25447f31bbe410c6491a0b33f904704bd7f84c72935938e807251",
+    "uncompressed_bytes": 4926932,
+    "uncompressed_sha256": "ebd8fcd7c52ed52d15f3621afd430c1e3c42df01ca9ef2e74b405c4553106075",
     "background_triangles": 34268,
-    "rack_triangles": 6108
+    "rack_triangles": 6108,
+    "fan_visual_triangles": 2876
   },
   "uv_mapped_primitives": 201,
   "compression_note": "Preserves UV attributes for runtime-applied CC0 photographs on both model levels; pruner must use keepAttributes=true.",
@@ -144,5 +145,7 @@
     "service-building facade",
     "painted lane and bollards",
     "east storage context and frame"
-  ]
+  ],
+  "fan_visual_triangles": 11580,
+  "fan_visual_specimen": "Open annular casing with fixed grille; eight separate visual blade meshes in browser and visual pause only."
 }
