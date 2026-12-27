@@ -67,8 +67,20 @@ jobs:
         env:
           FIELD_PROFILE: ${{ matrix.profile }}
         run: |
-          cp index.html public/index.html
-          python -m http.server 8123 --bind 127.0.0.1 --directory public >/tmp/field-preview-http.log 2>&1 &
+          # Mirror the isolated Render static-site artifact, not the full repository public tree.
+          cmp public/immersive/scada-panel.mjs public/immersive/field-preview/scada-panel.mjs
+          cmp public/immersive/scada-panel.css public/immersive/field-preview/scada-panel.css
+          mkdir -p preview/immersive/assets preview/vendor
+          cp -R public/vendor/three-r185 preview/vendor/
+          cp -R public/immersive/field-preview preview/immersive/
+          cp -R public/immersive/assets/realism preview/immersive/assets/
+          cp public/immersive/photographic-materials.js public/immersive/wire-rig-core.mjs preview/immersive/
+          printf '%s' '<!doctype html><meta http-equiv="refresh" content="0;url=/immersive/field-preview/">' >preview/index.html
+          printf '%s' '<!doctype html><meta http-equiv="refresh" content="0;url=https://industrial-pro-sim.onrender.com/immersive/">' >preview/immersive/index.html
+          test -s preview/immersive/field-preview/field.glb
+          test -s preview/immersive/field-preview/scada-panel.mjs
+          test -s preview/immersive/field-preview/scada-panel.css
+          python -m http.server 8123 --bind 127.0.0.1 --directory preview >/tmp/field-preview-http.log 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 30); do if curl -fs http://127.0.0.1:8123/immersive/field-preview/ >/dev/null; then break; fi; sleep .2; done
@@ -87,7 +99,7 @@ jobs:
               const app=page.locator('#app[data-ready=true][data-model=original-glb][data-photo=ready][data-sky=ready][data-finish=industrial-pbr][data-props-status=ready]');await app.waitFor();assert.ok(Number(await app.getAttribute('data-props'))>=20);await page.locator('#app[data-context-status=ready][data-context-units="2"]').waitFor({timeout:120000});assert.ok(requests.some(x=>x.endsWith('refinery-context-v2-lod1.glb')));
               await page.waitForFunction(()=>Number(document.querySelector('#app').dataset.frame)>2);
               assert.equal(await app.getAttribute('data-meshes'),'64');assert.equal(await app.getAttribute('data-pump'),'true');assert.ok(Number(await app.getAttribute('data-flow'))>0);
-              assert.ok(requests.some(x=>x.endsWith('field.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));assert.ok(requests.some(x=>x.endsWith('modular_industrial_pipes_01.glb')));assert.ok(requests.some(x=>x.endsWith('power_box_01.glb')));
+              assert.ok(requests.some(x=>x.endsWith('/field-preview/scada-panel.mjs')));assert.ok(requests.some(x=>x.endsWith('/field-preview/scada-panel.css')));assert.ok(requests.some(x=>x.endsWith('field.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));assert.ok(requests.some(x=>x.endsWith('modular_industrial_pipes_01.glb')));assert.ok(requests.some(x=>x.endsWith('power_box_01.glb')));
               const prefix=mobile?'field-mobile':'field-desktop';
               await page.screenshot({path:prefix+'-overview.png',timeout:120000});if(!mobile){const yaw=await app.getAttribute('data-orbit-yaw');await page.mouse.move(1050,360);await page.mouse.down();await page.mouse.move(1110,375,{steps:3});await page.mouse.up();assert.notEqual(await app.getAttribute('data-orbit-yaw'),yaw);await page.getByRole('button',{name:'Overview',exact:true}).click();}
               await page.getByRole('button',{name:'LT-701',exact:true}).click();

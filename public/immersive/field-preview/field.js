@@ -8,7 +8,7 @@ import {MeshoptDecoder} from '/vendor/three-r185/addons/libs/meshopt_decoder.mod
 import {loadPhotographicMaterials,loadPhotographicSky} from '../photographic-materials.js';
 import {makeIndustrialSurfaces} from './surface-detail.js';
 import {createWaterRig,endpoints,colors} from '../wire-rig-core.mjs';
-import {mountScadaPanel} from '../scada-panel.mjs';
+import {mountScadaPanel} from './scada-panel.mjs';
 const $=id=>document.getElementById(id),app=$('app'),canvas=$('world'),rig=createWaterRig();
 for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
 rig.command('local','start');rig.advance(4);
