@@ -12,5 +12,5 @@ export function createMissionView({trainer,onScada,onLoop}){
  q('missionVerify').onclick=()=>{t.verify();render();};q('missionClose').onclick=()=>dialog.close();
  q('missionEnd').onclick=()=>{t.end();render();};
  q('missionSCADA').onclick=()=>{dialog.close();onScada();};q('missionLoop').onclick=()=>{dialog.close();onLoop();};
- return {open(){render();dialog.showModal();},observe(s){t.observe(s);if(dialog.open)render();},visit(k){t.visit(k);if(dialog.open)render();},trace(point,s){t.trace(point,s);if(dialog.open)render();},refresh(){if(dialog.open)render();}};
+ return {end(){t.end();render();},open(){render();dialog.showModal();},observe(s){t.observe(s);if(dialog.open)render();},visit(k){t.visit(k);if(dialog.open)render();},trace(point,s){t.trace(point,s);if(dialog.open)render();},refresh(){if(dialog.open)render();}};
 }

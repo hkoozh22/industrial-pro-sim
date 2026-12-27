@@ -10,7 +10,7 @@ permissions:
 jobs:
   boiler-visual:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test isolated LT signal model
-        run: node --test public/immersive/field-preview/boiler/lt-loop-core.test.mjs public/immersive/field-preview/boiler/lt-wire-practice.test.mjs public/immersive/field-preview/boiler/lt-scada-core.test.mjs public/immersive/field-preview/boiler/lt-mission-core.test.mjs public/immersive/field-preview/boiler/lt-probe.test.mjs public/immersive/field-preview/boiler/lt-calibration.test.mjs
+        run: node --test public/immersive/field-preview/boiler/lt-loop-core.test.mjs public/immersive/field-preview/boiler/lt-wire-practice.test.mjs public/immersive/field-preview/boiler/lt-scada-core.test.mjs public/immersive/field-preview/boiler/lt-mission-core.test.mjs public/immersive/field-preview/boiler/lt-probe.test.mjs public/immersive/field-preview/boiler/lt-calibration.test.mjs public/immersive/field-preview/boiler/trip-game-core.test.mjs
       - name: Verify original compressed model and complete component groups
         run: |
           python - <<'PY'
@@ -234,10 +234,11 @@ jobs:
             console.log('PASS actual separate boiler 3D and truthful no-WebGL 2D signal training; no live plant controls');
           })().catch(e=>{console.error(e);process.exit(1)});
           NODE
+          node tests/boiler-trip-game-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: boiler-workshop-${{ matrix.profile }}
+          name: boiler-workshop-${{ matrix.profile }}-attempt-${{ github.run_attempt }}
           path: |
             boiler-*.png
             boiler-*-performance.json
