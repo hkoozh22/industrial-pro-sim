@@ -570,21 +570,58 @@ box((lcx,lcy,lcz),(.39,.57,.18),blue,"LCS",.035)
 box((lcx,lcy,lcz+.11),(.31,.49,.045),grey,"LCS",.014)
 for yy,c in [(lcy+.13,green),(lcy-.04,red),(lcy-.19,yellow)]:
  cyl((lcx,yy,lcz+.135),(lcx,yy,lcz+.174),.056,c,"LCS",vertices=32)
-for cat,x,y,z in [('FT_WATER',.25,1.33,5.4),('PT_GAS',-1.35,1.28,2.05),('AT_STACK',2.15,3.05,-6.98)]:
- pipe((x,y-.26,z),(x,y-.08,z),.028,cat,bright)
- cyl((x,y,z-.08),(x,y,z+.08),.112,blue,cat,vertices=40)
- torus((x,y,z+.08),.109,.010,(0,0,1),bright,cat)
- cyl((x,y,z+.08),(x,y,z+.093),.084,black,cat,vertices=40)
+# Original local instrument specimen family. Geometry is decorative; no real measurement or connections.
+def observation_instrument(cat,x,y,z,style):
+ # Shared cast housing, capped rear cover and separately modeled bezel with recessed screen.
+ radius=.132 if style=='flow' else .107
+ cyl((x,y,z-.105),(x,y,z-.072),radius*.94,blue,cat,vertices=32,be=0)
+ cyl((x,y,z-.072),(x,y,z+.075),radius,blue,cat,vertices=40)
+ cyl((x,y,z+.071),(x,y,z+.096),radius*.95,bright,cat,vertices=40,be=0)
+ cyl((x,y,z+.094),(x,y,z+.104),radius*.79,black,cat,vertices=32,be=0)
+ cyl((x,y-.142,z),(x,y-.075,z),.037,bright,cat,vertices=20)
+ # Distinct cast pressure body / rectangular DP flow capsule.
+ if style=='flow':
+  box((x,y-.176,z),(.222,.114,.142),steel,cat,.014)
+  box((x,y-.176,z+.077),(.182,.091,.030),bright,cat,.008)
+  for xx in [x-.077,x+.077]:
+   for yy in [y-.147,y-.203]:
+    cyl((xx,yy,z+.091),(xx,yy,z+.109),.013,darksteel,cat,vertices=6,be=0)
+  for xx in [x-.064,x+.064]:
+   cyl((xx,y-.23,z),(xx,y-.272,z),.026,bright,cat,vertices=6,be=0)
+   cyl((xx,y-.27,z),(xx,y-.288,z),.019,steel,cat,vertices=12,be=0)
+  box((x,y-.20,z-.096),(.27,.026,.10),darksteel,cat,.004)
+ else:
+  cyl((x,y-.188,z),(x,y-.135,z),.060,steel,cat,vertices=24,be=0)
+  cyl((x,y-.225,z),(x,y-.181,z),.053,bright,cat,vertices=6,be=0)
+  cyl((x,y-.27,z),(x,y-.217,z),.031,steel,cat,vertices=12)
+ # Compact decorative cable gland and short local lead; never part of an electrical circuit.
+ cyl((x+radius*.88,y,z),(x+radius+.037,y,z),.033,bright,cat,vertices=6,be=0)
+ cyl((x+radius+.031,y,z),(x+radius+.059,y,z),.024,black,cat,vertices=12,be=0)
+ tube([(x+radius+.058,y,z),(x+radius+.108,y-.07,z-.025),(x+radius+.069,y-.19,z-.075),(x+radius*.42,y-.245,z-.102)],.009,black,cat,2)
+ box((x+radius*.42,y-.245,z-.116),(.034,.039,.060),darksteel,cat,.004)
+ box((x,y-.214,z-.118),(.20 if style=='flow' else .124,.18,.052),darksteel,cat,.007)
+observation_instrument('FT_WATER',.25,1.33,5.4,'flow')
+observation_instrument('PT_GAS',-1.35,1.28,2.05,'pressure')
+# Distinct fixed analyzer enclosure and decorative closed probe housing, no sampling-system design.
+ax,ay,az=3.03,3.05,-7.42
+box((ax,ay,az),(.33,.39,.18),grey,"AT_STACK",.023)
+box((ax,ay,az+.099),(.294,.347,.040),darksteel,"AT_STACK",.014)
+box((ax,ay+.058,az+.122),(.247,.138,.016),black,"AT_STACK",.009)
+for xx in [ax-.123,ax+.123]:
+ for yy in [ay-.143,ay+.143]:
+  cyl((xx,yy,az+.118),(xx,yy,az+.139),.012,bright,"AT_STACK",vertices=6,be=0)
+for xx in [ax-.068,ax,ax+.068]:
+ cyl((xx,ay-.076,az+.12),(xx,ay-.076,az+.136),.023,steel,"AT_STACK",vertices=16,be=0)
+box((ax,ay-.145,az+.124),(.145,.033,.015),bright,"AT_STACK",.005)
+cyl((ax,ay-.24,az),(ax,ay-.19,az),.037,bright,"AT_STACK",vertices=6,be=0)
+cyl((ax,ay-.30,az),(ax,ay-.24,az),.027,steel,"AT_STACK",vertices=16,be=0)
 # Connect visual steam-cycle condensate and feedwater sections so major equipment is not floating.
 tube([(4.2,1.10,3.25),(3.85,1.1,3.25),(3.55,1.07,3.8),(3.55,.91,4.7),(3.05,.91,4.7)],.18,steel,"CONDENSATE_LINE",3)
 tube([(-.8,1.85,2.2),(-.45,1.85,1.62),(0.55,1.85,.68),(1.05,1.85,-1.69),(1.05,1.85,-1.92)],.16,teal,"FEED_LINE",3)
 tube([(-5.1,2.66,1.62),(-4.95,2.35,1.65),(-4.7,2.28,1.6),(-4.45,2.28,1.6)],.33,steel,"AIR_DUCT",3)
 # Additional generic field instrumentation, local display bodies and pipe positions.
-for cat,x,y,z in [('PT_STEAM',-2.0,7.92,-1.47),('FT_AIR',-7.65,4.43,3.14)]:
- pipe((x,y-.24,z),(x,y-.08,z),.032,cat,bright)
- cyl((x,y,z-.07),(x,y,z+.075),.125,blue,cat,vertices=40)
- torus((x,y,z+.075),.119,.010,(0,0,1),bright,cat)
- cyl((x,y,z+.075),(x,y,z+.092),.098,black,cat,vertices=40)
+observation_instrument('PT_STEAM',-2.0,7.92,-1.47,'pressure')
+observation_instrument('FT_AIR',-7.65,4.43,3.14,'flow')
 
 # Original visual dressing for a lived-in industrial yard, isolated from any actual installation.
 # The open rear rack provides industrial silhouette and recognizable steelwork, not a functional network.

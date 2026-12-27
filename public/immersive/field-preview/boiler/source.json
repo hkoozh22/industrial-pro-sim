@@ -1,20 +1,20 @@
 {
-  "purpose": "Original fictional visual workshop: external inspection-panel hinges, latches and decorative bolted burner head casing; fixed illustrated level gauge and independent SDV specimens. No real measurement, valve position, fuel admission, burner operation, wiring, settings or safety logic.",
+  "purpose": "Original fictional visual workshop: five distinct pressure, DP flow and analyzer housing specimens with fixed type/tag faceplates; burner casing and fixed inspection panels, level gauge and independent SDV specimens. No real process measurements, combustion, wire circuits, plant controls, settings or safety logic.",
   "source_file": "design/boiler-preview.py",
-  "source_sha256": "504dc94d62658ac23bfd7a8aebb5512eb2b2aca21b032d59d2b523923521128a",
+  "source_sha256": "8a78dc584ebe22b571247e9b6409a582d7e1d0fe4842beea851be8c6cb834596",
   "blender_generator": "Khronos glTF Blender I/O v4.3.47",
-  "uncompressed_bytes": 15468344,
-  "uncompressed_sha256": "8c6a753280cfa70bbb0a5b4555d4100e24a36cbcb594ce076134a40cd4336633",
+  "uncompressed_bytes": 15233812,
+  "uncompressed_sha256": "e70b6bf6e8b787c00b2defc1ed5df320d2e13c03862b6aca6fae250d0da81eef",
   "compression_source": "design/boiler-preview-compress.mjs",
   "compression_versions": {
     "gltf_transform": "4.2.1",
     "draco3dgltf": "1.5.7"
   },
   "model": "boiler.glb",
-  "compressed_bytes": 1649780,
-  "compressed_sha256": "fd542fb53b96b596703abb25c7c7847a2a8aa77fbccaaf9ff09ea756c8c0ce47",
-  "nodes": 265,
-  "meshes": 217,
+  "compressed_bytes": 1635800,
+  "compressed_sha256": "6c6b757932635484a13134ae284606863406bec0de00858a96f55c1943ba7a31",
+  "nodes": 275,
+  "meshes": 227,
   "components": [
     "GROUND",
     "YARD",
@@ -68,20 +68,20 @@
   "license_note": "Original SA Engineering geometry. Context and local surfaces use documented CC0 sources. Illustrative visual dimensions only.",
   "source_git": "04535e5462558fb0b149f779aaeae6c65e56f7fa",
   "compressed_git": "ea61d16fd98fe71b3a793f68949e4109419e799c",
-  "mesh_instances": 217,
-  "triangles": 378548,
+  "mesh_instances": 227,
+  "triangles": 372980,
   "background_triangles": 64276,
   "rack_triangles": 13340,
   "overview": {
-    "source_sha256": "2a694fd0586c56e98bd8669853f78b113a8ba0f88890fa8b4673f008fed7db0a",
+    "source_sha256": "0128ceedce764e7decfe9847dcb8cd30cceffd85e8fd8d912e3437c8932489c4",
     "source_git": "e406da7270a78af995199e00892c1ace8f4382c3",
-    "compressed_bytes": 652124,
-    "compressed_sha256": "9593f357ed73b4f4d7fe94d15b273afa3d7b06b565562c50447fcc36c2387c2f",
+    "compressed_bytes": 666560,
+    "compressed_sha256": "1fed85c3d667892832960561e38ba42cf7335deff7a8e832ce1d82af232535d2",
     "compressed_git": "644bd03cbc87dda6d416ec5f6bcf4d81b96dda2e",
-    "nodes": 265,
-    "meshes": 217,
-    "mesh_instances": 217,
-    "triangles": 104660,
+    "nodes": 275,
+    "meshes": 227,
+    "mesh_instances": 227,
+    "triangles": 105380,
     "components": [
       "GROUND",
       "YARD",
@@ -134,18 +134,25 @@
     ],
     "source_file": "design/boiler-overview.py",
     "model": "boiler-overview.glb",
-    "uv_mapped_primitives": 217,
-    "uncompressed_bytes": 5193388,
-    "uncompressed_sha256": "108f4d321088401505cac887c30c2670889d505480dfe172675f6bf02776cb2e",
+    "uv_mapped_primitives": 227,
+    "uncompressed_bytes": 5252476,
+    "uncompressed_sha256": "fe5b1dde6e1b6845f1616800bafb42709cb74bf2adde25af6d2dd20b17dd355a",
     "background_triangles": 34268,
     "rack_triangles": 6108,
     "fan_visual_triangles": 2876,
     "top_level_groups": 46,
     "gauge_visual_triangles": 1600,
     "furnace_visual_triangles": 1716,
-    "burner_visual_triangles": 1652
+    "burner_visual_triangles": 1652,
+    "observation_triangles": {
+      "PT_STEAM": 440,
+      "PT_GAS": 440,
+      "FT_AIR": 576,
+      "FT_WATER": 576,
+      "AT_STACK": 228
+    }
   },
-  "uv_mapped_primitives": 217,
+  "uv_mapped_primitives": 227,
   "compression_note": "Preserves UV attributes for runtime-applied CC0 photographs on both model levels; pruner must use keepAttributes=true.",
   "surrounding_visual_additions": [
     "separate west utility rack",
@@ -166,5 +173,12 @@
   "gauge_visual_triangles": 5704,
   "gauge_visual_specimen": "Original recessed cover, two blue/pale solid visual sight surfaces, separate fasteners and fixed handwheel forms. 52% is a fixed illustration, no measured process value.",
   "furnace_visual_triangles": 6852,
-  "burner_visual_triangles": 10172
+  "burner_visual_triangles": 10172,
+  "observation_triangles": {
+    "PT_STEAM": 2532,
+    "PT_GAS": 2532,
+    "FT_AIR": 2764,
+    "FT_WATER": 2764,
+    "AT_STACK": 580
+  }
 }
