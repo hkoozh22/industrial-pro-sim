@@ -8,7 +8,7 @@ export function createLevelTrainer({onUpdate,onInspect,onScada,onTrace,onCalibra
   q('ltSource').textContent=format(s.level,'%',1);q('ltCommand').textContent=format(s.commandMa,'mA');
   q('ltPlc').textContent=format(s.plcLevel,'%',1);q('ltPlcMa').textContent=format(s.plcMa,'mA');
   q('ltQuality').textContent=s.quality;q('ltQuality').dataset.good=String(s.complete);dialog.dataset.quality=s.complete?'good':'open-path';
-  q('ltValue').value=String(s.level);q('ltValueOut').textContent=s.level.toFixed(1)+'%';
+  q('ltValue').disabled=!!s.exercise;q('ltReset').disabled=!!s.exercise;q('ltValue').value=String(s.level);q('ltValueOut').textContent=s.level.toFixed(1)+'%';
   const segments=q('ltSegments');segments.replaceChildren();
   s.segments.forEach((seg,index)=>{
    const item=document.createElement('div');item.className='lt-route-row';item.dataset.connected=String(seg.connected);
@@ -34,5 +34,5 @@ export function createLevelTrainer({onUpdate,onInspect,onScada,onTrace,onCalibra
  q('ltSCADA').onclick=()=>{dialog.close();onScada?.();};
  q('ltTrace').onclick=()=>{dialog.close();onTrace?.(probe);};
  q('ltCalibration').onclick=()=>{dialog.close();onCalibration?.();};
- return {snapshot:loop.snapshot,setLevel(value){const s=loop.setLevel(value);render();return s;},setSegment(id,connected){const s=loop.setSegment(id,connected);render();return s;},open(){render();if(!dialog.open)dialog.showModal();},refresh:render};
+ return {snapshot:loop.snapshot,setLevel(value){const s=loop.setLevel(value);render();return s;},setSegment(id,connected){const s=loop.setSegment(id,connected);render();return s;},startIntermittent(id){const s=loop.startIntermittent(id);render();return s;},advanceIntermittent(){const s=loop.advanceIntermittent();render();return s;},clearIntermittent(){const s=loop.clearIntermittent();render();return s;},open(){render();if(!dialog.open)dialog.showModal();},refresh:render};
 }

@@ -17,3 +17,7 @@ path.sc-source-line{stroke-width:3;stroke-dasharray:6 4}
 path.sc-pv-line{stroke-width:2.6}
 .sc-legend span:first-child::before{content:"┄ ";font-weight:bold}
 @media(min-width:601px){.sc-shell{padding:15px;gap:10px}.sc-page{gap:9px}.sc-panel{padding:10px;gap:8px}.sc-visual{padding:10px}.sc-card{padding:10px}.sc-vessel{height:94px}.sc-tabs button{min-height:40px}}
+
+.sc-exercise-clock:not([hidden]){display:grid;gap:6px;padding:10px;background:#eaf5ef;border:1px solid #a9cbbf;border-radius:9px}.sc-exercise-clock>div{display:flex;align-items:center;justify-content:space-between;gap:8px}.sc-exercise-clock strong{font-size:11px;color:#245e56}.sc-exercise-clock span{font-weight:750;color:#245e56}.sc-exercise-clock p{margin:0;font-size:11px;color:#41656b}.sc-exercise-clock button{flex:1}.sc-edge[data-connected=unknown]{background:#92a5ae;color:#526c74}.sc-edge[data-connected=unknown] small{color:#526c74}.sc-edge[data-connected=unknown]::before{background:#92a5ae}
+
+#scadaSourceSection[hidden]{display:none}
