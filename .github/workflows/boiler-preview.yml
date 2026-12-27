@@ -94,8 +94,20 @@ jobs:
         env:
           FIELD_PROFILE: ${{ matrix.profile }}
         run: |
-          cp index.html public/index.html
-          python -m http.server 8123 --bind 127.0.0.1 --directory public >/tmp/boiler-preview-http.log 2>&1 &
+          # Mirror the isolated Render static-site artifact, not the full repository public tree.
+          cmp public/immersive/scada-panel.mjs public/immersive/field-preview/scada-panel.mjs
+          cmp public/immersive/scada-panel.css public/immersive/field-preview/scada-panel.css
+          mkdir -p preview/immersive/assets preview/vendor
+          cp -R public/vendor/three-r185 preview/vendor/
+          cp -R public/immersive/field-preview preview/immersive/
+          cp -R public/immersive/assets/realism preview/immersive/assets/
+          cp public/immersive/photographic-materials.js public/immersive/wire-rig-core.mjs preview/immersive/
+          printf '%s' '<!doctype html><meta http-equiv="refresh" content="0;url=/immersive/field-preview/">' >preview/index.html
+          printf '%s' '<!doctype html><meta http-equiv="refresh" content="0;url=https://industrial-pro-sim.onrender.com/immersive/">' >preview/immersive/index.html
+          test -s preview/immersive/field-preview/field.glb
+          test -s preview/immersive/field-preview/scada-panel.mjs
+          test -s preview/immersive/field-preview/scada-panel.css
+          python -m http.server 8123 --bind 127.0.0.1 --directory preview >/tmp/boiler-preview-http.log 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 30); do if curl -fs http://127.0.0.1:8123/immersive/field-preview/boiler/ >/dev/null; then break; fi; sleep .2; done
@@ -117,7 +129,7 @@ jobs:
             const manifest=await page.evaluate(()=>fetch('./source.json').then(r=>r.json()));assert.equal(Number(await app.getAttribute('data-meshes')),manifest.mesh_instances);assert.ok(!manifest.components.includes('GENERATOR')&&!manifest.components.includes('TURBINE'));
             assert.equal(Number(await app.getAttribute('data-uv-meshes')),manifest.mesh_instances);assert.equal(Number(await app.getAttribute('data-overview-uv-meshes')),manifest.overview.mesh_instances);assert.equal(await app.getAttribute('data-surface-finish'),'scale-aware');assert.equal(await app.getAttribute('data-visual-gauge-faces'),'4');assert.equal(await app.getAttribute('data-observation-faces'),'5');assert.equal(await app.getAttribute('data-visual-gauge-clearance'),'true');assert.equal(await app.getAttribute('data-sdv-visual-units'),'2');assert.equal(await app.getAttribute('data-gauge-sight-surfaces'),'2');assert.equal(await app.getAttribute('data-visual-terminals'),'12');assert.equal(await app.getAttribute('data-decorative-leads'),'24');assert.equal(await app.getAttribute('data-visual-station-collars'),'3');assert.equal(await app.getAttribute('data-cabinet-interior-visible'),'false');
             assert.equal(Number(await app.getAttribute('data-industrial-materials')),6);assert.equal(Number(await app.getAttribute('data-industrial-maps')),12);assert.equal(requests.filter(x=>/\/materials\/.*\.webp$/.test(x)).length,12);
-            assert.ok(requests.some(x=>x.endsWith('boiler.glb')));assert.ok(requests.some(x=>x.endsWith('boiler-overview.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));
+            assert.ok(requests.some(x=>x.endsWith('/boiler/lt-mission-core.mjs')));assert.ok(requests.some(x=>x.endsWith('/boiler/lt-mission-ui.mjs')));assert.ok(requests.some(x=>x.endsWith('/boiler/lt-mission.css')));assert.ok(requests.some(x=>x.endsWith('boiler.glb')));assert.ok(requests.some(x=>x.endsWith('boiler-overview.glb')));assert.ok(requests.some(x=>x.endsWith('draco_decoder.wasm')));
             await page.screenshot({path:prefix+'-overview.png',timeout:120000});if(mobile){assert.equal(await page.evaluate(()=>document.elementFromPoint(180,435).id),'world');await page.mouse.click(180,435);await page.locator('#app[data-view=furnace]').waitFor();await page.getByRole('button',{name:'Overview',exact:true}).click();await page.locator('#app[data-camera-transition=idle][data-lod-mode=batched-overview]').waitFor();}await page.getByRole('button',{name:'Walk',exact:true}).click();assert.equal(await app.getAttribute('data-camera-mode'),'walk');const start=await app.getAttribute('data-walk-position');if(mobile){const b=await page.getByRole('button',{name:'Walk forward',exact:true}).boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.waitForFunction(old=>document.querySelector('#app').dataset.walkPosition!==old,start);await page.mouse.up();}else{await page.keyboard.down('w');await page.waitForFunction(old=>document.querySelector('#app').dataset.walkPosition!==old,start);await page.keyboard.up('w');}assert.notEqual(await app.getAttribute('data-walk-position'),start);await page.waitForFunction(()=>!document.querySelector('#app').dataset.lodHighGroups.split(',').includes('BOILER_CONTEXT'));await page.screenshot({path:prefix+'-walk.png',timeout:120000});await page.getByRole('button',{name:'Orbit',exact:true}).click();assert.equal(await app.getAttribute('data-camera-mode'),'orbit');
             if(!mobile){const yaw=await app.getAttribute('data-orbit-yaw');await page.mouse.move(1050,330);await page.mouse.down();await page.mouse.move(1110,350,{steps:3});await page.mouse.up();assert.notEqual(await app.getAttribute('data-orbit-yaw'),yaw);await page.getByRole('button',{name:'Overview',exact:true}).click();}
             for(const [name,view,title] of [['Furnace','furnace','Water-tube boiler furnace'],['Air fan','air','Forced-draft fan, motor & steam turbine'],['Drum','drum','Steam drum'],['Fan turbine','turbine','FD fan steam-drive turbine']]){
