@@ -131,20 +131,46 @@ for i in range(23):
  x=fx-2.75+i*.25;box((x,3.42,fz+2.624),(.045,5.1,.068),steel,"FURNACE",.004)
 for z in [fz-2.4+i*.25 for i in range(20)]:
  if abs(z-fz)>1.25:box((fx-2.93,3.42,z),(.064,5.1,.045),steel,"FURNACE",.004)
+# Original external inspection-panel castings and generic decorative hardware.
+# These are non-operable visual specimens, not access or burner design instructions.
+panelpaint=mat("ACCESS PANEL ENAMEL","75868c",.24,.44)
+panelrim=mat("ACCESS PANEL RIM","bbc2c0",.49,.35)
 for x in [fx-1.75,fx+1.60]:
  for y in [1.45,3.75]:
-  box((x,y,fz+2.72),(.82,.88,.12),darksteel,"FURNACE",.035)
-  box((x,y,fz+2.795),(.72,.78,.055),steel,"FURNACE",.02)
-  for dx in [-.29,.29]:
-   for dy in [-.32,.32]:cyl((x+dx,y+dy,fz+2.82),(x+dx,y+dy,fz+2.85),.022,bright,"FURNACE",vertices=6)
-# Original visual burner casing and inspection port, no real combustion configuration.
+  box((x,y,fz+2.72),(.91,.96,.10),darksteel,"FURNACE",.018)
+  box((x,y,fz+2.785),(.85,.90,.07),panelrim,"FURNACE",.025)
+  box((x,y,fz+2.83),(.76,.81,.035),black,"FURNACE",.018)
+  box((x,y,fz+2.87),(.71,.76,.075),panelpaint,"FURNACE",.025)
+  for yy in [y-.24,y+.24]:
+   box((x-.39,yy,fz+2.89),(.13,.12,.09),steel,"FURNACE",.012)
+   cyl((x-.39,yy-.09,fz+2.94),(x-.39,yy+.09,fz+2.94),.032,bright,"FURNACE",vertices=12,be=0)
+  box((x+.25,y,fz+2.93),(.13,.22,.075),darksteel,"FURNACE",.012)
+  for yy in [y-.066,y+.066]:
+   box((x+.25,yy,fz+2.98),(.08,.042,.075),steel,"FURNACE",.009)
+  box((x+.25,y,fz+3.025),(.075,.16,.040),black,"FURNACE",.009)
+  for dx in [-.39,.39]:
+   for dy in [-.41,.41]:cyl((x+dx,y+dy,fz+2.825),(x+dx,y+dy,fz+2.86),.023,bright,"FURNACE",vertices=6)
+  box((x-.04,y+.23,fz+2.919),(.25,.095,.014),bright,"FURNACE",.003)
+# External visual burner head casing only: solid decorative face, no combustion geometry.
 bx,by,bz=fx,2.28,.60
+box((bx,by,bz-.02),(2.12,2.05,.16),panelpaint,"BURNER",.03)
+for xx in [bx-.89,bx+.89]:
+ for yy in [by-.86,by+.86]:cyl((xx,yy,bz+.065),(xx,yy,bz+.10),.047,bright,"BURNER",vertices=6,be=0)
 cyl((bx,by,bz),(bx,by,bz+.42),.91,darksteel,"BURNER",vertices=64)
 flange((bx,by,bz+.44),(0,0,1),1.02,"BURNER",12)
 cyl((bx,by,bz+.43),(bx,by,bz+.87),.66,blue,"BURNER",vertices=56)
-cyl((bx,by,bz+.86),(bx,by,bz+1.0),.46,steel,"BURNER",vertices=48)
+cyl((bx,by,bz+.86),(bx,by,bz+.94),.50,darksteel,"BURNER",vertices=40,be=0)
+cyl((bx,by,bz+.94),(bx,by,bz+1.0),.46,steel,"BURNER",vertices=48)
+for i in range(10):
+ a=2*pi*i/10
+ xx,yy=bx+.405*cos(a),by+.405*sin(a)
+ cyl((xx,yy,bz+.998),(xx,yy,bz+1.027),.026,bright,"BURNER",vertices=6,be=0)
 cyl((bx,by,bz+.99),(bx,by,bz+1.03),.22,black,"BURNER")
 box((bx+.74,by+.35,bz+.63),(.28,.36,.20),grey,"BURNER")
+box((bx+.74,by+.35,bz+.744),(.24,.31,.035),panelpaint,"BURNER",.006)
+for xx in [bx+.65,bx+.83]:
+ for yy in [by+.235,by+.465]:
+  cyl((xx,yy,bz+.759),(xx,yy,bz+.782),.016,bright,"BURNER",vertices=6,be=0)
 # Forced-draft fan on plinth, large volute and finned motor, guarded rotor.
 fanx,fany,fanz=-10.3,1.35,2.55
 box((fanx,.17,fanz),(4.8,.32,2.7),base,"FD_FAN",.05)
