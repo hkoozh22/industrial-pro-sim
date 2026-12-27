@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172c33"><title>SA Engineering | Field Workshop Preview</title>
-<link rel="stylesheet" href="./field.css">
+<link rel="stylesheet" href="./field.css"><link rel="stylesheet" href="../scada-panel.css"><link rel="stylesheet" href="./water-scada.css">
 <script type="importmap">{"imports":{"three":"/vendor/three-r185/three.module.min.js"}}</script>
 </head>
 <body>
 <main id="app" data-ready="false" aria-label="Original interactive field workshop">
 <canvas id="world" aria-label="Interactive original 3D water training skid"></canvas>
 <header><div class="brand"><b>SA</b><div>SA ENGINEERING<small>FIELD WORKSHOP / SAMPLE 01</small></div></div><span class="run"><i></i> VIRTUAL I/O</span><a href="/immersive/" aria-label="Return to existing plant">Exit ↗</a></header>
-<div class="status"><strong>Water Loop 701</strong><span id="state">READY</span><small>Fictional training only</small><a href="./boiler/" class="sample-switch" aria-label="Open boiler workshop">Boiler ↗</a></div>
+<div class="status"><strong>Water Loop 701</strong><span id="state">READY</span><small>Fictional training only</small><a href="./boiler/" class="sample-switch" aria-label="Open boiler workshop">Boiler ↗</a><button id="waterScadaToggle" class="sample-switch" type="button">SCADA</button></div>
 <div id="tags" aria-label="Live equipment tags"></div>
 <div id="loader"><div class="loading-mark">SA</div><h1>Field Workshop</h1><p id="loading">Loading original 3D geometry and photographic surfaces…</p><div class="progress"></div><a id="fallback" hidden href="/immersive/">Open existing training plant</a></div>
 <div id="hint">Drag to orbit · pinch to zoom · tap equipment</div>
@@ -24,6 +24,7 @@
 <button data-view="box"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6m-6 5h6m-6 5h6"/></svg>JB</button>
 </nav>
 <footer><span>Original metre-scale 3D sample</span><span>Designed &amp; Developed by Shaker Alharbi</span></footer>
+<dialog id="waterScadaDialog" aria-label="Water loop 701 virtual SCADA"><div class="water-scada-heading"><strong>WATER LOOP 701 · CONTROL ROOM</strong><button id="waterScadaClose" type="button" aria-label="Return to water loop 3D">Back to 3D ×</button></div><div id="waterScadaHost"></div></dialog>
 </main><script type="module" src="./field.js"></script>
 </body></html>
 

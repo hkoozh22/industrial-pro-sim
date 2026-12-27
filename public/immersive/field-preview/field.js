@@ -8,9 +8,14 @@ import {MeshoptDecoder} from '/vendor/three-r185/addons/libs/meshopt_decoder.mod
 import {loadPhotographicMaterials,loadPhotographicSky} from '../photographic-materials.js';
 import {makeIndustrialSurfaces} from './surface-detail.js';
 import {createWaterRig,endpoints,colors} from '../wire-rig-core.mjs';
+import {mountScadaPanel} from '../scada-panel.mjs';
 const $=id=>document.getElementById(id),app=$('app'),canvas=$('world'),rig=createWaterRig();
 for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
 rig.command('local','start');rig.advance(4);
+const scadaDialog=$('waterScadaDialog');
+let scadaPanel=null;
+$('waterScadaToggle').onclick=()=>{if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts});scadaPanel.paint();scadaDialog.showModal();};
+$('waterScadaClose').onclick=()=>scadaDialog.close();
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,1,.035,250);
 scene.background=new THREE.Color(0xb8d0df);scene.fog=new THREE.FogExp2(0xb9c7d0,.005);
 const target=new THREE.Vector3(),spherical=new THREE.Spherical(),ray=new THREE.Raycaster(),cursor=new THREE.Vector2();
@@ -27,7 +32,7 @@ const tagP={level:[2,1.99,3.31],pump:[-3.55,1.65,3],valve:[-.28,2.32,3.95],box:[
 const tags={};for(const k of Object.keys(tagP)){const b=document.createElement('button');b.className='tag';b.dataset.tag=k;b.setAttribute('aria-label','Inspect '+views[k].tag);b.innerHTML='<b>'+views[k].tag+'</b><span></span>';b.onclick=()=>select(k);$('tags').appendChild(b);tags[k]=b;}
 function applyCamera(){camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));camera.lookAt(target);camera.updateMatrixWorld();app.dataset.orbitYaw=spherical.theta.toFixed(3);app.dataset.orbitRadius=spherical.radius.toFixed(3);updateTags();}
 function select(k,show=true){const v=views[k];if(!v)return;selected=k;const portrait=app.clientWidth/app.clientHeight<.85;target.set(...(portrait&&v.mt?v.mt:v.t));const pos=new THREE.Vector3(...(portrait?v.mobile:v.p));spherical.setFromVector3(pos.sub(target));camera.fov=portrait?(k==='overview'?56:51):49;camera.updateProjectionMatrix();applyCamera();
- for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.view===k));
+ for(const b of document.querySelectorAll('#app > nav button'))b.setAttribute('aria-pressed',String(b.dataset.view===k));
  for(const [id,b] of Object.entries(tags))b.setAttribute('aria-pressed',String(id===k));
  app.dataset.view=k;$('detail').hidden=k==='overview'||!show;$('hint').hidden=k!=='overview'&&show;
  if(k!=='overview'){ $('detailTag').textContent=v.tag;$('detailName').textContent=v.name;createActions();}updateReadouts();}
@@ -43,11 +48,11 @@ function updateReadouts(){const s=rig.snapshot();pump=s.pump;flow=s.flow;const p
  if(selected==='valve')r=metric('Travel',s.valve.toFixed(1)+' %')+metric('Command',s.controllerOutput.toFixed(1)+' %');
  if(selected==='box')r=metric('Signal quality',s.quality)+metric('Virtual cover',doorOpen?'OPEN':'CLOSED');
  $('readout').innerHTML=r;drawLCD(s);
- app.dataset.pump=String(s.pump);app.dataset.valve=String(s.valve);app.dataset.level=s.levelPV===null?'BAD':s.levelPV.toFixed(1);app.dataset.flow=s.flow.toFixed(2);app.dataset.fault=String(s.latched);app.dataset.door=String(doorOpen);
+ app.dataset.pump=String(s.pump);app.dataset.valve=String(s.valve);app.dataset.level=s.levelPV===null?'BAD':s.levelPV.toFixed(1);app.dataset.flow=s.flow.toFixed(2);app.dataset.fault=String(s.latched);app.dataset.door=String(doorOpen);app.dataset.controlMode=s.controlMode;app.dataset.commandSource=s.mode;app.dataset.setpoint=String(s.setpoint);app.dataset.demand=String(s.demand);if(scadaDialog.open)scadaPanel?.paint();
 }
 function btn(label,fn,danger=false){const b=document.createElement('button');b.type='button';b.textContent=label;if(danger)b.className='danger';b.onclick=()=>{fn();updateReadouts();};return b;}
 function createActions(){const box=$('detailActions');box.replaceChildren();const row=document.createElement('div');row.className='buttons';box.appendChild(row);
- if(selected==='pump'){row.append(btn('Start virtual pump',()=>rig.command('local','start')),btn('Stop',()=>rig.command('local','stop'),true));}
+ if(selected==='pump'){row.append(btn('Select local control',()=>rig.selectMode('local')),btn('Start virtual pump',()=>rig.command('local','start')),btn('Stop',()=>rig.command('local','stop'),true));}
  if(selected==='level'){row.append(btn('Simulate bad signal',()=>rig.setLevelValid(false),true),btn('Restore signal',()=>rig.setLevelValid(true)),btn('Reset virtual fault',()=>rig.resetFault()));}
  if(selected==='valve'){row.append(btn('Close virtual valve',()=>{rig.selectControlMode('manual');rig.setManualOutput(0);rig.advance(2);}),btn('Open 72%',()=>{rig.selectControlMode('manual');rig.setManualOutput(72);rig.advance(3);}));}
  if(selected==='box'){row.append(btn('Open / close cover',()=>{doorOpen=!doorOpen;if(door)doorAnimation={from:door.rotation.y,to:doorOpen?-1.62:0,start:performance.now()};}));}
@@ -144,14 +149,14 @@ function installLabels(){physicalLabel('V-701  /  WATER',[-3.65,2.74,-1.113],.67
  if(door){const tag=physicalLabel('JB-701',[4.7,1.65,2.971],.39,.097);door.attach(tag);}
 }
 function resize(){if(!renderer)return;const w=app.clientWidth,h=app.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();updateTags();}
-for(const b of document.querySelectorAll('nav button'))b.onclick=()=>select(b.dataset.view);
+for(const b of document.querySelectorAll('#app > nav button'))b.onclick=()=>select(b.dataset.view);
 $('close').onclick=()=>{$('detail').hidden=true;$('hint').hidden=false;};
 const fingers=new Map();let start={x:0,y:0},lastDist=0;
 canvas.addEventListener('pointerdown',e=>{if(!ready)return;canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===1){start={x:e.clientX,y:e.clientY};dragged=false;}if(fingers.size===2){const [a,b]=[...fingers.values()];lastDist=Math.hypot(a.x-b.x,a.y-b.y);dragged=true;}});
 canvas.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;const old=fingers.get(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){const [a,b]=[...fingers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);spherical.radius=THREE.MathUtils.clamp(spherical.radius*lastDist/Math.max(1,d),.65,32);lastDist=d;applyCamera();return;}if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)dragged=true;if(dragged){spherical.theta-=(e.clientX-old.x)*.007;spherical.phi=THREE.MathUtils.clamp(spherical.phi+(e.clientY-old.y)*.006,.17,1.47);applyCamera();}});
 function finish(e){if(!fingers.has(e.pointerId))return;fingers.delete(e.pointerId);if(!dragged&&e.type==='pointerup'&&root){const r=canvas.getBoundingClientRect();cursor.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(cursor,camera);const hits=ray.intersectObject(root,true);if(hits.length){let o=hits[0].object;while(o&&o!==root){const k=Object.keys(views).find(x=>views[x].cat===o.name||x==='box'&&o.name==='DOOR');if(k){select(k);break;}o=o.parent;}}}if(!fingers.size)lastDist=0;}
 canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);canvas.addEventListener('wheel',e=>{if(!ready)return;e.preventDefault();spherical.radius=THREE.MathUtils.clamp(spherical.radius*Math.exp(e.deltaY*.001),.65,32);applyCamera();},{passive:false});
-function tick(now){if(!ready)return;const dt=last?Math.min(.25,(now-last)/1000):0;last=now;elapsed+=dt;if(elapsed>=.25){rig.advance(.25);elapsed=0;updateReadouts();}if(door&&doorAnimation){const t=THREE.MathUtils.clamp((now-doorAnimation.start)/400,0,1);door.rotation.y=THREE.MathUtils.lerp(doorAnimation.from,doorAnimation.to,t*t*(3-2*t));renderer.shadowMap.needsUpdate=true;if(t===1)doorAnimation=null;}if(door)app.dataset.doorAngle=door.rotation.y.toFixed(3);if(rotor&&pump)rotor.rotation.x+=dt*5.4;animateFlow(dt);renderer.render(scene,camera);frame++;app.dataset.frame=String(frame);setTimeout(()=>requestAnimationFrame(tick),document.hidden?250:frameDelay);}
+function tick(now){if(!ready)return;const dt=last?Math.min(.25,(now-last)/1000):0;last=now;elapsed+=dt;if(elapsed>=.25){const running=!scadaPanel||scadaPanel.clockEnabled();if(running)rig.advance(.25);elapsed=0;if(running||!scadaDialog.open)updateReadouts();}if(scadaDialog.open){setTimeout(()=>requestAnimationFrame(tick),100);return;}if(door&&doorAnimation){const t=THREE.MathUtils.clamp((now-doorAnimation.start)/400,0,1);door.rotation.y=THREE.MathUtils.lerp(doorAnimation.from,doorAnimation.to,t*t*(3-2*t));renderer.shadowMap.needsUpdate=true;if(t===1)doorAnimation=null;}if(door)app.dataset.doorAngle=door.rotation.y.toFixed(3);if(rotor&&pump)rotor.rotation.x+=dt*5.4;animateFlow(dt);renderer.render(scene,camera);frame++;app.dataset.frame=String(frame);setTimeout(()=>requestAnimationFrame(tick),document.hidden?250:frameDelay);}
 async function begin(){try{
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const context=renderer.getContext(),info=context.getExtension('WEBGL_debug_renderer_info');software=Boolean(info&&/swiftshader|llvmpipe|software/i.test(String(context.getParameter(info.UNMASKED_RENDERER_WEBGL))));frameDelay=software?120:25;app.dataset.renderCadence=software?'software-balanced':'hardware';renderer.setPixelRatio(software?1:Math.min(devicePixelRatio,innerWidth<700?1.15:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.91;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const hemi=new THREE.HemisphereLight(0xdbe6ef,0x8b8374,.58);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffedda,2.65);sun.position.set(-7.5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<700?1024:2048,innerWidth<700?1024:2048);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:35});sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;scene.add(sun);
