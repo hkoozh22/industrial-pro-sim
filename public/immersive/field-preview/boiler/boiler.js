@@ -99,11 +99,12 @@ function wireMarkers(){
   app.dataset['wp'+id[0].toUpperCase()+id.slice(1)+'XY']=Math.round(r.left+(p.x+1)*r.width/2)+','+Math.round(r.top+(1-p.y)*r.height/2);
  }
 }
-function startPractice(){wirePractice.start();select('level');syncPractice();}
-function endPractice(){wirePractice.exit();syncPractice();}
+let practiceOpenedCover=false;
+function startPractice(){if(wirePractice.state().active)endPractice();wirePractice.start();select('level');syncPractice();}
+function endPractice(){wirePractice.exit();if(practiceOpenedCover){practiceOpenedCover=false;if(doorOpen){doorFrom=door?.rotation.y||0;doorStart=performance.now();doorOpen=false;app.dataset.door='false';}}syncPractice();}
 function openLoop(){endPractice();levelTrainer.open();}
 function pickPractice(id){
- const r=wirePractice.pick(id);if(r.navigate==='box'){select('box');if(!doorOpen){doorFrom=door?.rotation.y||0;doorStart=performance.now();doorOpen=true;app.dataset.door='true';}}
+ const r=wirePractice.pick(id);if(r.navigate==='box'){select('box');if(!doorOpen){doorFrom=door?.rotation.y||0;doorStart=performance.now();doorOpen=true;practiceOpenedCover=true;app.dataset.door='true';}}
  syncPractice();
 }
 $('wpExit').onclick=endPractice;$('wpLift').onclick=()=>{wirePractice.lift();select('level');syncPractice();};$('wpInspect').onclick=openLoop;
