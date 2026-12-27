@@ -1,0 +1,12 @@
+#missionDialog{width:min(96vw,680px);max-width:96vw;max-height:94dvh;border:1px solid #99b4b5;border-radius:14px;padding:0;background:#f4f8f5;color:#17373d;box-shadow:0 20px 80px #0b243caa}
+#missionDialog::backdrop{background:#102c3caa;backdrop-filter:blur(5px)}
+.mission-shell{padding:16px;display:grid;gap:12px}.mission-shell h2,.mission-shell h3,.mission-shell p{margin:0}.mission-shell p{font-size:12px;line-height:1.45;color:#4f6970}.mission-shell small{font-size:10px;color:#507179;line-height:1.4}
+.mission-header,.mission-row{display:flex;justify-content:space-between;align-items:center;gap:9px}.mission-header h2{font-size:21px}.mission-header button{font-size:20px;padding:4px 9px;line-height:1}
+.mission-shell button,.mission-shell select{border:1px solid #a7c5c0;background:#e2f0eb;color:#165a56;border-radius:7px;padding:9px;min-height:35px;font:inherit;font-size:12px;font-weight:700}.mission-shell button:disabled{opacity:.45}
+.mission-shell label{display:grid;gap:5px;color:#36575d;font-size:12px;font-weight:750}.mission-start{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
+.mission-card{padding:12px;background:white;border:1px solid #dae5e1;border-radius:9px;display:grid;gap:10px}.mission-card h3{font-size:14px}.mission-row b{font-size:10px;background:#e4eee9;color:#28685e;border-radius:12px;padding:6px;white-space:nowrap}
+#missionActive:not([hidden]){display:grid;gap:9px}.mission-checks{list-style:none;padding:0;margin:0;display:grid;gap:3px}.mission-checks li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px;background:#f0f5f3;border-radius:5px;font-size:12px}.mission-checks b{font-size:10px;color:#866330}.mission-checks b[data-done=true]{color:#17634b}.mission-buttons{display:flex;gap:6px}.mission-buttons button{flex:1}
+#missionDialog[data-completed=true] #missionFeedback{color:#135d40;font-weight:700}#missionFeedback{background:#edf5f0;padding:8px;border-radius:6px}
+@media(max-width:700px){.mission-shell{padding:12px;gap:9px}.mission-header h2{font-size:19px}.mission-start{grid-template-columns:1fr}.mission-card{padding:9px}.mission-checks li{font-size:11px}.mission-shell select{width:100%;min-width:0}#missionToggle{padding:4px}}
+
+.mission-checks li[hidden]{display:none}.mission-checks li span{min-width:0}#missionEnd{background:#f4f7f6;color:#49636a}

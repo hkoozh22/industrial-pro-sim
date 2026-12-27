@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createLevelLoop} from './lt-loop-core.mjs';
+import {createTripGame,GAME_SEQUENCE} from './trip-game-core.mjs';
+const loop=createLevelLoop(),g=createTripGame(loop);
+g.begin();assert.equal(g.state().phase,'stopped');assert.equal(g.start(),false);
+g.confirmBrief();g.checkSignal();assert.equal(g.start(),false);assert.equal(g.observeField('box'),false);g.observeField('level');
+assert.equal(g.start(),true);for(let i=0;i<GAME_SEQUENCE.length*2;i++)g.tick();assert.equal(g.state().phase,'running');
+for(let i=0;i<30;i++)g.tick();assert.equal(g.state().phase,'trip');assert.equal(g.state().receiver,null);assert.equal(g.state().running,false);
+g.acknowledge();assert.equal(g.state().acked,true);assert.equal(g.state().phase,'trip');assert.equal(g.start(),false);assert.equal(g.repair('mc'),false);assert.equal(g.diagnose('virtual-route'),false);
+g.observeDcs();g.observeField('level');g.observeField('mc');assert.equal(g.diagnose('source'),false);assert.equal(g.diagnose('virtual-route'),true);assert.equal(g.repair('level'),false);assert.equal(g.repair('mc'),true);assert.equal(g.state().running,false);assert.equal(g.state().quality,'GOOD');
+assert.equal(g.verify(),true);assert.equal(g.state().restart,true);assert.equal(g.state().ready,false);assert.equal(g.start(),false);g.observeField('level');g.checkSignal();assert.equal(g.start(),true);for(let i=0;i<6;i++)g.tick();assert.equal(g.state().phase,'complete');assert.equal(g.state().completed,true);assert.equal(g.state().running,true);assert.ok(g.state().score<100);assert.ok(g.state().samples.some(x=>x.pv===null));assert.ok(g.state().events.some(x=>x.kind==='alarm'));const s=g.state();s.events.length=0;assert.ok(g.state().events.length);g.end();assert.equal(g.state().active,false);assert.equal(loop.snapshot().complete,true);
+g.begin();g.confirmBrief();g.observeField('level');g.checkSignal();g.start();loop.setSegment('s1',false);g.tick();assert.equal(g.state().phase,'stopped');assert.equal(g.state().running,false);g.end();
+console.log('PASS fictional mission readiness, sequence, trip, observation, diagnosis, repair, restart and scoring');

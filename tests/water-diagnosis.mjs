@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createWaterDiagnosis} from '../public/immersive/field-preview/water-diagnosis.mjs';
+import {createWaterRig,endpoints,colors} from '../public/immersive/wire-rig-core.mjs';
+const d=createWaterDiagnosis(),r=createWaterRig(),s=()=>r.snapshot();
+assert.equal(d.begin(s()),false);
+for(const e of endpoints.filter(e=>e.side==='field'))r.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
+r.command('local','start');r.advance(4);assert.equal(d.begin(s()),true);
+assert.equal(d.record('station',s()),false);r.disconnect(s().wires.find(w=>w.a==='level.source').id);
+assert.equal(d.diagnose('link',s()),false);assert.equal(d.record('junction',s(),{coverOpen:false}),false);
+assert.equal(d.record('station',s()),true);assert.equal(d.record('input',s()),true);
+assert.equal(d.record('junction',s(),{coverOpen:true}),true);assert.equal(d.diagnose('sensor',s()),false);
+assert.equal(d.diagnose('link',s()),true);assert.equal(d.record('input',s()),false);r.acknowledgeAlarms();assert.equal(d.record('input',s()),false);
+r.connect('level.source','input.level',colors[0]);assert.equal(d.record('input',s()),true);assert.equal(d.record('flow',s()),false);
+assert.equal(r.resetFault(),true);assert.equal(d.record('flow',s()),false);r.command('local','start');r.advance(3);assert.equal(d.record('flow',s()),false);
+assert.equal(d.localStart(s()),true);assert.equal(d.record('flow',s()),true);assert.equal(d.snapshot().stage,'complete');assert.equal(Object.keys(d.snapshot().evidence).length,7);d.end();assert.equal(d.snapshot().stage,'idle');
+console.log('PASS virtual case: verified evidence, wrong diagnosis rejected, ACK not repair, no auto restart, explicit local start and flow required');

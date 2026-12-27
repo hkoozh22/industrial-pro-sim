@@ -1,0 +1,20 @@
+{
+  "purpose": "Original fictional metre-scale SA Engineering field sample, no manufacturer or reference-site geometry. Process state is isolated and simulated.",
+  "source_file": "design/field-preview.py",
+  "source_sha256": "d96eb612860bce6ca944beb5b5c8cc5903bc7a04f5a66c131c2dd22bcee9eb4a",
+  "blender_generator": "Khronos glTF Blender I/O v4.3.47",
+  "uncompressed_bytes": 8604280,
+  "uncompressed_sha256": "3e1e9c877337125cad029414bb813dc7de96c59ef7a120d540f6ba7619d75c99",
+  "compression_source": "design/field-preview-compress.mjs",
+  "compression_source_sha256": "4bf7767261cc177e0c56c3812e6ce089cb9bd6664bcfa39f7c316f52f3073511",
+  "compression_versions": {
+    "gltf_transform": "4.2.1",
+    "draco3dgltf": "1.5.7"
+  },
+  "model": "field.glb",
+  "compressed_bytes": 801436,
+  "compressed_sha256": "fd08088c60bbc8d3b3cd812f0a87cf2a882b3086812a3cd31232f21413f9dc0a",
+  "nodes": 80,
+  "meshes": 64,
+  "license_note": "All equipment geometry original to SA Engineering. Photographic surfaces CC0; see ../assets/realism/sources.json."
+}

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {createProbeLog,probeReading} from '../public/immersive/field-preview/virtual-probe.mjs';
+import {createWaterRig,endpoints,colors} from '../public/immersive/wire-rig-core.mjs';
+const r=createWaterRig(),log=createProbeLog(),s=()=>r.snapshot();
+for(const e of endpoints.filter(e=>e.side==='field'))r.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
+r.command('local','start');r.advance(4);const original=s();assert.equal(probeReading(original,'source').current,probeReading(original,'receiver').current);
+log.capture(original,'source');log.capture(original,'receiver');assert.match(log.snapshot().comparison,/agree/);assert.deepEqual(s(),original);
+r.disconnect(s().wires.find(w=>w.a==='level.source').id);const bad=s();assert.equal(probeReading(bad,'receiver').current,'—');assert.equal(probeReading(bad,'receiver').quality,'NO DATA');assert.equal(probeReading(bad,'source').quality,'GOOD');
+log.capture(bad,'source');log.capture(bad,'receiver');assert.match(log.snapshot().comparison,/source present; receiving signal unavailable/);
+r.advance(.25);log.capture(s(),'receiver');assert.match(log.snapshot().comparison,/Different scans/);
+r.setLevelValid(false);assert.equal(probeReading(s(),'source').quality,'NO DATA');for(let i=0;i<12;i++)log.capture(s(),'source');assert.equal(log.snapshot().items.length,8);log.clear();assert.equal(log.snapshot().items.length,0);assert.throws(()=>probeReading(s(),'invalid'));
+console.log('PASS read-only virtual probe, same-scan and historical comparison, missing distinct from 0, bounded log');

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172c33"><title>SA Engineering | Field Workshop Preview</title>
+<link rel="stylesheet" href="./field.css"><link rel="stylesheet" href="./scada-panel.css"><link rel="stylesheet" href="./water-scada.css">
+<script type="importmap">{"imports":{"three":"/vendor/three-r185/three.module.min.js"}}</script>
+</head>
+<body>
+<main id="app" data-ready="false" aria-label="Original interactive field workshop">
+<canvas id="world" aria-label="Interactive original 3D water training skid"></canvas>
+<header><div class="brand"><b>SA</b><div>SA ENGINEERING<small>FIELD WORKSHOP / SAMPLE 01</small></div></div><span class="run"><i></i> VIRTUAL I/O</span><a href="/immersive/" aria-label="Return to existing plant">Exit ↗</a></header>
+<div class="status"><strong>Water Loop 701</strong><span id="state">READY</span><small>Fictional training only</small><a href="./boiler/" class="sample-switch" aria-label="Open boiler workshop">Boiler ↗</a><button id="waterScadaToggle" class="sample-switch" type="button">SCADA</button><button id="workOrderToggle" class="sample-switch" type="button" hidden>Tasks</button></div>
+<div id="tags" aria-label="Live equipment tags"></div>
+<div id="loader"><div class="loading-mark">SA</div><h1>Field Workshop</h1><p id="loading">Loading original 3D geometry and photographic surfaces…</p><div class="progress"></div><button id="fallbackScada" type="button" hidden>Open 2D SCADA simulator</button><a id="fallback" hidden href="/immersive/">Open existing training plant</a></div>
+<div id="hint">Drag to orbit · pinch to zoom · tap equipment</div>
+<section id="detail" hidden aria-label="Selected equipment">
+  <div class="panel-top"><div><small id="detailTag"></small><h2 id="detailName"></h2></div><button id="close" aria-label="Close equipment details">×</button></div>
+  <div id="readout"></div><div id="detailActions"></div>
+</section>
+<nav aria-label="Field equipment views">
+<button data-view="overview" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10"/></svg>Overview</button>
+<button data-view="vessel"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="6"/><path d="M7 18v3m10-3v3M6 13h12M15 8v5"/></svg>Vessel</button><button data-view="level"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="8"/><path d="M8 11h8m-4 8v3"/></svg>LT-701</button>
+<button data-view="pump"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="m12 5 4 7-4 7-4-7zm-7 7H2m20 0h-3"/></svg>Pump</button>
+<button data-view="flow"><svg viewBox="0 0 24 24"><path d="M2 8h5m10 0h5M2 16h5m10 0h5"/><rect x="7" y="5" width="10" height="14" rx="2"/><path d="M9 12h6m-2-2 2 2-2 2"/></svg>FT-701</button>
+<button data-view="valve"><svg viewBox="0 0 24 24"><path d="M3 7l18 10V7L3 17zm9 5V3m-4 0h8"/></svg>Valve</button>
+<button data-view="local"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="8" r="2.5"/><circle cx="12" cy="16" r="2.5"/></svg>LCS</button><button data-view="box"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6m-6 5h6m-6 5h6"/></svg>JB</button>
+</nav>
+<footer><span>Original metre-scale 3D sample</span><span>Designed &amp; Developed by Shaker Alharbi</span></footer>
+<dialog id="waterScadaDialog" aria-label="Water loop 701 virtual SCADA"><div class="water-scada-heading"><strong>WATER LOOP 701 · CONTROL ROOM</strong><button id="captureIo" type="button" hidden>Record I/O</button><button id="waterScadaClose" type="button" aria-label="Return to water loop 3D">Back to 3D ×</button></div><div id="waterScadaHost"></div></dialog>
+<dialog id="waterWorkOrder" aria-label="Virtual water troubleshooting work order"><div class="work-hd"><div><small>FIELD TRAINING · WORK ORDER W-701</small><h2>Lost level indication</h2></div><button id="workClose" aria-label="Close work order">×</button></div><p id="workIntro">Investigate why the fictional water loop stopped. Collect evidence from the physical station, Live I/O and the junction box.</p><div id="workProgress"></div><p id="workMessage" role="status"></p><div id="workDiagnose" hidden><h3>Select the cause</h3><button data-cause="sensor">Invalid source signal</button><button data-cause="link">Open virtual signal path</button><button data-cause="valve">Valve travel fault</button></div><div class="work-actions"><button id="workBegin">Begin work order</button><button id="workResume" hidden>Return to workshop</button><button id="workEnd" hidden>End exercise</button></div></dialog>
+<dialog id="virtualProbe" aria-label="Virtual signal probe"><div class="probe-head"><div><small>SA ENGINEERING / SIMULATION ONLY</small><h2>Virtual signal probe</h2></div><button id="probeClose" aria-label="Close virtual probe">×</button></div><div class="probe-device"><div class="probe-brand"><b>SA</b> SIGNAL READER <span>VIRTUAL</span></div><div class="probe-screen"><div><span id="probePoint">—</span><b id="probeQuality">—</b></div><strong id="probeCurrent">—</strong><p id="probePercent">—</p><small id="probeScan">—</small></div><div class="probe-device-actions"><button id="probeCapture">Capture observation</button><button id="probeClose2">Back to equipment</button></div></div><p class="probe-note">Read-only synthetic signal; no actual electrical probes, terminals or wiring procedure.</p><div class="probe-history"><div><h3>Captured observations</h3><button id="probeClear">Clear</button></div><p id="probeComparison" role="status"></p><div id="probeHistory"></div></div></dialog>
+</main><script type="module" src="./field.js"></script>
+</body></html>
+

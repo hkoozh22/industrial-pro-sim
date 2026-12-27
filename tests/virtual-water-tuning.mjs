@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createWaterRig,endpoints,colors} from '../public/immersive/wire-rig-core.mjs';
+const make=()=>{const r=createWaterRig();for(const e of endpoints.filter(e=>e.side==='field'))r.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);r.command('local','start');return r;};
+const r=make();
+assert.deepEqual(r.snapshot().tuning,{kp:2.1,ki:.48,kd:0});
+for(const bad of [{kp:13,ki:0,kd:0},{kp:0,ki:-1,kd:0},{kp:0,ki:0,kd:NaN},null])assert.equal(r.setTuning(bad),false);
+r.selectControlMode('auto');const before=r.snapshot().controllerOutput;assert.equal(r.setTuning({kp:.4,ki:3,kd:0}),true);assert.ok(Math.abs(r.snapshot().controllerOutput-before)<.01);const read=r.snapshot().tuning;read.kp=99;assert.equal(r.snapshot().tuning.kp,.4);
+const trace=tuning=>{const m=make();m.selectControlMode('auto');m.setTuning(tuning);m.setSetpoint(55);m.setDemand(5);let last=null,cross=0;for(let i=0;i<300;i++){m.advance(1);const s=m.snapshot();assert.ok(s.level>=0&&s.level<=100&&s.controllerOutput>=0&&s.controllerOutput<=100);if(last!==null&&(last-55)*(s.level-55)<0)cross++;last=s.level;}assert.equal(m.snapshot().latched,false);return cross;};
+const balanced=trace({kp:2.1,ki:.48,kd:0}),aggressive=trace({kp:.4,ki:3,kd:0}),damped=trace({kp:5,ki:.25,kd:3});assert.ok(aggressive>balanced&&damped<aggressive);
+r.setLevelValid(false);assert.equal(r.snapshot().pump,false);assert.equal(r.snapshot().controllerOutput,0);assert.equal(r.snapshot().levelPV,null);
+console.log('PASS normalized PID tuning: default, validation, bumpless settings, independent snapshot, synthetic setpoint crossings, invalid PV protection', {balanced,aggressive,damped});

@@ -1,0 +1,90 @@
+{
+  "asset": "refinery-context-v2-lod1.glb",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "author": "Tevy",
+  "page": "https://tevy.dev/models/refinery-unit",
+  "source": "https://tevy.dev/models/refinery-unit/v2/lod1.glb",
+  "bytes": 549368,
+  "sha256": "fb9ac4a88dcb07f8cd5e65a2d742e750da2c158df695a413d0e8f564b0a1af3f",
+  "nodes": 17,
+  "meshes": 15,
+  "description": "Original CC0 background refinery scene; contextual geometry only, no real plant controls. Flare flame and lights hidden in our fictional sample. No reference competitor source.",
+  "viewer_dependencies": {
+    "three_release": "r185",
+    "sources": [
+      {
+        "path": "libs/basis/basis_transcoder.js",
+        "url": "https://raw.githubusercontent.com/mrdoob/three.js/r185/examples/jsm/libs/basis/basis_transcoder.js",
+        "bytes": 57529,
+        "sha256": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1"
+      },
+      {
+        "path": "libs/basis/basis_transcoder.wasm",
+        "url": "https://raw.githubusercontent.com/mrdoob/three.js/r185/examples/jsm/libs/basis/basis_transcoder.wasm",
+        "bytes": 527333,
+        "sha256": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a"
+      },
+      {
+        "path": "libs/ktx-parse.module.js",
+        "url": "https://raw.githubusercontent.com/mrdoob/three.js/r185/examples/jsm/libs/ktx-parse.module.js",
+        "bytes": 19932,
+        "sha256": "f40c491f6c44dde511268121f778a0050e73b1a15fd844c1ae2c78c73213eafc"
+      },
+      {
+        "path": "libs/meshopt_decoder.module.js",
+        "url": "https://raw.githubusercontent.com/mrdoob/three.js/r185/examples/jsm/libs/meshopt_decoder.module.js",
+        "bytes": 29256,
+        "sha256": "d428e73a000057c6c94bfcedc3412d0c2dc14ca8800e88553aab05113ad2bf19"
+      },
+      {
+        "path": "libs/zstddec.module.js",
+        "url": "https://raw.githubusercontent.com/mrdoob/three.js/r185/examples/jsm/libs/zstddec.module.js",
+        "bytes": 39754,
+        "sha256": "5cbf818e842628a4464e748594a6deae18ceddda3c2f541e7b3a0ff5fc7611e2"
+      },
+      {
+        "path": "licenses/basis-universal.txt",
+        "url": "https://raw.githubusercontent.com/BinomialLLC/basis_universal/master/LICENSE",
+        "bytes": 11347,
+        "sha256": "065fcf48d6af21c0b75e23be5ed5753aee75c892e1c2cf178fa6736305614a5c"
+      },
+      {
+        "path": "licenses/ktx-parse.txt",
+        "url": "https://raw.githubusercontent.com/donmccurdy/ktx-parse/main/LICENSE",
+        "bytes": 1078,
+        "sha256": "79847431f9ecef9cf399085cb863452e71a6dab99738f4f0c1ea06c6484b5692"
+      },
+      {
+        "path": "licenses/meshoptimizer.txt",
+        "url": "https://raw.githubusercontent.com/zeux/meshoptimizer/master/LICENSE.md",
+        "bytes": 1079,
+        "sha256": "f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26"
+      },
+      {
+        "path": "licenses/zstddec.txt",
+        "url": "https://raw.githubusercontent.com/donmccurdy/zstddec/main/LICENSE",
+        "bytes": 2617,
+        "sha256": "8d078b49fc02bd63c1beaf4ddc629a8b48e4ba6a435415408c8209e2a5c3aacf"
+      },
+      {
+        "path": "loaders/KTX2Loader.js",
+        "url": "https://raw.githubusercontent.com/mrdoob/three.js/r185/examples/jsm/loaders/KTX2Loader.js",
+        "bytes": 36567,
+        "sha256": "3a3233ce3409443076d3414b78832e1405fcfac5ecb34d367365fd0781127d6c"
+      },
+      {
+        "path": "math/ColorSpaces.js",
+        "url": "https://raw.githubusercontent.com/mrdoob/three.js/r185/examples/jsm/math/ColorSpaces.js",
+        "bytes": 4290,
+        "sha256": "cc35c01c793cd17ccded7bc8142abffd3ce0d60dd6de8d5d216983bd05aee262"
+      },
+      {
+        "path": "utils/WorkerPool.js",
+        "url": "https://raw.githubusercontent.com/mrdoob/three.js/r185/examples/jsm/utils/WorkerPool.js",
+        "bytes": 3110,
+        "sha256": "5ac7095fd566bc9ae48376055fd66edf27cb9ebbf9e1269dc206bfd4933ae9eb"
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+/* Isolated fictional water-loop HMI; keep global 3D chrome out of this modal. */
+#waterScadaDialog{width:min(96vw,760px);max-width:96vw;max-height:92dvh;padding:0;border:1px solid #678e93;border-radius:15px;background:#142b36;color:#e6f5ef;box-shadow:0 20px 80px #0519239c;overscroll-behavior:contain}
+#waterScadaDialog::backdrop{background:#0c2029b0;backdrop-filter:blur(5px)}
+.water-scada-heading{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:#102b34;border-bottom:1px solid #4c7079;font-size:11px;letter-spacing:.08em}
+.water-scada-heading button{padding:8px 10px;border:1px solid #78a7a5;border-radius:8px;background:#25494e;color:#e7f8ef;font-size:12px;font-weight:700;white-space:nowrap}
+#waterScadaHost{border:0;border-radius:0}
+#waterScadaHost .scada-head{position:relative;inset:auto;min-height:0;padding:0;background:none;box-shadow:none;z-index:auto}
+#waterScadaHost .scada-tabbar{position:static;inset:auto;transform:none;max-width:none;width:auto;background:none;box-shadow:none;border:0;border-radius:0;border-bottom:1px solid #3e5965;padding:0 0 8px}
+#waterScadaHost .scada-tabbar button{display:block;min-width:0;white-space:normal}
+#waterScadaHost .scada-synoptic svg{min-height:0}
+@media(max-width:700px){#waterScadaDialog{width:96vw;max-height:94dvh}.water-scada-heading{padding:8px;font-size:9px}.water-scada-heading button{font-size:11px}.status{gap:5px}}
+/* ACK records awareness; any still-active alarm remains visually amber. */
+#waterScadaHost[data-scada-alarm-count]:not([data-scada-alarm-count="0"]) .scada-alarm-strip{background:#4c3c2d;color:#ffd6a0;border-color:#bc895b}
+#waterScadaHost[data-tuning-enabled=true] .scada-tabbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+#waterScadaHost[data-tuning-enabled=true] .scada-tabbar button{white-space:normal;line-height:1.15}
+@media (min-width:1000px){
+ #waterScadaDialog{width:min(94vw,1060px)}
+ #waterScadaHost [data-view=overview]:not([hidden]){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:12px}
+ #waterScadaHost [data-view=overview] .scada-faceplate{margin:0}
+ #waterScadaHost [data-view=overview] .scada-actionbar{margin:0}
+}
+
+#waterScadaHost .scada-tuning-settings .scada-input{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,100px);gap:12px}
+#waterScadaHost .scada-tuning-settings .scada-input input{width:100%;min-width:0;box-sizing:border-box}
+#waterScadaHost .scada-tuning-presets button{flex:1 1 120px}
+#waterScadaHost .scada-tuning-exercise h3:not(:first-child){margin-top:18px}
+@media(min-width:1000px){
+ #waterScadaHost [data-view=tuning]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+ #waterScadaHost [data-view=tuning] .scada-faceplate{margin:0}
+ #waterScadaHost .scada-tuning-exercise .scada-actionbar{margin-bottom:12px}
+}
+
+#loader.fallback-active .progress{display:none}
+#fallbackScada[hidden]{display:none}
+#fallbackScada{margin:15px auto 12px;padding:14px 22px;border:1px solid #82d6b4;border-radius:10px;color:#e8fff6;background:#245f55;font:inherit;font-weight:750;cursor:pointer;box-shadow:0 8px 20px #0a262b6e}
+#fallbackScada:focus-visible{outline:2px solid #f3d280;outline-offset:3px}
+
+.scada-comparison[hidden]{display:none!important}.scada-comparison svg{display:block;width:100%;height:auto}.scada-compare-metrics th:nth-child(1){width:34%}.scada-compare-metrics th:nth-child(2),.scada-compare-metrics th:nth-child(3){width:22%}@media(min-width:1000px){#waterScadaHost .scada-comparison{grid-column:1/-1}}
+
+#waterScadaHost[data-valve-enabled=true] .scada-tabbar{grid-template-columns:repeat(6,minmax(0,1fr))}
+.valve-travel-row{margin:14px 0}.valve-travel-row small{display:block;color:#b7d4d7;margin-bottom:5px}.valve-travel-track{height:15px;background:#102a35;border:1px solid #53727b;border-radius:5px;overflow:hidden}.valve-travel-fill{height:100%;background:#f3ca78;width:0}.valve-travel-fill.actual{background:#77ebbc}.valve-travel-flow{color:#bdeee0;font-weight:700}.valve-travel-warning{border:1px solid #557980;padding:9px;border-radius:7px;font-size:12px;font-weight:700;color:#a7dfcf}.valve-travel-warning.active{background:#4c3c2d;color:#ffd6a0;border-color:#bc895b}.valve-condition-buttons button,.valve-command-buttons button{flex:1 1 72px}
+@media(max-width:700px){#waterScadaHost[data-valve-enabled=true] .scada-tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){#waterScadaHost [data-view=valve]:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}#waterScadaHost [data-view=valve] .scada-faceplate{margin:0}}
+
+#waterScadaHost[data-io-enabled=true] .scada-tabbar{grid-template-columns:repeat(7,minmax(0,1fr))}
+.scada-io-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.scada-io-summary>div{padding:10px;background:#19343f;border:1px solid #466471;border-radius:8px}.scada-io-summary small,.scada-io-pair small{display:block;font-size:10px;color:#b2c9d0}.scada-io-summary b{display:block;font-size:clamp(14px,2.5vw,21px);color:#dbf5e9;line-height:1.2;margin-top:6px}
+.scada-io-list{display:grid;gap:8px}.scada-io-card{min-width:0;border:1px solid #446671;background:#1c3642;border-radius:9px;padding:11px}.scada-io-cardhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.scada-io-cardhead b{font-size:14px}.scada-io-quality{font-size:10px;font-weight:800;color:#adf1cd;background:#224e45;border:1px solid #4e8f74;border-radius:4px;padding:3px 6px}.scada-io-card[data-quality=BAD]{border-color:#b98d57}.scada-io-card[data-quality=BAD] .scada-io-quality{color:#ffdb9c;background:#4f3940;border-color:#b98d57}.scada-io-name{display:block;color:#b6d0d3;margin:5px 0 8px;font-size:11px}.scada-io-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}.scada-io-pair>div{background:#132e39;border:1px solid #43616b;border-radius:6px;padding:8px;min-width:0}.scada-io-pair b{display:block;margin-top:4px;font-size:clamp(14px,2.3vw,19px);color:#deeee9;overflow-wrap:anywhere}.scada-io-card[data-quality=BAD] .scada-io-pair>div:last-child b{color:#ffdb9c}.scada-io-detail{margin:7px 0 0;color:#b6d0d3;font-size:11px;line-height:1.4}
+@media(max-width:700px){#waterScadaHost[data-io-enabled=true] .scada-tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}.scada-io-summary>div{padding:8px}}
+@media(min-width:1000px){.scada-io-list{grid-template-columns:repeat(3,minmax(0,1fr))}.scada-io-card[data-channel=level]{grid-column:span 2}.scada-io-card{padding:9px}.scada-io-pair>div{padding:6px}}

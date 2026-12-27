@@ -1,0 +1,10 @@
+#probePanel{position:absolute;bottom:101px;left:14px;z-index:5;width:min(355px,calc(100vw - 28px));padding:10px 13px;background:#193d43f2;color:#e7f3ef;border:1px solid #b9d5cc;border-radius:15px;box-shadow:0 6px 25px #132d39a0}
+#probePanel[hidden]{display:none!important}
+.probe-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.probe-head small{font-size:9px;letter-spacing:.07em;color:#a7d3cb;display:block}.probe-head strong{display:block;font-size:14px;margin-top:2px}.probe-head button{border:1px solid #718f8a;border-radius:8px;background:#36565b;color:#f0fffa;width:26px;height:26px;font-size:19px}
+.probe-display{background:#b8dfb7;color:#15392e;border:3px solid #0e292b;border-radius:9px;padding:8px 10px;margin:8px 0;font-family:ui-monospace,monospace}.probe-display small{font-size:11px;font-weight:bold}.probe-display strong{display:block;font-size:24px;line-height:1.15;letter-spacing:-.025em}.probe-display span{display:block;font-size:11px;font-weight:bold;margin-top:2px}#probePanel[data-loop=open] .probe-display{background:#ffdaa0;color:#72431e}
+.probe-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.probe-nav button{min-height:32px;background:#294f55;border:1px solid #7da19d;border-radius:7px;color:#e7f5ef;font-size:12px;font-weight:750}.probe-nav button[aria-pressed=true]{background:#c7b8f7;color:#382774;border-color:#efe6ff}
+#probeHistory{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 0}#probeHistory:empty{display:none}#probeHistory span{font-size:9px;padding:4px 5px;border-radius:4px;background:#2d655c;color:#def5eb}#probeHistory span[data-reached=false]{background:#765232;color:#ffe2a7}
+#probePanel p{font-size:10px;line-height:1.25;color:#c8ded8;margin:7px 0 0}
+@media(max-width:700px){#probePanel{bottom:85px;left:7px;right:7px;width:auto;padding:7px 9px}.probe-display{padding:6px 8px;margin:5px 0}.probe-display strong{font-size:21px}.probe-nav button{min-height:29px}#probePanel p{font-size:9px;margin-top:5px}}
+
+#probeValue{white-space:nowrap}#probeSource{display:block;font-size:10px;margin-top:3px;opacity:.9}#probeSource[hidden]{display:none}

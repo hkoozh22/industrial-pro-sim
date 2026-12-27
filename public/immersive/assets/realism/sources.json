@@ -1,0 +1,185 @@
+{
+  "license": "CC0",
+  "license_url": "https://polyhaven.com/en/license",
+  "sources": [
+    {
+      "asset": "concrete_floor_damaged_01",
+      "map": "Diffuse",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_damaged_01/concrete_floor_damaged_01_diff_1k.jpg",
+      "source_md5": "949771369880f4586a8ef8570b1d59f1",
+      "bytes": 596910,
+      "license": "CC0"
+    },
+    {
+      "asset": "concrete_floor_damaged_01",
+      "map": "nor_gl",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_damaged_01/concrete_floor_damaged_01_nor_gl_1k.jpg",
+      "source_md5": "6affa7bd6641bfe19fc97784f7d0ac04",
+      "bytes": 665253,
+      "license": "CC0"
+    },
+    {
+      "asset": "concrete_floor_damaged_01",
+      "map": "Rough",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_damaged_01/concrete_floor_damaged_01_rough_1k.jpg",
+      "source_md5": "2690a9bfe3b1de81ea6c6d772e187c3b",
+      "bytes": 629198,
+      "license": "CC0"
+    },
+    {
+      "asset": "concrete_floor_damaged_01",
+      "map": "AO",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_damaged_01/concrete_floor_damaged_01_ao_1k.jpg",
+      "source_md5": "0a7ae24b2a56ecb2731c96aeb3f090e7",
+      "bytes": 421690,
+      "license": "CC0"
+    },
+    {
+      "asset": "asphalt_02",
+      "map": "Diffuse",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg",
+      "source_md5": "fa19772d4817754c3efab708c651f5a8",
+      "bytes": 731707,
+      "license": "CC0"
+    },
+    {
+      "asset": "asphalt_02",
+      "map": "nor_gl",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg",
+      "source_md5": "338da8de636ea36133170578cac82e8e",
+      "bytes": 1240122,
+      "license": "CC0"
+    },
+    {
+      "asset": "asphalt_02",
+      "map": "Rough",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_rough_1k.jpg",
+      "source_md5": "ec80a2929797c1b3ffc121c4f665585a",
+      "bytes": 544032,
+      "license": "CC0"
+    },
+    {
+      "asset": "asphalt_02",
+      "map": "AO",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_ao_1k.jpg",
+      "source_md5": "db52e3eb4895bbf347246fe8d2d0ebe7",
+      "bytes": 533336,
+      "license": "CC0"
+    },
+    {
+      "asset": "concrete",
+      "map": "Diffuse",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_diff_1k.jpg",
+      "source_md5": "795b1fbb460fb38d29c5859ff2c4b5d4",
+      "bytes": 543902,
+      "license": "CC0"
+    },
+    {
+      "asset": "concrete",
+      "map": "nor_gl",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_nor_gl_1k.jpg",
+      "source_md5": "17d4bd534e153db3ff469fdfc4484355",
+      "bytes": 114447,
+      "license": "CC0"
+    },
+    {
+      "asset": "concrete",
+      "map": "Rough",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_rough_1k.jpg",
+      "source_md5": "2e491629157a6d2a2c915d2b2753798c",
+      "bytes": 215714,
+      "license": "CC0"
+    },
+    {
+      "asset": "concrete",
+      "map": "AO",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_ao_1k.jpg",
+      "source_md5": "e12f8a96fa1fea02440399f7bf79f068",
+      "bytes": 366969,
+      "license": "CC0"
+    },
+    {
+      "asset": "kloppenheim_05_puresky",
+      "map": "HDR",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloppenheim_05_puresky_1k.hdr",
+      "source_md5": "fe0d85219b08932d0467c3752012b749",
+      "bytes": 1086297,
+      "license": "CC0"
+    }
+  ],
+  "processed": [
+    {
+      "path": "base-arm.webp",
+      "bytes": 252270,
+      "sha256": "03fc68025c8713ff7bccc056e14a5724f901e47280eaab584e5904c87a662b79"
+    },
+    {
+      "path": "base-color.webp",
+      "bytes": 313646,
+      "sha256": "b75cddfc660d66d3cf5b51b059e56e0018aa508073364328c4eae4944b5c7ed4"
+    },
+    {
+      "path": "base-normal.webp",
+      "bytes": 61066,
+      "sha256": "6cdfa942309951502e83b9c934de6b539c0cd40c676a76db7e087f4a122c9edf"
+    },
+    {
+      "path": "day-sky.hdr",
+      "bytes": 1086297,
+      "sha256": "9da5a7f9c799fa6e41cac8fbc4fb7aa2d4556e2f00ce9943abe0fd83b6d4caf5"
+    },
+    {
+      "path": "floor-arm.webp",
+      "bytes": 233970,
+      "sha256": "7a4cba6929ee85f7b6462e79d9f0fd167575b3ad15beb387ad0c35a618267e32"
+    },
+    {
+      "path": "floor-color.webp",
+      "bytes": 143520,
+      "sha256": "e8d7b23dd12424a4562f8c56b935a52a7c3bf477dc94ae8f4086df6975fe77a1"
+    },
+    {
+      "path": "floor-normal.webp",
+      "bytes": 132768,
+      "sha256": "c4060ab80d8b02102fdf12aec6bca47faaf5422353952f8a0d80da0ec5037313"
+    },
+    {
+      "path": "road-arm.webp",
+      "bytes": 382800,
+      "sha256": "4e85090dafd81481fbc0c25be3c5517af094116c70d1edfc70b96a80fc8a0d03"
+    },
+    {
+      "path": "road-color.webp",
+      "bytes": 225324,
+      "sha256": "d6e6e5b3cf47011dff199299d15dca5ceccb1503d7ccd02e4b6b6611b11b9ca9"
+    },
+    {
+      "path": "road-normal.webp",
+      "bytes": 127658,
+      "sha256": "3a17279382baef650c99c1f053857737a9554eecd6fbf7d45370a6156dce43cb"
+    }
+  ],
+  "processing_note": "Original CC0 diffuse maps resized/converted to WebP; floor neutralised and original subtle edge seams; normal maps resized, AO and roughness packed into ARM; original HDR unmodified at rest. No external runtime request.",
+  "asset_pages": [
+    {
+      "asset": "concrete_floor_damaged_01",
+      "author": "Rob Tuytel",
+      "page": "https://polyhaven.com/a/concrete_floor_damaged_01"
+    },
+    {
+      "asset": "concrete",
+      "author": "Rob Tuytel",
+      "page": "https://polyhaven.com/a/concrete"
+    },
+    {
+      "asset": "asphalt_02",
+      "author": "Rob Tuytel",
+      "page": "https://polyhaven.com/a/asphalt_02"
+    },
+    {
+      "asset": "kloppenheim_05_puresky",
+      "author": "Greg Zaal; sky edit Jarod Guest",
+      "page": "https://polyhaven.com/a/kloppenheim_05_puresky"
+    }
+  ]
+}
