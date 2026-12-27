@@ -29,3 +29,8 @@
  #waterScadaHost [data-view=tuning] .scada-faceplate{margin:0}
  #waterScadaHost .scada-tuning-exercise .scada-actionbar{margin-bottom:12px}
 }
+
+#loader.fallback-active .progress{display:none}
+#fallbackScada[hidden]{display:none}
+#fallbackScada{margin:15px auto 12px;padding:14px 22px;border:1px solid #82d6b4;border-radius:10px;color:#e8fff6;background:#245f55;font:inherit;font-weight:750;cursor:pointer;box-shadow:0 8px 20px #0a262b6e}
+#fallbackScada:focus-visible{outline:2px solid #f3d280;outline-offset:3px}

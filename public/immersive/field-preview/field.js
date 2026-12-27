@@ -13,8 +13,9 @@ const $=id=>document.getElementById(id),app=$('app'),canvas=$('world'),rig=creat
 for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
 rig.command('local','start');rig.advance(4);
 const scadaDialog=$('waterScadaDialog');
-let scadaPanel=null,dirty=true;
-$('waterScadaToggle').onclick=()=>{if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true});scadaPanel.paint();scadaDialog.showModal();};
+let scadaPanel=null,dirty=true,fallbackTimer=null;
+function openScada(){if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true});scadaPanel.paint();if(!scadaDialog.open)scadaDialog.showModal();}
+$('waterScadaToggle').onclick=openScada;$('fallbackScada').onclick=openScada;
 $('waterScadaClose').onclick=()=>scadaDialog.close();
 scadaDialog.addEventListener('close',()=>{dirty=true;});
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,1,.035,250);
@@ -192,6 +193,16 @@ function tick(now){
  app.dataset.clockRunning=String(running);app.dataset.rotorAngle=rotor?rotor.rotation.x.toFixed(4):'0';
  setTimeout(()=>requestAnimationFrame(tick),document.hidden?250:frameDelay);
 }
+function enableScadaFallback(message){
+ if(fallbackTimer!==null)return;
+ ready=false;app.dataset.ready='false';app.dataset.scadaFallback='true';app.dataset.renderMode='2d-only';
+ $('loader').hidden=false;$('loader').classList.add('fallback-active');$('loading').textContent=message;
+ $('fallbackScada').hidden=false;$('fallback').hidden=false;
+ $('waterScadaClose').textContent='Back to workshop ×';$('waterScadaClose').setAttribute('aria-label','Return to workshop');
+ updateReadouts();
+ fallbackTimer=setInterval(()=>{if(scadaDialog.open&&scadaPanel?.clockEnabled()){rig.advance(.25);updateReadouts();}},250);
+}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(ready)enableScadaFallback('3D rendering was interrupted. Continue the same virtual water loop in the 2D SCADA simulator.');});
 async function begin(){try{
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const context=renderer.getContext(),info=context.getExtension('WEBGL_debug_renderer_info');software=Boolean(info&&/swiftshader|llvmpipe|software/i.test(String(context.getParameter(info.UNMASKED_RENDERER_WEBGL))));frameDelay=software?120:25;app.dataset.renderCadence=software?'software-balanced':'hardware';renderer.setPixelRatio(software?1:Math.min(devicePixelRatio,innerWidth<700?1.15:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.91;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const hemi=new THREE.HemisphereLight(0xdbe6ef,0x8b8374,.58);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffedda,2.65);sun.position.set(-7.5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<700?1024:2048,innerWidth<700?1024:2048);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:35});sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;scene.add(sun);
@@ -219,7 +230,7 @@ async function begin(){try{
  const results=await Promise.allSettled([loadPhotographicMaterials(renderer),loadPhotographicSky(renderer)]);
  if(results[0].status==='fulfilled'){photo=results[0].value;const mats=new Set();root.traverse(o=>{if(o.isMesh&&!mats.has(o.material)){mats.add(o.material);const n=o.material.name;if(n==='CONCRETE_FLOOR')photo.apply(o.material,'floor',[4.5,4.1],.57);else if(n==='CONCRETE_BASE')photo.apply(o.material,'base',[1,1],.45);else if(n==='ROAD ASPHALT')photo.apply(o.material,'road',[7,2],.65);}});app.dataset.photo='ready';}else app.dataset.photo='fallback';
  if(results[1].status==='fulfilled'){sky=results[1].value;scene.background=sky.sky;scene.backgroundIntensity=1.08;scene.environment=sky.environment.texture;scene.environmentIntensity=.74;app.dataset.sky='ready';}else app.dataset.sky='fallback';
- await installLicensedProps();installLabels();installFlowMarkers();resize();window.addEventListener('resize',()=>{resize();select(selected,!$('detail').hidden);});app.dataset.meshes=String(meshes);app.dataset.ready='true';app.dataset.model='original-glb';app.dataset.finish='industrial-pbr';renderer.shadowMap.needsUpdate=true;ready=true;$('loader').hidden=true;select('overview');requestAnimationFrame(tick);installIndustrialContext();
- }catch(e){console.error('Field preview could not render',e);$('loading').textContent='The original 3D sample requires hardware-accelerated WebGL.';$('fallback').hidden=false;app.dataset.ready='false';}}
+ await installLicensedProps();installLabels();installFlowMarkers();resize();window.addEventListener('resize',()=>{resize();select(selected,!$('detail').hidden);});app.dataset.meshes=String(meshes);app.dataset.ready='true';app.dataset.model='original-glb';app.dataset.finish='industrial-pbr';renderer.shadowMap.needsUpdate=true;ready=true;app.dataset.renderMode='3d';app.dataset.scadaFallback='false';$('loader').hidden=true;select('overview');requestAnimationFrame(tick);installIndustrialContext();
+ }catch(e){console.warn('Field preview 3D unavailable',e);enableScadaFallback('3D rendering is unavailable on this device. Continue the same virtual water loop in the 2D SCADA simulator.');}}
 begin();
 

@@ -168,7 +168,26 @@ jobs:
               assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
               await page.close();
             }
-            await browser.close();console.log('PASS actual GLB, local photo PBR, mobile and desktop, shared virtual signals, field display/flow/pump/valve, opening enclosure');
+            await browser.close();
+            // A device without WebGL must still be able to use the real synthetic process and SCADA.
+            const noGpu=await chromium.launch({headless:true,args:['--disable-webgl','--disable-gpu']});
+            const mobile=process.env.FIELD_PROFILE==='mobile',prefix=mobile?'field-mobile':'field-desktop';
+            const fallbackPage=await noGpu.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
+            const pageErrors=[];fallbackPage.on('pageerror',e=>pageErrors.push(e.message));
+            await fallbackPage.goto(url,{waitUntil:'domcontentloaded'});const fb=fallbackPage.locator('#app[data-ready=false][data-scada-fallback=true][data-render-mode="2d-only"]');await fb.waitFor();
+            await fallbackPage.screenshot({path:prefix+'-no-webgl.png'});await fallbackPage.getByRole('button',{name:'Open 2D SCADA simulator'}).click();
+            const fh=fallbackPage.locator('#waterScadaHost');assert.equal(await fh.getAttribute('data-scada-pump'),'true');
+            await fallbackPage.getByRole('button',{name:'Toggle simulation clock'}).click();assert.equal(await fh.getAttribute('data-scada-clock'),'false');
+            await fallbackPage.getByRole('button',{name:'SCADA controller manual'}).click();await fallbackPage.getByRole('slider',{name:'SCADA manual output'}).fill('25');await fallbackPage.getByRole('button',{name:'SCADA advance five seconds'}).click();assert.equal(await fh.getAttribute('data-scada-flow'),'3');
+            await fallbackPage.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await fallbackPage.screenshot({path:prefix+'-no-webgl-manual.png'});
+            await fallbackPage.getByRole('button',{name:'SCADA inject level signal loss'}).click();await fallbackPage.getByRole('button',{name:'SCADA acknowledge alarms'}).click();assert.equal(await fh.getAttribute('data-scada-pv'),'NO_DATA');assert.equal(await fh.getAttribute('data-scada-pump'),'false');assert.equal(await fh.getAttribute('data-scada-fault'),'true');
+            await fallbackPage.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await fallbackPage.screenshot({path:prefix+'-no-webgl-fault.png'});
+            await fallbackPage.getByRole('button',{name:'Toggle simulation clock'}).click();assert.equal(await fh.getAttribute('data-scada-clock'),'true');
+            const t=Number(await fh.getAttribute('data-scada-sim-time'));await fallbackPage.waitForFunction(t=>Number(document.querySelector('#waterScadaHost').dataset.scadaSimTime)>t,t);
+            await fallbackPage.getByRole('button',{name:'Return to workshop'}).click();const paused=Number(await fh.getAttribute('data-scada-sim-time'));await fallbackPage.waitForTimeout(850);assert.equal(Number(await fh.getAttribute('data-scada-sim-time')),paused);
+            await fallbackPage.getByRole('button',{name:'Open 2D SCADA simulator'}).click();assert.equal(await fh.getAttribute('data-scada-pv'),'NO_DATA');await fallbackPage.waitForFunction(t=>Number(document.querySelector('#waterScadaHost').dataset.scadaSimTime)>t,paused);
+            assert.equal(await fb.getAttribute('data-render-mode'),'2d-only');assert.deepEqual(pageErrors,[]);await noGpu.close();
+            console.log('PASS actual GLB, shared virtual signals and functional no-WebGL 2D SCADA fallback');
           })().catch(e=>{console.error(e);process.exit(1)});
           NODE
       - uses: actions/upload-artifact@v4
