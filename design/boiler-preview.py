@@ -731,16 +731,38 @@ for xx in [-5.65,-4.90]:
  pipe((xx,y+.37,z),(xx,y+.37,z+.22),.08,"PSV_DRUM",steel)
  flange((xx,y+.37,z+.21),(0,0,1),.12,"PSV_DRUM",6)
 lgx,lgy,lgz=-5.20,7.03,-1.40
-for yy in [lgy-.45,lgy+.45]:
- tube([(lgx,yy,lgz-.15),(lgx,yy,lgz+.05),(lgx+.24,yy,lgz+.05)],.033,steel,"LG_DRUM",2)
- cyl((lgx+.24,yy-.085,lgz+.05),(lgx+.24,yy+.085,lgz+.05),.066,steel,"LG_DRUM",vertices=24)
- box((lgx+.24,yy,lgz+.11),(.19,.06,.05),red,"LG_DRUM",.006)
-box((lgx+.24,lgy,lgz+.05),(.18,.76,.12),steel,"LG_DRUM",.018)
-box((lgx+.24,lgy,lgz+.115),(.105,.65,.014),black,"LG_DRUM",.005)
-box((lgx+.24,lgy-.08,lgz+.126),(.075,.37,.009),teal,"LG_DRUM",.005)
-for j in range(5):
- yy=lgy-.26+j*.13
- for xx in [lgx+.18,lgx+.30]:cyl((xx,yy,lgz+.12),(xx,yy,lgz+.145),.013,bright,"LG_DRUM",vertices=6)
+gx=lgx+.24
+# Original visual gauge: separate black gasket, steel cover bars, glass-color inset, fixed synthetic liquid.
+# No pressure class, operating steps or actual valve response is represented.
+sight=mat("GAUGE SIGHT BLUE","4b91b4",.14,.28)
+skyglass=mat("GAUGE SIGHT PALE","9fb4ba",.05,.24)
+for yy in [lgy-.47,lgy+.47]:
+ tube([(lgx,yy,lgz-.15),(lgx,yy,lgz+.05),(gx,yy,lgz+.05)],.033,steel,"LG_DRUM",2)
+ cyl((gx,yy-.10,lgz+.05),(gx,yy+.10,lgz+.05),.068,steel,"LG_DRUM",vertices=24)
+ cyl((gx,yy,lgz+.105),(gx,yy,lgz+.173),.043,bright,"LG_DRUM",vertices=24)
+ cyl((gx,yy,lgz+.168),(gx,yy,lgz+.210),.023,steel,"LG_DRUM",vertices=18)
+ # Visual red open-spoke handwheel, fixed orientation only.
+ torus((gx,yy,lgz+.212),.080,.013,(0,0,1),red,"LG_DRUM")
+ for i in range(3):
+  aa=i*2*pi/3
+  pipe((gx,yy,lgz+.212),(gx+.068*cos(aa),yy+.068*sin(aa),lgz+.212),.011,"LG_DRUM",red)
+ cyl((gx,yy,lgz+.20),(gx,yy,lgz+.232),.026,red,"LG_DRUM",vertices=18)
+box((gx,lgy,lgz+.049),(.195,.833,.119),darksteel,"LG_DRUM",.014)
+box((gx,lgy,lgz+.112),(.152,.742,.022),black,"LG_DRUM",.008)
+# Surround the slit with separate cover rails and a narrow stainless bevel.
+for xx in [gx-.074,gx+.074]:
+ box((xx,lgy,lgz+.133),(.044,.785,.041),steel,"LG_DRUM",.008)
+for yy in [lgy-.373,lgy+.373]:
+ box((gx,yy,lgz+.134),(.156,.041,.040),steel,"LG_DRUM",.006)
+box((gx,lgy,lgz+.128),(.087,.698,.009),skyglass,"LG_DRUM",.003)
+box((gx,lgy-.16752,lgz+.135),(.079,.36296,.008),sight,"LG_DRUM",.001)
+box((gx,lgy+.01396,lgz+.141),(.079,.005,.002),bright,"LG_DRUM",0)
+box((gx-.031,lgy,lgz+.141),(.004,.686,.002),white,"LG_DRUM",0)
+for j in range(7):
+ yy=lgy-.316+j*.10533
+ for xx in [gx-.071,gx+.071]:
+  cyl((xx,yy,lgz+.152),(xx,yy,lgz+.178),.012,bright,"LG_DRUM",vertices=6)
+  cyl((xx,yy,lgz+.178),(xx,yy,lgz+.183),.006,steel,"LG_DRUM",vertices=12)
 
 # One mesh per material and group; preserve editable component identities and door pivot.
 groups={}
