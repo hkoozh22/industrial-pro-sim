@@ -1,20 +1,20 @@
 {
-  "purpose": "Original fictional industrial boiler visual workshop including a separate open annular FD fan inlet with fixed guard and original illustrative moving rotor, motor, adjacent turbine and surrounding yard. No real drive design, operating speed, certified installation or actual control.",
+  "purpose": "Original fictional industrial boiler workshop: independently selectable visual SDV specimens with generic actuator/accessory housing, compact visual pilot solenoid, stepped visual scanner exterior, smooth turned flange surfaces. No real valve position, fuel admission, burner operation, wiring, settings or safety logic.",
   "source_file": "design/boiler-preview.py",
-  "source_sha256": "aa0beb5574c105d8234e06be5a22b8f240c5550a5ca292ea3b62297a39e016e6",
+  "source_sha256": "304892eb348b664cc680c68d166e3771a012f1633f4cf2eac0c6c2d7b0aa1532",
   "blender_generator": "Khronos glTF Blender I/O v4.3.47",
-  "uncompressed_bytes": 16425064,
-  "uncompressed_sha256": "97c626c48e2ee65a45f511addd5eebb8435ae3e125498ce09c59500cee4acd8f",
+  "uncompressed_bytes": 15140860,
+  "uncompressed_sha256": "13df2c8bdbccf4d8541aba8d641b86057b1d636de6a2ca89bd9cbaf4386d42d5",
   "compression_source": "design/boiler-preview-compress.mjs",
   "compression_versions": {
     "gltf_transform": "4.2.1",
     "draco3dgltf": "1.5.7"
   },
   "model": "boiler.glb",
-  "compressed_bytes": 1705988,
-  "compressed_sha256": "6753d9118345c489d2e574614c6f0eff1c20ac3c625fdb338d5d0dabe77da605",
-  "nodes": 247,
-  "meshes": 201,
+  "compressed_bytes": 1613316,
+  "compressed_sha256": "0fff5a5397e169966538654f455bae265fc11bcfb9d0798ec4c05f96bca8839e",
+  "nodes": 258,
+  "meshes": 210,
   "components": [
     "GROUND",
     "YARD",
@@ -47,7 +47,6 @@
     "FEEDWATER_CONTROL",
     "FUEL_VISUAL",
     "GAS_CONTROL",
-    "MAIN_GAS_VALVES",
     "PILOT_GAS",
     "BE_FLAME",
     "LCS",
@@ -61,25 +60,28 @@
     "BOILER_CONTEXT",
     "CABLE_RACEWAY",
     "PSV_DRUM",
-    "LG_DRUM"
+    "LG_DRUM",
+    "SDV_A",
+    "SDV_B",
+    "MAIN_GAS_VALVES"
   ],
   "license_note": "Original SA Engineering geometry. Context and local surfaces use documented CC0 sources. Illustrative visual dimensions only.",
-  "source_git": "79819b34e67bd8324530098ff8780686ab3fa053",
-  "compressed_git": "0b8fe2f974c9a3b2a18ae5019b5a2eecb987324f",
-  "mesh_instances": 201,
-  "triangles": 391524,
+  "source_git": "3833851a7ff3768c760fd2869f91d7b3c3a3610d",
+  "compressed_git": "9d1ac1bc5a76a2cfbed62bd94c9acdd1894129a6",
+  "mesh_instances": 210,
+  "triangles": 371188,
   "background_triangles": 64276,
   "rack_triangles": 13340,
   "overview": {
-    "source_sha256": "89a1b1fcbdf7e69676e2139cef2f4f42e7b0976d45fed33da13555c76dd9945a",
-    "source_git": "01a7224f571607a39e3cd197f8b2585e4f7c74ad",
-    "compressed_bytes": 606832,
-    "compressed_sha256": "455b23a3ee066ed01854a05f482158b9fa636ea4385a0e3c50ecfda41a9e0ca8",
-    "compressed_git": "df36eb79ef2837d502e5d9c3df0f2bb56269c766",
-    "nodes": 247,
-    "meshes": 201,
-    "mesh_instances": 201,
-    "triangles": 98908,
+    "source_sha256": "c7f8ce22be973c9505503bc0596adb7fe040a8eadb2c6021674a91945e8587ef",
+    "source_git": "6334516aac4c855e47b81946c7412bfaf16e401e",
+    "compressed_bytes": 633804,
+    "compressed_sha256": "577ff16206e5ce36422a5d7362cbaa25773dd9ac262082f4c3fdf44a0d7609eb",
+    "compressed_git": "b60ef179e1b227ffb561bada665c69f382ff4105",
+    "nodes": 258,
+    "meshes": 210,
+    "mesh_instances": 210,
+    "triangles": 102532,
     "components": [
       "GROUND",
       "YARD",
@@ -112,7 +114,6 @@
       "FEEDWATER_CONTROL",
       "FUEL_VISUAL",
       "GAS_CONTROL",
-      "MAIN_GAS_VALVES",
       "PILOT_GAS",
       "BE_FLAME",
       "LCS",
@@ -126,18 +127,22 @@
       "BOILER_CONTEXT",
       "CABLE_RACEWAY",
       "PSV_DRUM",
-      "LG_DRUM"
+      "LG_DRUM",
+      "SDV_A",
+      "SDV_B",
+      "MAIN_GAS_VALVES"
     ],
     "source_file": "design/boiler-overview.py",
     "model": "boiler-overview.glb",
-    "uv_mapped_primitives": 201,
-    "uncompressed_bytes": 4926932,
-    "uncompressed_sha256": "ebd8fcd7c52ed52d15f3621afd430c1e3c42df01ca9ef2e74b405c4553106075",
+    "uv_mapped_primitives": 210,
+    "uncompressed_bytes": 5062644,
+    "uncompressed_sha256": "acdc106f4199fbe7ab792de89ca864595b16210252878d734079f7811d492a0d",
     "background_triangles": 34268,
     "rack_triangles": 6108,
-    "fan_visual_triangles": 2876
+    "fan_visual_triangles": 2876,
+    "top_level_groups": 46
   },
-  "uv_mapped_primitives": 201,
+  "uv_mapped_primitives": 210,
   "compression_note": "Preserves UV attributes for runtime-applied CC0 photographs on both model levels; pruner must use keepAttributes=true.",
   "surrounding_visual_additions": [
     "separate west utility rack",
@@ -147,5 +152,12 @@
     "east storage context and frame"
   ],
   "fan_visual_triangles": 11580,
-  "fan_visual_specimen": "Open annular casing with fixed grille; eight separate visual blade meshes in browser and visual pause only."
+  "fan_visual_specimen": "Open annular casing with fixed grille; eight separate visual blade meshes in browser and visual pause only.",
+  "top_level_groups": 46,
+  "sdv_visual_hierarchy": {
+    "MAIN_GAS_VALVES": [
+      "SDV_A",
+      "SDV_B"
+    ]
+  }
 }

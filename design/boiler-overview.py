@@ -80,7 +80,10 @@ def add(a,b):return tuple(x+y for x,y in zip(a,b))
 def mul(a,k):return tuple(x*k for x in a)
 def flange(p,axis,r,cat,bolts=8):
  a=list(axis);A=Vector(axis);U=A.cross(Vector((0,1,0)) if abs(A.y)<.95 else Vector((1,0,0))).normalized();V=A.cross(U).normalized()
- cyl(add(p,mul(a,-.07)),add(p,mul(a,.07)),r,bright,cat,be=.019)
+ # Plain turned flange surface; avoid a bevel-generated corrugated side silhouette.
+ cyl(add(p,mul(a,-.07)),add(p,mul(a,.07)),r,bright,cat,vertices=48,be=0)
+ cyl(add(p,mul(a,-.078)),add(p,mul(a,-.065)),r*.93,steel,cat,vertices=40,be=0)
+ cyl(add(p,mul(a,.065)),add(p,mul(a,.078)),r*.93,steel,cat,vertices=40,be=0)
  torus(add(p,mul(a,.075)),r*.79,.008,a,black,cat)
  for i in range(bolts):
   angle=2*pi*i/bolts;pos=add(p,tuple((U*cos(angle)+V*sin(angle))*r*.82))
@@ -462,20 +465,48 @@ def control_valve(x,y,z,r,cat,paint):
  tube([(x+.30,y+r*2.61,z+.12),(x+.37,y+r*2.84,z+.09),(x+.30,y+r*3.35,z+.02),(x+.10,y+r*3.58,z+.03)],.009,bright,cat,2)
  tube([(x+.10,y+r*1.86,z+.16),(x+.04,y+r*1.44,z+.25),(x-.24,y+r*1.24,z+.25)],.009,black,cat,2)
 def isolation_valve(x,y,z,r,cat,paint=red):
- cyl((x-.21,y,z),(x+.21,y,z),r*1.34,steel,cat,vertices=40)
- for xx in [x-.21,x+.21]:flange((xx,y,z),(1,0,0),r*1.7,cat,8)
- cyl((x,y+r,z),(x,y+r*2.03,z),.044,bright,cat)
- box((x,y+r*2.08,z),(.19,.13,.18),darksteel,cat,.02)
- cyl((x-.22,y+r*2.53,z),(x+.22,y+r*2.53,z),r*.83,paint,cat,vertices=32)
- box((x,y+r*3.21,z),(.14,.10,.12),darksteel,cat,.01)
- box((x,y+r*3.26,z+.065),(.044,.065,.018),red,cat,.004)
- box((x-.046,y+r*3.26,z+.065),(.044,.065,.018),green,cat,.004)
- for xx in [x-.22,x+.22]:
-  cyl((xx-.028,y+r*2.53,z),(xx+.028,y+r*2.53,z),r*.88,bright,cat,vertices=40)
+ # Generic visual valve and actuator specimen, without real state, ratings or setup.
+ if cat=="PILOT_GAS":
+  cyl((x-.15,y,z),(x+.15,y,z),r*.93,bright,cat,vertices=24,be=.003)
+  for xx in [x-.146,x+.146]:
+   cyl((xx-.035,y,z),(xx+.035,y,z),r*1.28,steel,cat,vertices=6,be=.001)
+  box((x,y+.06,z),(.21,.13,.15),steel,cat,.012)
+  cyl((x,y+.08,z),(x,y+.145,z),.050,bright,cat,vertices=24)
+  box((x,y+.205,z),(.132,.145,.132),darksteel,cat,.012)
+  box((x,y+.206,z+.078),(.094,.083,.030),black,cat,.006)
+  cyl((x,y+.287,z),(x,y+.318,z),.041,red,cat,vertices=20)
+  cyl((x+.045,y+.208,z+.093),(x+.045,y+.208,z+.133),.017,steel,cat,vertices=6)
+  tube([(x+.045,y+.208,z+.133),(x+.12,y+.15,z+.19),(x+.22,y+.04,z+.18)],.008,black,cat,2)
+  return
+ # Cast round body, distinct center neck and flanged ends.
+ cyl((x-.19,y,z),(x+.19,y,z),r*1.28,steel,cat,vertices=32)
+ sphere((x,y,z),(.18,r*1.38,r*1.28),steel,cat,24)
+ for xx in [x-.21,x+.21]:flange((xx,y,z),(1,0,0),r*1.62,cat,8)
+ cyl((x,y+r*.97,z),(x,y+r*1.80,z),r*.52,bright,cat,vertices=24)
+ box((x,y+r*1.85,z),(.17,.075,.15),darksteel,cat,.008)
+ for xx in [x-.062,x+.062]:
+  for zz in [z-.051,z+.051]:anchor((xx,y+r*2.14,zz),.012,cat)
+ # Separate central actuator housing, red spring can and contrasting silver end cylinder.
+ ay=y+r*2.60
+ box((x,ay,z),(.22,.21,.19),darksteel,cat,.015)
+ cyl((x+.105,ay,z),(x+.29,ay,z),r*.79,paint,cat,vertices=28,be=.006)
+ cyl((x-.29,ay,z),(x-.106,ay,z),r*.78,bright,cat,vertices=28,be=.004)
+ for xx in [x-.29,x+.29]:
+  cyl((xx-.016,ay,z),(xx+.016,ay,z),r*.89,darksteel,cat,vertices=24,be=.002)
   for i in range(4):
-   a=2*pi*i/4;yy=y+r*2.53+r*.62*cos(a);zz=z+r*.62*sin(a);cyl((xx-.036,yy,zz),(xx+.036,yy,zz),.012,darksteel,cat,vertices=6,be=0)
- tube([(x+.16,y+r*2.62,z+.14),(x+.35,y+r*2.25,z+.18),(x+.41,y+r*1.4,z+.08)],.012,bright,cat,2)
- box((x+.17,y+r*2.66,z+.10),(.105,.14,.084),darksteel,cat,.012)
+   a=2*pi*i/4;yy=ay+r*.64*cos(a);zz=z+r*.64*sin(a)
+   cyl((xx-.023,yy,zz),(xx+.023,yy,zz),.010,bright,cat,vertices=6,be=0)
+ # Static local indicator specimen: a separate raised housing, no true process indication.
+ cyl((x,ay+.106,z),(x,ay+.148,z),.038,bright,cat,vertices=20)
+ box((x,ay+.200,z),(.166,.100,.123),darksteel,cat,.009)
+ box((x-.045,ay+.2,z+.065),(.059,.059,.012),red,cat,.002)
+ box((x+.026,ay+.2,z+.065),(.059,.059,.012),green,cat,.002)
+ box((x,ay+.259,z),(.065,.018,.064),yellow,cat,.002)
+ # Separate local accessory enclosure and visual cable gland, not a wiring diagram.
+ box((x+.16,ay-.029,z+.123),(.112,.12,.093),darksteel,cat,.009)
+ box((x+.16,ay-.029,z+.174),(.078,.081,.010),grey,cat,.002)
+ cyl((x+.21,ay-.028,z+.17),(x+.21,ay-.028,z+.21),.017,bright,cat,vertices=6,be=0)
+ tube([(x+.21,ay-.028,z+.21),(x+.32,ay-.11,z+.24),(x+.36,y+r*1.2,z+.16)],.009,black,cat,2)
 # Water control valve and visible positioner along the illustrative feedwater equipment.
 control_valve(1.04,.90,5.4,.16,"FEEDWATER_CONTROL",teal)
 box((1.04,.15,5.4),(.75,.24,.57),base,"FEEDWATER_CONTROL")
@@ -485,7 +516,7 @@ box((-3.35,.13,2.05),(5.25,.24,.89),base,"FUEL_VISUAL")
 pipe((-5.67,.85,2.05),(-.92,.85,2.05),.09,"FUEL_VISUAL",yellow)
 for xx in [-5.42,-3.35,-1.12]:pipe((xx,.25,2.05),(xx,.75,2.05),.035,"FUEL_VISUAL",steel)
 control_valve(-4.97,.85,2.05,.13,"GAS_CONTROL",teal)
-for xx in [-3.90,-2.98]:isolation_valve(xx,.85,2.05,.125,"MAIN_GAS_VALVES",red)
+for xx,cat in [(-3.90,"SDV_A"),(-2.98,"SDV_B")]:isolation_valve(xx,.85,2.05,.125,cat,red)
 # Pilot hardware is shown separately as a compact educational component.
 box((-1.85,.16,2.64),(1.30,.26,.64),base,"PILOT_GAS")
 pipe((-2.37,.64,2.64),(-1.25,.64,2.64),.041,"PILOT_GAS",yellow)
@@ -493,11 +524,19 @@ isolation_valve(-1.85,.64,2.64,.065,"PILOT_GAS",red)
 for xx in [-2.28,-1.38]:pipe((xx,.28,2.64),(xx,.60,2.64),.023,"PILOT_GAS",steel)
 # Field flame-scanner housing, viewing head and protected cable visual.
 scx,scy,scz=-3.10,2.75,1.04
-cyl((scx,scy,scz-.18),(scx,scy,scz+.12),.095,darksteel,"BE_FLAME",vertices=40)
-flange((scx,scy,scz-.11),(0,0,1),.13,"BE_FLAME",6)
-cyl((scx,scy,scz+.08),(scx,scy,scz+.29),.115,blue,"BE_FLAME",vertices=40)
-cyl((scx,scy,scz+.29),(scx,scy,scz+.33),.106,black,"BE_FLAME")
-tube([(scx,scy+.08,scz+.24),(scx+.23,scy+.14,scz+.32),(scx+.42,scy+.12,scz+.22)],.015,black,"BE_FLAME",2)
+# Stepped original scanner body, mounting neck, lens-shaped face and a separate sealed visual lead.
+cyl((scx,scy,scz-.18),(scx,scy,scz+.075),.074,darksteel,"BE_FLAME",vertices=32)
+flange((scx,scy,scz-.11),(0,0,1),.117,"BE_FLAME",6)
+cyl((scx,scy,scz+.06),(scx,scy,scz+.125),.103,bright,"BE_FLAME",vertices=24,be=.003)
+cyl((scx,scy,scz+.112),(scx,scy,scz+.31),.115,blue,"BE_FLAME",vertices=40)
+torus((scx,scy,scz+.135),.111,.010,(0,0,1),darksteel,"BE_FLAME")
+cyl((scx,scy,scz+.297),(scx,scy,scz+.348),.118,blue,"BE_FLAME",vertices=32,be=.005)
+cyl((scx,scy,scz+.345),(scx,scy,scz+.354),.083,black,"BE_FLAME",vertices=36,be=0)
+torus((scx,scy,scz+.352),.089,.006,(0,0,1),bright,"BE_FLAME")
+box((scx+.055,scy+.102,scz+.228),(.094,.04,.105),darksteel,"BE_FLAME",.006)
+cyl((scx+.105,scy+.08,scz+.25),(scx+.145,scy+.08,scz+.25),.027,bright,"BE_FLAME",vertices=6)
+cyl((scx+.145,scy+.08,scz+.25),(scx+.174,scy+.08,scz+.25),.018,black,"BE_FLAME",vertices=16)
+tube([(scx+.174,scy+.08,scz+.25),(scx+.29,scy+.14,scz+.30),(scx+.45,scy-.10,scz+.24),(scx+.46,scy-.27,scz+.21)],.010,black,"BE_FLAME",2)
 # Field local control station face and standalone observation instruments (not real operating controls).
 lcx,lcy,lcz=-6.15,1.43,3.48
 box((lcx,.09,lcz),(.43,.14,.43),base,"LCS")
@@ -723,10 +762,13 @@ for (cat,mn),parts in objects.items():
   for i,li in enumerate(poly.loop_indices):
    p=mesh.vertices[mesh.loops[li].vertex_index].co;uv.data[li].uv=coords[i] if coords else (p[dims[0]]*.65,p[dims[1]]*.65)
  o=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(o);groups.setdefault(cat,[]).append(o)
+root_nodes={}
 for cat,os in groups.items():
- root=bpy.data.objects.new(cat,None);bpy.context.collection.objects.link(root)
+ root=bpy.data.objects.new(cat,None);bpy.context.collection.objects.link(root);root_nodes[cat]=root
  if cat=="DOOR":root.location=v((jx-.345,jy,jz+.258))
  for o in os:o.parent=root
+pair=bpy.data.objects.new("MAIN_GAS_VALVES",None);bpy.context.collection.objects.link(pair)
+root_nodes["SDV_A"].parent=pair;root_nodes["SDV_B"].parent=pair
 out=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '/tmp/boiler-preview.glb'
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_apply=True,export_yup=True,export_materials='EXPORT',export_animations=False)
 print('SA ORIGINAL BOILER SAMPLE',len(groups),'component groups',len(bpy.data.objects),'objects',out)
