@@ -15,7 +15,7 @@ for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.
 rig.command('local','start');rig.advance(4);
 const scadaDialog=$('waterScadaDialog');
 let scadaPanel=null,dirty=true,fallbackTimer=null;
-function openScada(){if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true,compareTuning:compareVirtualPid});scadaPanel.paint();if(!scadaDialog.open)scadaDialog.showModal();}
+function openScada(){if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true,compareTuning:compareVirtualPid,valveExercise:true});scadaPanel.paint();if(!scadaDialog.open)scadaDialog.showModal();}
 $('waterScadaToggle').onclick=openScada;$('fallbackScada').onclick=openScada;
 $('waterScadaClose').onclick=()=>scadaDialog.close();
 scadaDialog.addEventListener('close',()=>{dirty=true;});
@@ -50,7 +50,7 @@ function updateReadouts(){dirty=true;const s=rig.snapshot();pump=s.pump;flow=s.f
  tags.vessel.querySelector('span').textContent=s.level.toFixed(1)+'% INVENTORY';tags.level.querySelector('span').textContent=pv;tags.pump.querySelector('span').textContent=s.pump?'RUNNING':'STOPPED';tags.valve.querySelector('span').textContent=s.valve.toFixed(0)+'% OPEN';tags.box.querySelector('span').textContent=s.quality==='GOOD'?'SIGNAL GOOD':'PV BAD';
  let r='';if(selected==='vessel')r=metric('Virtual inventory',s.level.toFixed(1)+' %')+metric('Measured PV',pv)+metric('Inlet / load',s.flow.toFixed(2)+' / '+s.demand.toFixed(1)+' u/s');if(selected==='level')r=metric('Indicated level',pv)+metric('Virtual signal',s.levelPV===null?'BAD':(4+16*s.levelPV/100).toFixed(2)+' mA');
  if(selected==='pump')r=metric('Feedback',s.pump?'RUNNING':'STOPPED')+metric('Flow',s.flow.toFixed(2)+' u/s');
- if(selected==='valve')r=metric('Travel',s.valve.toFixed(1)+' %')+metric('Command',s.controllerOutput.toFixed(1)+' %');
+ if(selected==='valve')r=metric('Travel',s.valve.toFixed(1)+' %')+metric('Command',s.controllerOutput.toFixed(1)+' %')+metric('Deviation',(s.travelError).toFixed(1)+' pp');
  if(selected==='box')r=metric('Signal quality',s.quality)+metric('Virtual cover',doorOpen?'OPEN':'CLOSED');
  $('readout').innerHTML=r;drawLCD(s);updateInventoryGauge(s);
  app.dataset.pump=String(s.pump);app.dataset.valve=String(s.valve);app.dataset.level=s.levelPV===null?'BAD':s.levelPV.toFixed(1);app.dataset.flow=s.flow.toFixed(2);app.dataset.fault=String(s.latched);app.dataset.door=String(doorOpen);app.dataset.controlMode=s.controlMode;app.dataset.commandSource=s.mode;app.dataset.setpoint=String(s.setpoint);app.dataset.demand=String(s.demand);if(scadaDialog.open)scadaPanel?.paint();
@@ -60,7 +60,7 @@ function createActions(){const box=$('detailActions');box.replaceChildren();cons
  if(selected==='vessel'){row.append(btn('Open SCADA',()=>{$('waterScadaToggle').click();}),btn('Inspect level instrument',()=>select('level')));}
  if(selected==='pump'){row.append(btn('Select local control',()=>rig.selectMode('local')),btn('Start virtual pump',()=>rig.command('local','start')),btn('Stop',()=>rig.command('local','stop'),true));}
  if(selected==='level'){row.append(btn('Simulate bad signal',()=>rig.setLevelValid(false),true),btn('Restore signal',()=>rig.setLevelValid(true)),btn('Reset virtual fault',()=>rig.resetFault()));}
- if(selected==='valve'){row.append(btn('Close virtual valve',()=>{rig.selectControlMode('manual');rig.setManualOutput(0);rig.advance(2);}),btn('Open 72%',()=>{rig.selectControlMode('manual');rig.setManualOutput(72);rig.advance(3);}));}
+ if(selected==='valve'){row.append(btn('Close virtual valve',()=>{rig.selectControlMode('manual');rig.setManualOutput(0);rig.advance(2);}),btn('Open 72%',()=>{rig.selectControlMode('manual');rig.setManualOutput(72);rig.advance(3);}),btn('Valve lab',()=>{openScada();scadaPanel.setTab('valve');}));}
  if(selected==='box'){row.append(btn('Open / close cover',()=>{doorOpen=!doorOpen;if(door)doorAnimation={from:door.rotation.y,to:doorOpen?-1.62:0,start:performance.now()};}));}
 }
 function physicalLabel(text,p,w,h,colors=['#e4e8df','#274047']){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=colors[0];x.fillRect(0,0,512,128);x.strokeStyle=colors[1];x.lineWidth=5;x.strokeRect(3,3,506,122);x.fillStyle=colors[1];x.font='bold 43px Arial';x.textAlign='center';x.fillText(text,256,81);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));m.position.set(...p);scene.add(m);return m;}

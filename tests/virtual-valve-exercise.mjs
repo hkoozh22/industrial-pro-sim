@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createWaterRig,endpoints,colors} from '../public/immersive/wire-rig-core.mjs';
+const r=createWaterRig();
+for(const e of endpoints.filter(e=>e.side==='field'))r.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
+r.command('local','start');r.selectControlMode('manual');r.setManualOutput(80);r.advance(5);
+assert.equal(r.snapshot().valve,80);assert.equal(r.snapshot().flow,9.6);
+assert.equal(r.setValveCondition('invalid'),false);assert.equal(r.snapshot().valveCondition,'normal');
+r.setValveCondition('limited');r.advance(5);
+let s=r.snapshot();assert.equal(s.controllerOutput,80);assert.equal(s.valve,45);assert.equal(s.travelError,35);assert.equal(s.flow,5.4);assert.equal(s.latched,false);assert.ok(s.alarms.some(a=>a.id==='VALVE_TRACKING'&&!a.acknowledged));
+r.acknowledgeAlarms();assert.ok(r.snapshot().alarms.some(a=>a.id==='VALVE_TRACKING'&&a.acknowledged));assert.equal(r.snapshot().valve,45);
+r.setValveCondition('normal');r.advance(5);assert.equal(r.snapshot().valve,80);assert.equal(r.snapshot().flow,9.6);assert.ok(!r.snapshot().alarms.some(a=>a.id==='VALVE_TRACKING'));
+r.setManualOutput(0);r.advance(5);assert.equal(r.snapshot().valve,0);
+r.setValveCondition('slow');r.setManualOutput(80);r.advance(5);s=r.snapshot();
+assert.equal(s.valve,25);assert.equal(s.controllerOutput,80);assert.equal(s.flow,3);assert.ok(s.alarms.some(a=>a.id==='VALVE_TRACKING'));
+r.setLevelValid(false);assert.equal(r.snapshot().controllerOutput,0);assert.equal(r.snapshot().pump,false);assert.equal(r.snapshot().flow,0);assert.equal(r.snapshot().latched,true);
+console.log('PASS virtual valve conditions: normal, limited, slow, actual flow, warning/ACK, recovery, BAD PV remains protected');

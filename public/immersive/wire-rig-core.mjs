@@ -20,6 +20,7 @@ export {endpoints,colors};
 export function createWaterRig(){
  let wires=[],serial=0,tick=0,mode='local',request=false,latched=false,levelValid=true,level=40,pump=false,valve=0,flow=0,output=false,events=[],reason='READY TO WIRE';
  let simTime=0,controlMode='fixed',setpoint=55,manualOutput=72,controllerOutput=0,demand=2,integral=0;
+ let valveCondition='normal',trackingSeconds=0;
  const tuning={kp:2.1,ki:.48,kd:0};let previousLevel=level,rate=0;const history=[],alarms=new Map();
  const log=(type,detail)=>{events.push({tick,time:round(simTime,3),type,detail});if(events.length>80)events.shift();};
  const connected=kind=>wires.some(w=>terminal(w.a).kind===kind&&terminal(w.b).kind===kind);
@@ -49,15 +50,18 @@ export function createWaterRig(){
    else if(controlMode==='manual')desired=manualOutput;
    else{const error=setpoint-level,base=18,{kp,ki,kd}=tuning;let proposed=base+kp*error+integral-kd*rate;if(dt>0&&((proposed>0&&proposed<100)||(proposed<=0&&error>0)||(proposed>=100&&error<0)))integral=clamp(integral+ki*error*dt,-100,100);desired=clamp(base+kp*error+integral-kd*rate,0,100);}
   }
-  controllerOutput=desired;const target=controllerOutput;
-  if(dt>0){valve=clamp(valve+clamp(target-valve,-55*dt,35*dt),0,100);flow=pump?12*valve/100:0;level=clamp(level+(flow-(level>0?demand:0))*dt*.06,0,100);}
+  controllerOutput=desired;const target=valveCondition==='limited'?Math.min(45,controllerOutput):controllerOutput;
+  const openingRate=valveCondition==='slow'?5:35,closingRate=valveCondition==='slow'?5:55;
+  if(dt>0){valve=clamp(valve+clamp(target-valve,-closingRate*dt,openingRate*dt),0,100);flow=pump?12*valve/100:0;level=clamp(level+(flow-(level>0?demand:0))*dt*.06,0,100);}
   else flow=pump?12*valve/100:0;
+  // Fictional diagnostic observation only; no actual protection or trip recommendation.
+  if(valveCondition!=='normal'&&output&&Math.abs(controllerOutput-valve)>12){trackingSeconds+=dt;}else trackingSeconds=0;
   reason=latched?'FAULT LATCHED':!ready?(missing.length?'WIRE / SIGNAL INCOMPLETE':'INVENTORY HIGH'):output?'RUNNING':'READY';
   evalAlarms();if(dt>0){history.push({time:round(simTime,3),level:round(level),pv:quality()==='GOOD'?round(level):null,sp:setpoint,controllerOutput:round(controllerOutput),valve:round(valve),flow:round(flow),demand,pump});if(history.length>240)history.shift();}
   return snapshot();
  }
  function evalAlarms(){
-  const conditions={'PV_BAD':quality()!=='GOOD','OPEN_PATH':REQUIRED.some(k=>!connected(k)),'HIGH_INVENTORY':level>=94,'FAULT_LATCH':latched};
+  const conditions={'PV_BAD':quality()!=='GOOD','OPEN_PATH':REQUIRED.some(k=>!connected(k)),'HIGH_INVENTORY':level>=94,'FAULT_LATCH':latched,'VALVE_TRACKING':trackingSeconds>=3};
   for(const [id,on] of Object.entries(conditions)){const prev=alarms.get(id);if(on&&!prev){alarms.set(id,{id,active:true,acknowledged:false,firstTick:tick,firstTime:round(simTime,3)});log('ALARM_ACTIVE',id);}else if(!on&&prev){alarms.delete(id);log('ALARM_CLEAR',id);}}
  }
  function acknowledgeAlarms(){let n=0;for(const a of alarms.values())if(!a.acknowledged){a.acknowledged=true;n++;log('ALARM_ACK',a.id);}return n;}
@@ -75,6 +79,7 @@ export function createWaterRig(){
  }
  function setSetpoint(value){if(!Number.isFinite(value)||value<10||value>85)return false;setpoint=value;log('SETPOINT',String(value));scan(0);return true;}
  function setManualOutput(value){if(controlMode!=='manual'||!Number.isFinite(value)||value<0||value>100)return false;manualOutput=value;log('MANUAL_OUTPUT',String(value));scan(0);return true;}
+ function setValveCondition(value){if(!['normal','limited','slow'].includes(value))return false;if(value===valveCondition)return true;valveCondition=value;trackingSeconds=0;log('VALVE_EXERCISE',value.toUpperCase());scan(0);return true;}
  function setDemand(value){if(!Number.isFinite(value)||value<0||value>12)return false;demand=value;log('LOAD',String(value));scan(0);return true;}
  function command(source,action){
   if(!['local','remote'].includes(source)||!['start','stop'].includes(action))return {ok:false,reason:'INVALID COMMAND'};
@@ -96,7 +101,7 @@ export function createWaterRig(){
   if(e.kind==='valve'){if(e.side==='field'&&!connected('valve'))return null;return Number(output);}
   return null;
  }
- function snapshot(){return {tick,simTime:round(simTime,3),controlMode,tuning:{...tuning},setpoint,manualOutput:round(manualOutput),controllerOutput:round(controllerOutput),demand,alarms:[...alarms.values()].map(a=>({...a})),history:history.map(h=>({...h})),mode,request,latched,level:round(level),levelPV:quality()==='GOOD'?round(level):null,quality:quality(),pump,feedback:connected('feedback')?pump:null,valve:round(valve),flow:round(flow),output,reason,faults:faults(),wires:wires.map(w=>({...w})),io:Object.fromEntries(endpoints.map(e=>[e.id,signal(e.id)])),events:events.map(e=>({...e}))};}
+ function snapshot(){return {tick,simTime:round(simTime,3),controlMode,tuning:{...tuning},setpoint,manualOutput:round(manualOutput),controllerOutput:round(controllerOutput),demand,alarms:[...alarms.values()].map(a=>({...a})),history:history.map(h=>({...h})),mode,request,latched,level:round(level),levelPV:quality()==='GOOD'?round(level):null,quality:quality(),pump,feedback:connected('feedback')?pump:null,valve:round(valve),valveCondition,travelError:round(controllerOutput-valve),trackingSeconds:round(trackingSeconds),flow:round(flow),output,reason,faults:faults(),wires:wires.map(w=>({...w})),io:Object.fromEntries(endpoints.map(e=>[e.id,signal(e.id)])),events:events.map(e=>({...e}))};}
  scan(0);
- return {connect,disconnect,command,selectMode,setLevelValid,resetFault,advance,snapshot,signal,selectControlMode,setSetpoint,setManualOutput,setDemand,acknowledgeAlarms,setTuning};
+ return {connect,disconnect,command,selectMode,setLevelValid,resetFault,advance,snapshot,signal,selectControlMode,setSetpoint,setManualOutput,setDemand,acknowledgeAlarms,setTuning,setValveCondition};
 }

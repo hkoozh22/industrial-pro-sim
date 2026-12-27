@@ -36,3 +36,8 @@
 #fallbackScada:focus-visible{outline:2px solid #f3d280;outline-offset:3px}
 
 .scada-comparison[hidden]{display:none!important}.scada-comparison svg{display:block;width:100%;height:auto}.scada-compare-metrics th:nth-child(1){width:34%}.scada-compare-metrics th:nth-child(2),.scada-compare-metrics th:nth-child(3){width:22%}@media(min-width:1000px){#waterScadaHost .scada-comparison{grid-column:1/-1}}
+
+#waterScadaHost[data-valve-enabled=true] .scada-tabbar{grid-template-columns:repeat(6,minmax(0,1fr))}
+.valve-travel-row{margin:14px 0}.valve-travel-row small{display:block;color:#b7d4d7;margin-bottom:5px}.valve-travel-track{height:15px;background:#102a35;border:1px solid #53727b;border-radius:5px;overflow:hidden}.valve-travel-fill{height:100%;background:#f3ca78;width:0}.valve-travel-fill.actual{background:#77ebbc}.valve-travel-flow{color:#bdeee0;font-weight:700}.valve-travel-warning{border:1px solid #557980;padding:9px;border-radius:7px;font-size:12px;font-weight:700;color:#a7dfcf}.valve-travel-warning.active{background:#4c3c2d;color:#ffd6a0;border-color:#bc895b}.valve-condition-buttons button,.valve-command-buttons button{flex:1 1 72px}
+@media(max-width:700px){#waterScadaHost[data-valve-enabled=true] .scada-tabbar{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){#waterScadaHost [data-view=valve]:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}#waterScadaHost [data-view=valve] .scada-faceplate{margin:0}}

@@ -5,10 +5,11 @@ const svg=(p,t,a={})=>{const e=document.createElementNS(NS,t);for(const [k,v] of
 const text=(p,x,y,v,a={})=>{const e=svg(p,'text',{x,y,...a});e.textContent=v;return e;};
 const btn=(p,t,aria,fn)=>{const b=add(p,'button',t);b.type='button';b.setAttribute('aria-label',aria);b.onclick=fn;return b;};
 const round=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'NO DATA';
-const alarmNames={PV_BAD:'Level signal unavailable',OPEN_PATH:'Signal path incomplete',HIGH_INVENTORY:'Training inventory high',FAULT_LATCH:'Virtual interlock latched'};
+const alarmNames={PV_BAD:'Level signal unavailable',OPEN_PATH:'Signal path incomplete',HIGH_INVENTORY:'Training inventory high',FAULT_LATCH:'Virtual interlock latched',VALVE_TRACKING:'Virtual valve travel deviation'};
 export function mountScadaPanel(host,source,options={}){
  let tab='overview',clockOverride=null,feedback='',lastEventSignature='',fixedView=null;
  const tuningEnabled=options.trainingTuning===true&&typeof source.setTuning==='function';
+ const valveEnabled=options.valveExercise===true&&typeof source.setValveCondition==='function';
  host.classList.add('sa-scada');host.replaceChildren();
  const read=()=>{const a=source.snapshot();return a.process??a;};
  const effectiveClock=(p=read())=>clockOverride===null?Boolean(p.pump||p.valve>0):clockOverride;
@@ -23,7 +24,7 @@ export function mountScadaPanel(host,source,options={}){
  const ackBtn=btn(controlBar,'ACK alarms','SCADA acknowledge alarms',()=>dispatch(()=>source.acknowledgeAlarms(),'Alarms acknowledged'));
  const clockBtn=btn(controlBar,'Run clock','Toggle simulation clock',()=>{clockOverride=!effectiveClock();paint();options.onChange?.();});
  const alarmBar=add(host,'div','No active alarms','scada-alarm-strip');alarmBar.setAttribute('role','status');
- const tabs=add(host,'nav',null,'scada-tabbar');const tabButtons={};const tabDefs=[['overview','Overview'],['trends','Trends'],['events','Events (SOE)'],['cause','Cause & effect']];if(tuningEnabled){tabDefs.push(['tuning','PID lab']);host.dataset.tuningEnabled='true';}for(const [id,label] of tabDefs)tabButtons[id]=btn(tabs,label,'SCADA '+label,()=>setTab(id));
+ const tabs=add(host,'nav',null,'scada-tabbar');const tabButtons={};const tabDefs=[['overview','Overview'],['trends','Trends'],['events','Events (SOE)'],['cause','Cause & effect']];if(tuningEnabled){tabDefs.push(['tuning','PID lab']);host.dataset.tuningEnabled='true';}if(valveEnabled){tabDefs.push(['valve','Valve lab']);host.dataset.valveEnabled='true';}for(const [id,label] of tabDefs)tabButtons[id]=btn(tabs,label,'SCADA '+label,()=>setTab(id));
  const body=add(host,'div',null,'scada-body');
  const sections={};for(const [id] of tabDefs){const s=add(body,'section',null,'scada-view');s.dataset.view=id;sections[id]=s;}
  const overview=sections.overview;const syn=add(overview,'div',null,'scada-synoptic');
@@ -94,6 +95,22 @@ export function mountScadaPanel(host,source,options={}){
   }
   tuningFields.update=values=>{if(draftDirty)return;for(const key of ['kp','ki','kd'])if(document.activeElement!==tuningFields[key])tuningFields[key].value=String(values[key]);};
  }
+ let valveLab=null;
+ if(valveEnabled){
+  const page=sections.valve;const readCard=add(page,'section',null,'scada-faceplate valve-travel-card');add(readCard,'h3','LV-701 · Virtual valve travel');
+  add(readCard,'p','Compare requested travel with the actual position. This fictional water-loop exercise is not a real valve setup or protection standard.','scada-muted');
+  const vals=add(readCard,'div',null,'scada-face-values');const metrics={};
+  for(const [k,label] of [['command','Command'],['actual','Travel'],['delta','Deviation']]){const m=add(vals,'div');add(m,'small',label);metrics[k]=add(m,'b','—');}
+  const gauges={};for(const [k,label] of [['command','Requested travel'],['actual','Actual travel']]){const r=add(readCard,'div',null,'valve-travel-row');add(r,'small',label);const meter=add(r,'div',null,'valve-travel-track');gauges[k]=add(meter,'div',null,'valve-travel-fill '+k);}
+  const flow=add(readCard,'p','—','valve-travel-flow'),warning=add(readCard,'p','—','valve-travel-warning');
+  const exercise=add(page,'section',null,'scada-faceplate valve-travel-exercise');add(exercise,'h3','Simulated response condition');
+  const cases=add(exercise,'div',null,'scada-actionbar valve-condition-buttons');const caseButtons={};for(const [id,label] of [['normal','Normal'],['limited','Limited travel'],['slow','Slow travel']])caseButtons[id]=btn(cases,label,'Virtual valve condition '+id,()=>dispatch(()=>source.setValveCondition(id),'Virtual valve condition: '+label));
+  add(exercise,'p','Limited travel caps the synthetic response; slow travel changes only its response speed. Flow follows actual travel. A persistent deviation is an exercise warning, not a real trip.','scada-muted');
+  const controls=add(exercise,'div',null,'scada-actionbar');btn(controls,'Select Manual','Valve lab select manual',()=>dispatch(()=>source.selectControlMode('manual'),'Manual mode selected'));
+  const commands=add(exercise,'div',null,'scada-actionbar valve-command-buttons');const commandButtons=[];for(const value of [0,25,50,80])commandButtons.push(btn(commands,value+'%','Virtual valve request '+value+' percent',()=>dispatch(()=>source.setManualOutput(value),'Virtual command updated')));
+  const actions=add(exercise,'div',null,'scada-actionbar');btn(actions,'+5 s','Valve lab advance five seconds',()=>dispatch(()=>source.advance(5),'Advanced five simulated seconds'));btn(actions,'View trends','Valve lab view trends',()=>setTab('trends'));
+  valveLab={metrics,gauges,flow,warning,caseButtons,commandButtons};
+ }
  const message=add(host,'p','','scada-command-message');message.setAttribute('role','status');add(host,'small','Isolated educational process values. No connection to live plant equipment or real protection systems.','scada-muted');
  function setTab(id){if(!sections[id])return;tab=id;for(const k of Object.keys(sections)){sections[k].hidden=k!==id;tabButtons[k].setAttribute('aria-selected',String(k===id));}host.dataset.scadaTab=id;paint();}
  function drawCharts(p){for(const def of chartNodes){const g=def.chart;g.replaceChildren();svg(g,'rect',{x:0,y:0,width:600,height:160,rx:7,fill:'#102a35'});for(let i=0;i<5;i++){const y=14+i*32;svg(g,'path',{d:'M35 '+y+' H587',stroke:'#33525e','stroke-width':1});text(g,30,y+4,round(def.max*(1-i/4),0),{'text-anchor':'end',class:'scada-axis'});}
@@ -110,7 +127,7 @@ export function mountScadaPanel(host,source,options={}){
   const fill=209*p.level/100;water.setAttribute('height',String(fill));water.setAttribute('y',String(261-fill));level.textContent=round(p.level)+' %';pv.textContent='PV '+(p.levelPV==null?'NO DATA':round(p.levelPV)+' %');pumpState.textContent=p.pump?'RUNNING':'STOPPED';pump.setAttribute('stroke',p.pump?'#79e9bc':'#96b3bc');rotor.classList.toggle('active',p.pump);valvePos.textContent=round(p.valve,0)+' %';valve.setAttribute('fill',p.valve>1?'#4eb68e':'#667980');inlet.textContent=round(p.flow,2)+' u/s';demand.textContent=round(p.level>0?p.demand:0,1)+' u/s';flowLine.classList.toggle('active',p.flow>0);outletLine.classList.toggle('active',p.level>0&&p.demand>0);output.textContent='Q PUMP '+(p.output?'1':'0');qual.textContent='INPUT '+p.quality;
   for(const [k,b] of Object.entries(fm))b.setAttribute('aria-pressed',String(k===p.controlMode));fv.pv.textContent=p.levelPV==null?'NO DATA':round(p.levelPV)+' %';fv.sp.textContent=round(p.setpoint)+' %';fv.out.textContent=round(p.controllerOutput)+' %';
   if(document.activeElement!==sp)sp.value=String(p.setpoint);man.disabled=p.controlMode!=='manual';if(document.activeElement!==man)man.value=String(p.manualOutput);manVal.textContent=round(p.manualOutput,0)+' %';if(document.activeElement!==ds)ds.value=String(p.demand);dv.textContent=round(p.demand,1)+' u/s';
-  if(tuningEnabled&&p.tuning){host.dataset.tuningKp=String(p.tuning.kp);host.dataset.tuningKi=String(p.tuning.ki);host.dataset.tuningKd=String(p.tuning.kd);tuningFields.update(p.tuning);tuningMode.textContent='Controller: '+p.controlMode.toUpperCase();tuningPV.textContent=p.levelPV===null?'NO DATA':round(p.levelPV)+' %';tuningSP.textContent=round(p.setpoint)+' %';tuningOut.textContent=round(p.controllerOutput)+' %';tuningStatus.textContent='Synthetic time '+round(p.simTime)+' s · outlet load '+round(p.demand)+' u/s · signal '+p.quality;}if(tab==='trends')drawCharts(p);if(tab==='events')drawEvents(p);if(tab==='cause')drawCauses(p);message.textContent=feedback;
+  if(valveLab){const c=p.controllerOutput,v=p.valve,d=p.travelError;host.dataset.valveCondition=p.valveCondition;host.dataset.valveDeviation=String(d);valveLab.metrics.command.textContent=round(c)+'%';valveLab.metrics.actual.textContent=round(v)+'%';valveLab.metrics.delta.textContent=round(d)+' pp';valveLab.gauges.command.style.width=c+'%';valveLab.gauges.actual.style.width=v+'%';valveLab.flow.textContent='Inlet flow '+round(p.flow,2)+' synthetic u/s · Pump '+(p.pump?'RUNNING':'STOPPED');const active=p.alarms.some(a=>a.id==='VALVE_TRACKING');valveLab.warning.textContent=active?'TRAINING WARNING · TRAVEL DEVIATION':Math.abs(d)>12?'TRAVEL CHANGING':'TRAVEL TRACKING';valveLab.warning.classList.toggle('active',active);for(const [k,b] of Object.entries(valveLab.caseButtons))b.setAttribute('aria-pressed',String(k===p.valveCondition));for(const b of valveLab.commandButtons)b.disabled=p.controlMode!=='manual';}if(tuningEnabled&&p.tuning){host.dataset.tuningKp=String(p.tuning.kp);host.dataset.tuningKi=String(p.tuning.ki);host.dataset.tuningKd=String(p.tuning.kd);tuningFields.update(p.tuning);tuningMode.textContent='Controller: '+p.controlMode.toUpperCase();tuningPV.textContent=p.levelPV===null?'NO DATA':round(p.levelPV)+' %';tuningSP.textContent=round(p.setpoint)+' %';tuningOut.textContent=round(p.controllerOutput)+' %';tuningStatus.textContent='Synthetic time '+round(p.simTime)+' s · outlet load '+round(p.demand)+' u/s · signal '+p.quality;}if(tab==='trends')drawCharts(p);if(tab==='events')drawEvents(p);if(tab==='cause')drawCauses(p);message.textContent=feedback;
  }
  setTab('overview');
  return {paint,setTab,clockEnabled:()=>effectiveClock()};

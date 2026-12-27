@@ -62,6 +62,7 @@ jobs:
           node --input-type=module --check < public/immersive/field-preview/field.js
           node tests/virtual-water-tuning.mjs
           node tests/virtual-pid-comparison.mjs
+          node tests/virtual-valve-exercise.mjs
           node tests/rig-control.mjs
           node tests/wire-rig.mjs
           node tests/loop-network.mjs
@@ -169,6 +170,13 @@ jobs:
               await page.getByRole('button',{name:'Compare virtual PID presets',exact:true}).click();await h.locator('[data-preset]').first().waitFor();assert.equal(await h.locator('[data-preset]').count(),3);assert.equal(await h.getAttribute('data-comparison-crossings'),'5,13,3');
               const unchanged=await h.evaluate(e=>Object.fromEntries(['scadaPv','scadaOutput','scadaSimTime','tuningKp','tuningKi','tuningKd'].map(k=>[k,e.dataset[k]])));assert.deepEqual(unchanged,originalState);await h.locator('.scada-comparison').scrollIntoViewIfNeeded();await page.screenshot({path:prefix+'-pid-comparison.png',timeout:120000});
               await page.getByRole('button',{name:'Advance tuning simulation thirty seconds',exact:true}).click();await page.getByRole('button',{name:'Tuning response trends',exact:true}).click();await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-pid-trends.png',timeout:120000});
+              // Virtual valve diagnostic exercise, command/actual separation and linked 3D readout.
+              await page.getByRole('button',{name:'SCADA Valve lab',exact:true}).click();await page.getByRole('button',{name:'Valve lab select manual'}).click();await page.getByRole('button',{name:'Virtual valve request 80 percent'}).click();await page.getByRole('button',{name:'Virtual valve condition limited'}).click();await page.getByRole('button',{name:'Valve lab advance five seconds'}).click();
+              assert.equal(await h.getAttribute('data-scada-output'),'80');assert.equal(await h.getAttribute('data-scada-valve'),'45');assert.equal(await h.getAttribute('data-valve-deviation'),'35');assert.equal(await h.getAttribute('data-scada-flow'),'5.4');assert.ok((await h.locator('.scada-alarm-strip').innerText()).includes('Virtual valve travel deviation'));
+              await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-valve-limited.png',timeout:120000});
+              await page.getByRole('button',{name:'SCADA acknowledge alarms'}).click();assert.equal(await h.getAttribute('data-scada-valve'),'45');
+              await page.getByRole('button',{name:'Virtual valve condition normal'}).click();await page.getByRole('button',{name:'Valve lab advance five seconds'}).click();assert.equal(await h.getAttribute('data-scada-valve'),'80');assert.equal(await h.getAttribute('data-scada-flow'),'9.6');await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-valve-recovered.png',timeout:120000});
+              await page.getByRole('button',{name:'Return to water loop 3D'}).click();await page.getByRole('button',{name:'Valve',exact:true}).click();await page.locator('#app[data-rendered-view=valve]').waitFor();assert.equal(await app.getAttribute('data-valve'),'80');assert.equal(await app.getAttribute('data-flow'),'9.60');await page.screenshot({path:prefix+'-valve-linked.png',timeout:120000});
               assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
               await page.close();
             }
@@ -184,6 +192,8 @@ jobs:
             await fallbackPage.getByRole('button',{name:'Toggle simulation clock'}).click();assert.equal(await fh.getAttribute('data-scada-clock'),'false');
             await fallbackPage.getByRole('button',{name:'SCADA controller manual'}).click();await fallbackPage.getByRole('slider',{name:'SCADA manual output'}).fill('25');await fallbackPage.getByRole('button',{name:'SCADA advance five seconds'}).click();assert.equal(await fh.getAttribute('data-scada-flow'),'3');
             await fallbackPage.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await fallbackPage.screenshot({path:prefix+'-no-webgl-manual.png'});
+            await fallbackPage.getByRole('button',{name:'SCADA Valve lab',exact:true}).click();await fallbackPage.getByRole('button',{name:'Virtual valve request 80 percent'}).click();await fallbackPage.getByRole('button',{name:'Virtual valve condition limited'}).click();await fallbackPage.getByRole('button',{name:'Valve lab advance five seconds'}).click();assert.equal(await fh.getAttribute('data-scada-valve'),'45');assert.equal(await fh.getAttribute('data-scada-flow'),'5.4');await fallbackPage.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await fallbackPage.screenshot({path:prefix+'-no-webgl-valve.png'});
+            await fallbackPage.getByRole('button',{name:'Virtual valve condition normal'}).click();await fallbackPage.getByRole('button',{name:'Virtual valve request 25 percent'}).click();await fallbackPage.getByRole('button',{name:'Valve lab advance five seconds'}).click();assert.equal(await fh.getAttribute('data-scada-valve'),'25');await fallbackPage.getByRole('button',{name:'SCADA Overview'}).click();
             await fallbackPage.getByRole('button',{name:'SCADA inject level signal loss'}).click();await fallbackPage.getByRole('button',{name:'SCADA acknowledge alarms'}).click();assert.equal(await fh.getAttribute('data-scada-pv'),'NO_DATA');assert.equal(await fh.getAttribute('data-scada-pump'),'false');assert.equal(await fh.getAttribute('data-scada-fault'),'true');
             await fallbackPage.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await fallbackPage.screenshot({path:prefix+'-no-webgl-fault.png'});
             await fallbackPage.getByRole('button',{name:'Toggle simulation clock'}).click();assert.equal(await fh.getAttribute('data-scada-clock'),'true');
