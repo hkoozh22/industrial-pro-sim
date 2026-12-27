@@ -27,7 +27,7 @@ const S={
  condenser:{p:[10.6,3.0,7.8],t:[6.4,1.0,3.25],m:[12.3,4.0,9.8],group:'CONDENSER',tag:'C-501',name:'Condenser',read:'Steam-cycle visual equipment',desc:'Inspect the shell, flanged end covers and base.'},
  feedwater:{p:[3.7,2.8,9.2],t:[-.9,1.2,5.4],m:[4.0,3.5,10.5],group:'FEED_PUMP',tag:'P-501',name:'Feedwater pump',read:'Illustrative water-side equipment',desc:'View the finned motor, cast pump casing, flange and visual feed line.'},
  level:{p:[-2.05,7.6,-.06],t:[-2.8,6.87,-.95],m:[-2.15,7.55,-.04],group:'LT',tag:'LT-501',name:'Level transmitter',read:'52.0% · virtual 12.32 mA',desc:'The display is the fixed synthetic teaching observation, not a real boiler operating measurement.'},
- box:{p:[3.5,1.95,7.8],t:[2.7,1.4,5.8],m:[3.8,2.15,8.5],group:'JB',tag:'JB-501',name:'Field junction box',read:'Visual terminal enclosure',desc:'Open the cover to inspect the illustrative terminal arrangement; no real field wiring instructions.'},
+ box:{p:[2.94,1.68,7.32],t:[2.68,1.44,6.05],m:[2.94,1.68,7.48],group:'JB',tag:'JB-501',name:'Field junction box',read:'Visual terminal enclosure',desc:'Open the cover to inspect the illustrative terminal arrangement; no real field wiring instructions.'},
  flare:{p:[20,14,4],t:[12.5,7.5,-15.5],m:[25,15,10],group:'FLARE_CONTEXT',tag:'FL-901',name:'Separate flare stack context',read:'Separate visual facility asset',desc:'The flare stack is not the boiler flue-gas exhaust and is not operated in this sample.'}
 };
 const extraViews={waterwall:{p:[-10.4,3.8,-3.6],t:[-6.80,3.27,-2.2],m:[-11.3,4.3,-3.9],group:'WATER_WALL',tag:'WW-501',name:'Water-wall visual cutaway',read:'Tube wall detail',desc:'A conceptual side cutaway exposes the membrane tube bank. This is a fictional teaching geometry, not a real furnace opening or approved boiler construction.'},superheater:{p:[2.15,6.7,1.05],t:[-.75,5.61,-2.25],m:[2.8,7.1,2.25],group:'SUPERHEATER',tag:'SH-501',name:'Superheater visual tube bank',read:'Steam-side visual equipment',desc:'Observe the illustrated tube bank and headers. No actual steam temperature, flow or operating procedure is specified.'},airpreheater:{p:[-5.7,4.0,1.2],t:[-8.9,1.85,-2.75],m:[-4.2,4.6,3.2],group:'AIR_PREHEATER',tag:'APH-501',name:'Air preheater',read:'Air-side heat recovery',desc:'Separate air-side heat recovery equipment, with an illustrative insulated enclosure and duct.'},idfan:{p:[8.8,3.7,-.8],t:[4.6,1.35,-5.4],m:[10.3,4.4,1.5],group:'ID_FAN',tag:'IDF-501',name:'Induced-draft fan',read:'Gas-side fan visual',desc:'Inspect the distinct gas-side fan, motor and duct, separate from the forced-draft combustion-air fan.'},fuel:{p:[-1.3,3.2,6.5],t:[-3.5,1.0,2.05],m:[-1.5,3.5,7.5],group:'FUEL_VISUAL',tag:'FSK-501',name:'Fuel gas instrument skid',read:'Visual valve assembly',desc:'Inspect the original individual valve bodies and instruments. This fictional grouping is not an approved fuel train or control sequence.'},steamPT:{p:[-.4,9.0,1.2],t:[-2.0,7.92,-1.47],m:[.9,9.2,2.7],group:'PT_STEAM',tag:'PT-501',name:'Steam-side pressure transmitter',read:'Virtual observation channel',desc:'Observe the instrument housing and connection location. No real operating pressure is represented.'},airFT:{p:[-5.9,5.1,5.0],t:[-7.65,4.43,3.14],m:[-4.9,5.6,6.3],group:'FT_AIR',tag:'FT-501',name:'Air-flow observation transmitter',read:'Virtual observation channel',desc:'Illustrative airflow instrument next to the fictional air duct; not a certified installation.'},flame:{p:[-2.40,3.0,2.52],t:[-3.10,2.75,1.22],m:[-2.38,3.04,2.72],group:'BE_FLAME',tag:'BE-501',name:'Flame scanner',read:'Visual scanner model',desc:'Identify the generic scanner housing at the burner face; no flame-proving bypass, ignition sequence or real safety logic.'}};Object.assign(S,extraViews);
@@ -39,7 +39,7 @@ Object.assign(S,{
  sdvA:{p:[-3.22,1.75,3.85],t:[-3.90,1.16,2.05],m:[-3.40,1.72,3.75],group:'SDV_A',lodGroup:'MAIN_GAS_VALVES',tag:'SDV-501',name:'Main gas valve 1',read:'Illustrative actuator and local indicator',desc:'Identify this separate visual specimen. Static markings do not represent a real valve state or safety control.'},
  sdvB:{p:[-2.36,1.75,3.85],t:[-2.98,1.16,2.05],m:[-2.45,1.72,3.75],group:'SDV_B',lodGroup:'MAIN_GAS_VALVES',tag:'SDV-502',name:'Main gas valve 2',read:'Illustrative actuator and local indicator',desc:'Identify the separate casing and accessory housing. No real fuel admission or valve operation.'},
  pilot:{p:[-1.30,1.34,3.87],t:[-1.85,.78,2.64],m:[-1.40,1.36,4.02],group:'PILOT_GAS',tag:'PV-501',name:'Pilot gas valve',read:'Pilot valve specimen',desc:'Compact visual pilot-valve body and actuator. No ignition or actual burner operation is provided.'},
- local:{p:[-4.8,2.0,5.7],t:[-6.15,1.43,3.48],m:[-4.4,2.25,6.2],group:'LCS',tag:'LCS-501',name:'Local control station',read:'Illustrative panel face',desc:'Inspect the local station housing, labels and indicator bodies without operating real equipment.'},
+ local:{p:[-5.95,1.66,4.72],t:[-6.15,1.46,3.61],m:[-5.99,1.64,4.64],group:'LCS',tag:'LCS-501',name:'Local control station',read:'Illustrative panel face',desc:'Inspect the local station housing, labels and indicator bodies without operating real equipment.'},
  waterFT:{p:[2.1,2.1,8.0],t:[.25,1.33,5.4],m:[2.5,2.5,8.25],group:'FT_WATER',tag:'FT-502',name:'Feedwater flow transmitter',read:'Visual observation channel',desc:'Identify the transmitter enclosure and illustrative process connection.'},
  gasPT:{p:[.4,2.1,4.95],t:[-1.35,1.28,2.05],m:[.82,2.55,5.5],group:'PT_GAS',tag:'PT-502',name:'Gas pressure transmitter',read:'Visual observation channel',desc:'Identify the generic instrument housing without real pressure values.'},
  oxygen:{p:[5.4,4.2,-3.7],t:[2.15,3.05,-6.98],m:[6,4.5,-2.9],group:'AT_STACK',tag:'AT-501',name:'Stack oxygen analyzer',read:'Visual observation channel',desc:'Identify the fictional analyzer housing near the stack; no live composition or operating limits.'},
@@ -91,7 +91,7 @@ const touches=new Map();let start,drag=false,dist=0;
 canvas.addEventListener('pointerdown',e=>{if(!ready)return;finishCameraTween();canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===1){start={x:e.clientX,y:e.clientY};drag=false;}else if(touches.size===2){const [a,b]=[...touches.values()];dist=Math.hypot(a.x-b.x,a.y-b.y);drag=true;}});
 canvas.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;const old=touches.get(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2&&!walkMode){const [a,b]=[...touches.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);orb.radius=THREE.MathUtils.clamp(orb.radius*dist/Math.max(d,1),1,65);dist=d;setCam();return;}if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)drag=true;if(drag){if(walkMode){walkYaw-=(e.clientX-old.x)*.006;walkPitch=THREE.MathUtils.clamp(walkPitch-(e.clientY-old.y)*.005,-1.10,1.10);}else{orb.theta-=(e.clientX-old.x)*.006;orb.phi=THREE.MathUtils.clamp(orb.phi+(e.clientY-old.y)*.006,.17,1.54);}setCam();}});
 function release(e){if(!touches.has(e.pointerId))return;touches.delete(e.pointerId);if(!drag&&e.type==='pointerup'&&root){const r=canvas.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);const h=ray.intersectObject(root,true).filter(hit=>{let q=hit.object;const overview=!walkMode&&selected==='overview'&&!!overviewMerged;while(q){if(overview&&q.name.endsWith('__LOD'))return true;if(!overview&&!q.visible)return false;if(q===root)break;q=q.parent;}return !overview;});if(h.length){let o=h[0].object;while(o&&o!==root){const k=Object.keys(S).find(k=>S[k].group===o.name.replace(/__LOD$/,'')||k==='box'&&o.name.replace(/__LOD$/,'')==='DOOR'||k==='level'&&['LT_MOUNT','LT_TUBING'].includes(o.name.replace(/__LOD$/,''))||k==='furnace'&&o.name.replace(/__LOD$/,'')==='BURNER');if(k){select(k);break;}o=o.parent;}}}if(!touches.size)dist=0;}canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('wheel',e=>{if(!ready||walkMode)return;e.preventDefault();finishCameraTween();orb.radius=THREE.MathUtils.clamp(orb.radius*Math.exp(e.deltaY*.001),1,65);setCam();},{passive:false});
-const physicalLabels=new THREE.Group();scene.add(physicalLabels);let detailDecor=null;
+const physicalLabels=new THREE.Group();scene.add(physicalLabels);let detailDecor=null,visualCabinetInterior=null;
 function label(text,p,w,h){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='#e4e9df';x.fillRect(0,0,512,128);x.fillStyle='#253e45';x.font='bold 43px Arial';x.textAlign='center';x.fillText(text,256,82);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));m.position.set(...p);physicalLabels.add(m);}
 
 function instrumentDetails(){
@@ -99,14 +99,14 @@ function instrumentDetails(){
  const stainless=new THREE.MeshStandardMaterial({color:0xa4b2b8,metalness:.73,roughness:.37}),shade=new THREE.MeshStandardMaterial({color:0x182628,roughness:.7}),ivory=new THREE.MeshStandardMaterial({color:0xb9c2b6,roughness:.62}),zinc=new THREE.MeshStandardMaterial({color:0x8e9a9c,metalness:.48,roughness:.53}),blueTerm=new THREE.MeshStandardMaterial({color:0x385b86,roughness:.58}),orangeTerm=new THREE.MeshStandardMaterial({color:0xb8803d,roughness:.6});
  function mesh(g,m,p){const o=new THREE.Mesh(g,m);o.position.set(...p);o.receiveShadow=true;group.add(o);return o;}
  function box(p,v,m){return mesh(new THREE.BoxGeometry(...v),m,p);}
- function knob(p,r,depth,mat){const o=mesh(new THREE.CylinderGeometry(r,r,depth,12),mat,p);o.rotation.x=Math.PI/2;return o;}
- function tube(points,radius,mat){return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,'centripetal'),48,radius,12,false),mat,[0,0,0]);}
+ function knob(p,r,depth,mat,segments=12){const o=mesh(new THREE.CylinderGeometry(r,r,depth,segments),mat,p);o.rotation.x=Math.PI/2;return o;}
+ function tube(points,radius,mat,steps=48,sides=12){return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,'centripetal'),steps,radius,sides,false),mat,[0,0,0]);}
  // Fixed, internally consistent fictional observation on the actual 3D instrument face.
  const c=document.createElement('canvas');c.width=512;c.height=216;const g=c.getContext('2d');g.fillStyle='#b2bf99';g.fillRect(0,0,512,216);g.fillStyle='#2b3e30';g.font='bold 33px monospace';g.fillText('LT-501  SIM',24,50);g.font='bold 94px monospace';g.fillText('52.0 %',22,156);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
  mesh(new THREE.PlaneGeometry(.203,.086),new THREE.MeshBasicMaterial({map:tex}),[-2.8,7.03,-.784]);
  // Original instrument faceplates: rendered on the actual actuator housing, not floating dashboard cards.
- function plate(text,p,w,h,bg='#263536',fg='#c3d3cd'){
-  const cv=document.createElement('canvas');cv.width=384;cv.height=128;const cc=cv.getContext('2d');cc.fillStyle=bg;cc.fillRect(0,0,384,128);cc.strokeStyle='#798a8b';cc.lineWidth=5;cc.strokeRect(3,3,378,122);cc.fillStyle=fg;cc.font='bold 38px monospace';cc.textAlign='center';cc.textBaseline='middle';cc.fillText(text,192,64);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}),p);
+ function plate(text,p,w,h,bg='#263536',fg='#c3d3cd',fontSize=38){
+  const cv=document.createElement('canvas');cv.width=384;cv.height=128;const cc=cv.getContext('2d');cc.fillStyle=bg;cc.fillRect(0,0,384,128);cc.strokeStyle='#798a8b';cc.lineWidth=5;cc.strokeRect(3,3,378,122);cc.fillStyle=fg;cc.font='bold '+fontSize+'px monospace';cc.textAlign='center';cc.textBaseline='middle';cc.fillText(text,192,64);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}),p);
  }
  plate('LT-501',[-2.8,6.79,-.854],.105,.035,'#b5bdbe','#172f39');
  const gaugePairs=[];
@@ -119,10 +119,60 @@ function instrumentDetails(){
   gaugePairs.push(faces);
  }
  app.dataset.visualGaugeFaces=String(gaugePairs.reduce((n,p)=>n+p.length,0));app.dataset.visualGaugeClearance=String(gaugePairs.every(p=>p.length===2&&p[0].position.distanceTo(p[1].position)>.075));
- // Numbered mock terminals, no real conductor map or commissioning procedure.
- box([2.7,1.44,6.044],[.37,.57,.006],shade);
- for(let i=0;i<12;i++){const y=1.184+i*.0465,mat=i===0?orangeTerm:i===11?blueTerm:ivory;box([2.7,y,6.056],[.30,.039,.016],mat);for(const x of [2.615,2.785]){box([x,y,6.067],[.071,.027,.010],zinc);knob([x,y,6.072],.012,.006,stainless);box([x,y,6.076],[.018,.002,.001],shade);}}
- const labels=document.createElement('canvas');labels.width=128;labels.height=768;const lc=labels.getContext('2d');lc.fillStyle='#e6e5d9';lc.fillRect(0,0,128,768);lc.font='bold 42px monospace';lc.textAlign='center';lc.fillStyle='#21343b';for(let i=0;i<12;i++){lc.fillText(String(12-i).padStart(2,'0'),64,47+i*64);lc.fillRect(0,i*64,128,2);}const l=new THREE.CanvasTexture(labels);l.colorSpace=THREE.SRGBColorSpace;mesh(new THREE.PlaneGeometry(.05,.558),new THREE.MeshBasicMaterial({map:l}),[2.7,1.44,6.076]);
+ // Original illustrative cabinet interior. Decorative leads end at cable channels, never form an electrical circuit.
+ const jbDetails=new THREE.Group();jbDetails.name='FIELD_CABINET_VISUAL_DETAIL';group.add(jbDetails);visualCabinetInterior=jbDetails;jbDetails.position.z=-.050;jbDetails.visible=false;
+ const baseStart=group.children.length;
+ const plastic=new THREE.MeshStandardMaterial({color:0x7c8585,roughness:.68}),rail=new THREE.MeshStandardMaterial({color:0xa7afaf,metalness:.64,roughness:.43}),wireBlue=new THREE.MeshStandardMaterial({color:0x315e9d,roughness:.62}),wireGrey=new THREE.MeshStandardMaterial({color:0x5a6268,roughness:.66}),wireCream=new THREE.MeshStandardMaterial({color:0xd6d4ba,roughness:.66});
+ box([2.7,1.44,6.044],[.38,.60,.008],shade);
+ for(const x of [2.54,2.86])box([x,1.44,6.056],[.027,.60,.029],rail);
+ for(const x of [2.475,2.925]){
+  box([x,1.44,6.024],[.075,.63,.045],plastic);
+  for(let i=0;i<12;i++)box([x,1.17+i*.049,6.052],[.075,.018,.035],plastic);
+ }
+ for(let i=0;i<12;i++){
+  const y=1.17+i*.049,mt=i===0?orangeTerm:i===11?blueTerm:ivory;
+  const body=box([2.7,y,6.066],[.295,.039,.049],mt);body.name='visual-terminal-body-'+i;
+  for(const side of [-1,1]){
+   const x=2.7+side*.08;box([x,y,6.094],[.066,.028,.013],plastic);
+   knob([x,y,6.104],.012,.008,shade);knob([x,y,6.112],.009,.007,stainless);
+   box([x,y,6.117],[.013,.0025,.001],shade);
+   const lead=tube([[2.7+side*.15,y,6.071],[2.7+side*.18,y,6.087],[2.7+side*.212,y+.012,6.065]],.0065,i<4?wireBlue:i>7?wireCream:wireGrey,10,8);lead.name='decorative-lead-'+i+'-'+side;
+  }
+ }
+ for(const y of [1.151,1.725])box([2.7,y,6.073],[.325,.024,.055],zinc);
+ const labels=document.createElement('canvas');labels.width=256;labels.height=1536;const lc=labels.getContext('2d');lc.fillStyle='#e6e5d9';lc.fillRect(0,0,256,1536);lc.font='bold 63px monospace';lc.textAlign='center';lc.fillStyle='#21343b';for(let i=0;i<12;i++){lc.fillText('TB-'+String(12-i).padStart(2,'0'),128,85+i*128);lc.fillRect(0,i*128,256,3);}const l=new THREE.CanvasTexture(labels);l.colorSpace=THREE.SRGBColorSpace;mesh(new THREE.PlaneGeometry(.092,.588),new THREE.MeshBasicMaterial({map:l}),[2.7,1.4395,6.119]);
+ for(const o of group.children.slice(baseStart))jbDetails.add(o);
+ app.dataset.visualTerminals=String(jbDetails.children.filter(o=>o.name.startsWith('visual-terminal-body-')).length);
+ app.dataset.decorativeLeads=String(jbDetails.children.filter(o=>o.name.startsWith('decorative-lead-')).length);
+ // Cosmetic details on the local station: separate collars, fasteners and neutral identification plates.
+ const station=new THREE.Group();station.name='LOCAL_STATION_VISUAL_DETAIL';group.add(station);const stationStart=group.children.length;
+ box([-6.15,1.41,3.618],[.276,.52,.016],shade);
+ for(const [yy,mt,txt] of [[1.56,new THREE.MeshStandardMaterial({color:0x25764e,roughness:.38}),'START'],[1.39,new THREE.MeshStandardMaterial({color:0xa52e30,roughness:.38}),'STOP'],[1.24,new THREE.MeshStandardMaterial({color:0xcda53b,roughness:.34}),'STATUS']]){
+  const collar=knob([-6.15,yy,3.656],.063,.023,stainless,32);collar.name='visual-station-collar-'+txt;
+  knob([-6.15,yy,3.674],.050,.018,mt,32);
+  plate(txt,[-6.15,txt==='STATUS'?yy-.082:yy+.081,3.630],.135,.024,'#e0e3db','#1f2c30',60);
+ }
+ for(const x of [-6.267,-6.033])for(const y of [1.64,1.218])knob([x,y,3.630],.009,.010,stainless);
+ tube([[-6.15,1.138,3.48],[-6.04,1.04,3.50],[-5.97,1.13,3.48]],.014,wireGrey);
+ for(const o of group.children.slice(stationStart))station.add(o);
+ app.dataset.visualStationCollars=String(station.children.filter(o=>o.name.startsWith('visual-station-collar-')).length);
+ // Attach faceplate and latch details to the actual swinging door group so they move with the enclosure.
+ if(door){
+  const from=group.children.length;
+  plate('JB-501',[2.70,1.716,6.089],.245,.071,'#e0e3db','#253438',66);
+  plate('JUNCTION BOX',[2.70,1.635,6.089],.32,.043,'#d3d9d8','#23353b',44);
+  knob([2.98,1.44,6.117],.023,.012,stainless,24);
+  box([2.98,1.44,6.126],[.025,.006,.002],shade);
+  scene.updateMatrixWorld(true);for(const o of group.children.slice(from))door.attach(o);
+ }
+
+ // Material batching preserves authored detail without a separate draw call per screw or lead.
+ for(const detail of [jbDetails,station]){
+  const materialParts=new Map();
+  for(const o of detail.children){if(!o.isMesh)continue;o.updateMatrix();const arr=materialParts.get(o.material)||[];arr.push(o.geometry.clone().applyMatrix4(o.matrix));materialParts.set(o.material,arr);}
+  const originals=detail.children.slice();
+  for(const [m,parts] of materialParts){const geom=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());if(!geom)continue;const mesh=new THREE.Mesh(geom,m);mesh.receiveShadow=true;detail.add(mesh);for(const o of originals.filter(x=>x.material===m)){detail.remove(o);o.geometry.dispose();}}
+ }
  app.dataset.instrumentDetail='ready';
 }
 
@@ -220,7 +270,7 @@ function updateLOD(){
  app.dataset.focusDetail=priority?'equipment-context':'distance';app.dataset.selectiveBatch=batched?'active':'inactive';app.dataset.selectiveBatchDraws=batched?String(selectiveMerged.children.length):'0';
  if(changed)renderer.shadowMap.needsUpdate=true;
 }
-function tick(now){if(!ready)return;const dt=last?Math.min(.22,(now-last)/1000):0;last=now;advanceCameraTween(now);walkStep(dt);const moving=motion&&((walkMode&&walkKeys.size>0)||['air','fanFace','motor','turbine'].includes(selected));if(door&&doorStart){const t=THREE.MathUtils.clamp((now-doorStart)/400,0,1);door.rotation.y=THREE.MathUtils.lerp(doorFrom,doorOpen?-1.65:0,t*t*(3-2*t));renderer.shadowMap.needsUpdate=true;markDirty();if(t===1)doorStart=0;}if(door)app.dataset.doorAngle=door.rotation.y.toFixed(3);if(moving){if(fanRotor){fanRotor.rotateZ(dt*5.2);app.dataset.fanVisualAngle=fanRotor.rotation.z.toFixed(5);}if(coupling)coupling.rotateZ(dt*4);}const benchmark=frame<3||!app.dataset.measuredFps;const active=moving||!!cameraTween||!!doorStart||walkKeys.size>0||benchmark;
+function tick(now){if(!ready)return;const dt=last?Math.min(.22,(now-last)/1000):0;last=now;advanceCameraTween(now);walkStep(dt);const moving=motion&&((walkMode&&walkKeys.size>0)||['air','fanFace','motor','turbine'].includes(selected));if(door&&doorStart){const t=THREE.MathUtils.clamp((now-doorStart)/400,0,1);door.rotation.y=THREE.MathUtils.lerp(doorFrom,doorOpen?-1.65:0,t*t*(3-2*t));renderer.shadowMap.needsUpdate=true;markDirty();if(t===1)doorStart=0;}if(door){app.dataset.doorAngle=door.rotation.y.toFixed(3);if(visualCabinetInterior){const seen=door.rotation.y<-.30;if(visualCabinetInterior.visible!==seen){visualCabinetInterior.visible=seen;markDirty();}app.dataset.cabinetInteriorVisible=String(seen);}}if(moving){if(fanRotor){fanRotor.rotateZ(dt*5.2);app.dataset.fanVisualAngle=fanRotor.rotation.z.toFixed(5);}if(coupling)coupling.rotateZ(dt*4);}const benchmark=frame<3||!app.dataset.measuredFps;const active=moving||!!cameraTween||!!doorStart||walkKeys.size>0||benchmark;
 if(dirty||active||frame===0){updateLOD();renderer.render(scene,camera);app.dataset.drawCalls=String(renderer.info.render.calls);app.dataset.triangles=String(renderer.info.render.triangles);dirty=false;app.dataset.frame=String(++frame);measureFrame(now,active);}else{perfStart=0;perfFrames=0;}app.dataset.renderMode=active?'active':dirty?'dirty':'idle';
 if(software||!active)setTimeout(()=>requestAnimationFrame(tick),software?115:90);else requestAnimationFrame(tick);}
 async function context(){try{const k=new KTX2Loader().setTranscoderPath('/vendor/three-r185/addons/libs/basis/').setWorkerLimit(1).detectSupport(renderer);const g=await new GLTFLoader().setKTX2Loader(k).setMeshoptDecoder(MeshoptDecoder).loadAsync('../props/refinery-context-v2-lod1.glb');k.dispose();for(const n of ['flare_flame','flare_flame_card','flare_lights']){const a=g.scene.getObjectByName(n);if(a)a.visible=false;}for(const [x,z,a,scale]of (software?[[2,-58,.4,.72]]:[[-30,-42,.2,.82],[31,-43,-.8,.85],[2,-58,.4,.72]])){const q=g.scene.clone(true);q.scale.setScalar(scale);q.rotation.y=a;q.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(q),c=b.getCenter(new THREE.Vector3());q.position.set(x-c.x,-.18-b.min.y,z-c.z);q.traverse(o=>{if(o.isMesh)o.castShadow=false;});scene.add(q);}app.dataset.contextStatus='ready';markDirty();}catch(e){app.dataset.contextStatus='fallback';}}
