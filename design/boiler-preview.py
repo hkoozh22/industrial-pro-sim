@@ -576,6 +576,63 @@ for xx,zz in [(-21,-7.8),(-17.2,-5.0)]:
  for sign in [-1,1]:
   sphere((xx+sign*1.3,1.35,zz),(.35,.72,.72),steel,"BOILER_CONTEXT",20)
   box((xx+sign*.80,.47,zz),(.18,.52,1.28),darksteel,"BOILER_CONTEXT",.01)
+# Original visual yard extension gives the boiler an industrial neighborhood instead of an empty horizon.
+# Scenery only. Separate open racks and a service building stand outside the observation unit.
+cat="BOILER_CONTEXT"
+# Concrete side boundary, pillars, cap and continuous utility corridor pavement.
+box((-19.3,-.15,3.0),(7.5,.30,30),concrete,cat,0)
+for zz in [-10.0,-6.0,-2.0,2.0,6.0,10.0,14.0]:
+ box((-21.5,1.55,zz),(.34,3.10,.34),base,cat,0)
+ if zz<14:
+  box((-21.5,1.35,zz+2.0),(.18,2.70,3.82),concrete,cat,0)
+  box((-21.5,2.73,zz+2.0),(.24,.09,3.90),steel,cat,0)
+# Open parallel utility rack with two levels, foundation pads and diagonal members.
+for zz in [-6.5,-1.5,3.5,8.5]:
+ for xx in [-18.5,-16.5]:
+  box((xx,.15,zz),(.53,.30,.53),base,cat,0)
+  box((xx,3.0,zz),(.18,5.70,.21),darksteel,cat,0)
+  box((xx,5.94,zz),(.29,.16,.28),steel,cat,0)
+ for yy in [3.74,5.72]:box((-17.5,yy,zz),(2.22,.19,.18),darksteel,cat,0)
+for xx in [-18.5,-16.5]:
+ for yy in [3.74,5.72]:box((xx,yy,1.0),(.20,.20,15.35),darksteel,cat,0)
+for zz in [-6.5,3.5]:
+ for xx in [-18.5,-16.5]:
+  pipe((xx,.65,zz),(xx,5.74,zz+5),.045,cat,darksteel)
+  pipe((xx,5.74,zz),(xx,.65,zz+5),.045,cat,darksteel)
+for xx,yy,rad,mt in [(-18.26,4.03,.19,steel),(-17.72,4.03,.15,teal),(-17.18,4.03,.12,steel),(-16.68,6.04,.19,steel),(-17.41,6.04,.17,steel),(-18.16,6.04,.12,blue)]:
+ pipe((xx,yy,-7.2),(xx,yy,9.0),rad,cat,mt)
+ for zz in [-6.5,-1.5,3.5,8.5]:box((xx,yy-rad-.04,zz+.15),(.37,.08,.22),steel,cat,0)
+# A separate service-building façade behind the wall, intentionally unconnected.
+box((-25.0,2.95,4.0),(5.3,5.9,13.3),grey,cat,0)
+box((-25.0,6.04,4.0),(5.65,.28,13.7),darksteel,cat,0)
+for zz in [-2.7,1.7,6.2,10.5]:
+ box((-22.28,2.38,zz),(.13,2.15,2.05),darksteel,cat,0)
+ for yy in [1.48,1.74,2.00,2.26,2.52,2.78,3.04,3.30]:
+  box((-22.18,yy,zz),(.095,.08,1.91),steel,cat,0)
+for zz in [-2.4,1.0,4.6,8.1,10.1]:
+ box((-22.24,5.1,zz),(.11,.72,.12),steel,cat,0)
+# Utility access lane and reflective painted bollards on the outside of the core yard.
+box((-18.9,-.015,3.0),(2.55,.025,29.2),road,cat,0)
+for zz in [-9,-5,-1,3,7,11]:
+ box((-18.9,.006,zz),(.075,.013,1.7),white,cat,0)
+for zz in [-7.6,-2.6,2.4,7.4,12.4]:
+ cyl((-16.6,.01,zz),(-16.6,.92,zz),.062,yellow,cat,vertices=12,be=0)
+ cyl((-16.6,.49,zz),(-16.6,.60,zz),.064,black,cat,vertices=12,be=0)
+# Far side of plant: smaller visual storage drums and steel cross-frame behind the eastern edge.
+for xx in [16.4,20.9,25.4]:
+ for zz in [-8.6,-12.4]:
+  box((xx,.16,zz),(.65,.28,.65),base,cat,0)
+  box((xx,3.0,zz),(.19,5.7,.21),darksteel,cat,0)
+ box((xx,5.72,-10.5),(.18,.27,4.1),darksteel,cat,0)
+for zz in [-8.6,-12.4]:
+ box((20.9,5.72,zz),(9.25,.22,.20),darksteel,cat,0)
+ for yy in [5.99,6.53]:pipe((15.8,yy,zz),(26.0,yy,zz),.18,cat,steel)
+for xx,zz in [(18.7,-6.9),(23.1,-5.9)]:
+ box((xx,.14,zz),(2.6,.25,2.4),base,cat,0)
+ cyl((xx,.27,zz),(xx,3.45,zz),.88,steel,cat,vertices=24,be=0)
+ cyl((xx,3.45,zz),(xx,3.68,zz),.88,steel,cat,vertices=24,r2=.28,be=0)
+ for yy in [.75,2.65]:cyl((xx,yy,zz),(xx,yy+.04,zz),.905,bright,cat,vertices=24,be=0)
+# No installation procedure or process relation is implied by any of the above scenery.
 # Original visual cable raceway beside the furnace and drum, not an electrical design.
 for xx in [-6.5,-4.2,-1.2,1.9]:
  box((xx,.15,3.15),(.25,.25,.25),base,"CABLE_RACEWAY")
