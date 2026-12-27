@@ -8,6 +8,7 @@ const round=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'NO DATA';
 const alarmNames={PV_BAD:'Level signal unavailable',OPEN_PATH:'Signal path incomplete',HIGH_INVENTORY:'Training inventory high',FAULT_LATCH:'Virtual interlock latched'};
 export function mountScadaPanel(host,source,options={}){
  let tab='overview',clockOverride=null,feedback='',lastEventSignature='',fixedView=null;
+ const tuningEnabled=options.trainingTuning===true&&typeof source.setTuning==='function';
  host.classList.add('sa-scada');host.replaceChildren();
  const read=()=>{const a=source.snapshot();return a.process??a;};
  const effectiveClock=(p=read())=>clockOverride===null?Boolean(p.pump||p.valve>0):clockOverride;
@@ -22,9 +23,9 @@ export function mountScadaPanel(host,source,options={}){
  const ackBtn=btn(controlBar,'ACK alarms','SCADA acknowledge alarms',()=>dispatch(()=>source.acknowledgeAlarms(),'Alarms acknowledged'));
  const clockBtn=btn(controlBar,'Run clock','Toggle simulation clock',()=>{clockOverride=!effectiveClock();paint();options.onChange?.();});
  const alarmBar=add(host,'div','No active alarms','scada-alarm-strip');alarmBar.setAttribute('role','status');
- const tabs=add(host,'nav',null,'scada-tabbar');const tabButtons={};for(const [id,label] of [['overview','Overview'],['trends','Trends'],['events','Events (SOE)'],['cause','Cause & effect']])tabButtons[id]=btn(tabs,label,'SCADA '+label,()=>setTab(id));
+ const tabs=add(host,'nav',null,'scada-tabbar');const tabButtons={};const tabDefs=[['overview','Overview'],['trends','Trends'],['events','Events (SOE)'],['cause','Cause & effect']];if(tuningEnabled){tabDefs.push(['tuning','PID lab']);host.dataset.tuningEnabled='true';}for(const [id,label] of tabDefs)tabButtons[id]=btn(tabs,label,'SCADA '+label,()=>setTab(id));
  const body=add(host,'div',null,'scada-body');
- const sections={};for(const id of ['overview','trends','events','cause']){const s=add(body,'section',null,'scada-view');s.dataset.view=id;sections[id]=s;}
+ const sections={};for(const [id] of tabDefs){const s=add(body,'section',null,'scada-view');s.dataset.view=id;sections[id]=s;}
  const overview=sections.overview;const syn=add(overview,'div',null,'scada-synoptic');
  const d=svg(syn,'svg',{viewBox:'0 0 700 330',role:'img','aria-label':'Original live water-loop process synoptic'});
  svg(d,'rect',{x:0,y:0,width:700,height:330,rx:12,fill:'#10252d'});
@@ -57,6 +58,21 @@ export function mountScadaPanel(host,source,options={}){
  const charts=sections.trends;const chartDefs=[{name:'Inventory / measured PV / SP (%)',max:100,series:[['level','#7aa8d9','Inventory'],['pv','#77ebbc','PV'],['sp','#f3ca78','SP']]},{name:'Controller output / valve position (%)',max:100,series:[['controllerOutput','#f3ca78','OUT'],['valve','#77ebbc','Valve']]},{name:'Inlet flow / load (u/s)',max:12,series:[['flow','#77ebbc','Flow'],['demand','#e7a18d','Demand']]}];const chartNodes=chartDefs.map(def=>{const card=add(charts,'div',null,'scada-trend-card');add(card,'h3',def.name);const legend=add(card,'div',null,'scada-legend');for(const [,color,label] of def.series){const n=add(legend,'span',label);n.style.borderLeft='3px solid '+color;}const chart=svg(card,'svg',{viewBox:'0 0 600 160',role:'img','aria-label':def.name});return {...def,chart};});
  const events=sections.events;add(events,'p','Newest first. Time is the simulated scan timestamp, not a real-world event clock.','scada-muted');const eventTable=add(events,'table',null,'scada-event-table');const er=add(eventTable,'thead');const eh=add(er,'tr');for(const h of ['Time','Scan','Event','Detail'])add(eh,'th',h);const eb=add(eventTable,'tbody');
  const causes=sections.cause;add(causes,'h3','Current training cause & effect');add(causes,'p','Acknowledging an alarm does not restore a signal, clear a latch or start equipment.','scada-muted');const causeGrid=add(causes,'div',null,'scada-cause-grid');
+ let tuningFields=null,tuningStatus=null,tuningMode=null,tuningPV=null,tuningSP=null,tuningOut=null;
+ if(tuningEnabled){
+  const page=sections.tuning,card=add(page,'section',null,'scada-faceplate scada-tuning-settings');add(card,'h3','LIC-701 · Virtual PID tuning lab');
+  add(card,'p','Change normalized constants only in this fictional water model. Compare response to the same setpoint or outlet-load change; these values are not industrial tuning recommendations.','scada-muted');
+  const values=add(card,'div',null,'scada-face-values');
+  for(const [label,key] of [['PV','pv'],['SP','sp'],['OUT','out']]){const c=add(values,'div');add(c,'small',label);const b=add(c,'b','—');if(key==='pv')tuningPV=b;else if(key==='sp')tuningSP=b;else tuningOut=b;}
+  tuningMode=add(card,'p','Controller mode','scada-muted');tuningFields={};
+  for(const [key,label,max] of [['kp','Proportional Kp',12],['ki','Integral Ki',4],['kd','Derivative Kd',8]]){const row=add(card,'label',label,'scada-input');const inp=add(row,'input');inp.type='number';inp.min='0';inp.max=String(max);inp.step='.05';inp.setAttribute('aria-label','Virtual '+key+' tuning');tuningFields[key]=inp;}
+  let draftDirty=false;for(const inp of Object.values(tuningFields))inp.oninput=()=>{draftDirty=true;};const apply=values=>{draftDirty=false;return dispatch(()=>source.setTuning(values),'Virtual tuning applied','Invalid virtual tuning constants');};
+  const actions=add(card,'div',null,'scada-actionbar');btn(actions,'Apply settings','Apply virtual PID tuning',()=>apply(Object.fromEntries(['kp','ki','kd'].map(k=>[k,tuningFields[k].value===''?NaN:Number(tuningFields[k].value)]))));btn(actions,'Select AUTO','Select auto for tuning',()=>dispatch(()=>source.selectControlMode('auto'),'Auto selected'));
+  const lab=add(page,'section',null,'scada-faceplate scada-tuning-exercise');add(lab,'h3','Compare example responses');add(lab,'p','Balanced PI, higher integral action (more repeated setpoint crossings in this synthetic model), and PID with derivative damping. Apply a preset, change the same setpoint or load, then inspect Trends.','scada-muted');
+  const presets=add(lab,'div',null,'scada-actionbar scada-tuning-presets');for(const [label,preset] of [['Balanced PI',{kp:2.1,ki:.48,kd:0}],['High integral',{kp:.4,ki:3,kd:0}],['Damped PID',{kp:5,ki:.25,kd:3}]])btn(presets,label,'Tuning preset '+label,()=>apply(preset));
+  add(lab,'h3','Observe the response');tuningStatus=add(lab,'p','','scada-muted');const act=add(lab,'div',null,'scada-actionbar');btn(act,'+30 s','Advance tuning simulation thirty seconds',()=>dispatch(()=>source.advance(30),'Advanced thirty simulated seconds'));btn(act,'View trends','Tuning response trends',()=>setTab('trends'));btn(act,'Setpoint / load','Tuning overview controls',()=>setTab('overview'));
+  tuningFields.update=values=>{if(draftDirty)return;for(const key of ['kp','ki','kd'])if(document.activeElement!==tuningFields[key])tuningFields[key].value=String(values[key]);};
+ }
  const message=add(host,'p','','scada-command-message');message.setAttribute('role','status');add(host,'small','Isolated educational process values. No connection to live plant equipment or real protection systems.','scada-muted');
  function setTab(id){if(!sections[id])return;tab=id;for(const k of Object.keys(sections)){sections[k].hidden=k!==id;tabButtons[k].setAttribute('aria-selected',String(k===id));}host.dataset.scadaTab=id;paint();}
  function drawCharts(p){for(const def of chartNodes){const g=def.chart;g.replaceChildren();svg(g,'rect',{x:0,y:0,width:600,height:160,rx:7,fill:'#102a35'});for(let i=0;i<5;i++){const y=14+i*32;svg(g,'path',{d:'M35 '+y+' H587',stroke:'#33525e','stroke-width':1});text(g,30,y+4,round(def.max*(1-i/4),0),{'text-anchor':'end',class:'scada-axis'});}
@@ -73,7 +89,7 @@ export function mountScadaPanel(host,source,options={}){
   const fill=209*p.level/100;water.setAttribute('height',String(fill));water.setAttribute('y',String(261-fill));level.textContent=round(p.level)+' %';pv.textContent='PV '+(p.levelPV==null?'NO DATA':round(p.levelPV)+' %');pumpState.textContent=p.pump?'RUNNING':'STOPPED';pump.setAttribute('stroke',p.pump?'#79e9bc':'#96b3bc');rotor.classList.toggle('active',p.pump);valvePos.textContent=round(p.valve,0)+' %';valve.setAttribute('fill',p.valve>1?'#4eb68e':'#667980');inlet.textContent=round(p.flow,2)+' u/s';demand.textContent=round(p.level>0?p.demand:0,1)+' u/s';flowLine.classList.toggle('active',p.flow>0);outletLine.classList.toggle('active',p.level>0&&p.demand>0);output.textContent='Q PUMP '+(p.output?'1':'0');qual.textContent='INPUT '+p.quality;
   for(const [k,b] of Object.entries(fm))b.setAttribute('aria-pressed',String(k===p.controlMode));fv.pv.textContent=p.levelPV==null?'NO DATA':round(p.levelPV)+' %';fv.sp.textContent=round(p.setpoint)+' %';fv.out.textContent=round(p.controllerOutput)+' %';
   if(document.activeElement!==sp)sp.value=String(p.setpoint);man.disabled=p.controlMode!=='manual';if(document.activeElement!==man)man.value=String(p.manualOutput);manVal.textContent=round(p.manualOutput,0)+' %';if(document.activeElement!==ds)ds.value=String(p.demand);dv.textContent=round(p.demand,1)+' u/s';
-  if(tab==='trends')drawCharts(p);if(tab==='events')drawEvents(p);if(tab==='cause')drawCauses(p);message.textContent=feedback;
+  if(tuningEnabled&&p.tuning){host.dataset.tuningKp=String(p.tuning.kp);host.dataset.tuningKi=String(p.tuning.ki);host.dataset.tuningKd=String(p.tuning.kd);tuningFields.update(p.tuning);tuningMode.textContent='Controller: '+p.controlMode.toUpperCase();tuningPV.textContent=p.levelPV===null?'NO DATA':round(p.levelPV)+' %';tuningSP.textContent=round(p.setpoint)+' %';tuningOut.textContent=round(p.controllerOutput)+' %';tuningStatus.textContent='Synthetic time '+round(p.simTime)+' s · outlet load '+round(p.demand)+' u/s · signal '+p.quality;}if(tab==='trends')drawCharts(p);if(tab==='events')drawEvents(p);if(tab==='cause')drawCauses(p);message.textContent=feedback;
  }
  setTab('overview');
  return {paint,setTab,clockEnabled:()=>effectiveClock()};

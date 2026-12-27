@@ -11,3 +11,21 @@
 @media(max-width:700px){#waterScadaDialog{width:96vw;max-height:94dvh}.water-scada-heading{padding:8px;font-size:9px}.water-scada-heading button{font-size:11px}.status{gap:5px}}
 /* ACK records awareness; any still-active alarm remains visually amber. */
 #waterScadaHost[data-scada-alarm-count]:not([data-scada-alarm-count="0"]) .scada-alarm-strip{background:#4c3c2d;color:#ffd6a0;border-color:#bc895b}
+#waterScadaHost[data-tuning-enabled=true] .scada-tabbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+#waterScadaHost[data-tuning-enabled=true] .scada-tabbar button{white-space:normal;line-height:1.15}
+@media (min-width:1000px){
+ #waterScadaDialog{width:min(94vw,1060px)}
+ #waterScadaHost [data-view=overview]:not([hidden]){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:12px}
+ #waterScadaHost [data-view=overview] .scada-faceplate{margin:0}
+ #waterScadaHost [data-view=overview] .scada-actionbar{margin:0}
+}
+
+#waterScadaHost .scada-tuning-settings .scada-input{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,100px);gap:12px}
+#waterScadaHost .scada-tuning-settings .scada-input input{width:100%;min-width:0;box-sizing:border-box}
+#waterScadaHost .scada-tuning-presets button{flex:1 1 120px}
+#waterScadaHost .scada-tuning-exercise h3:not(:first-child){margin-top:18px}
+@media(min-width:1000px){
+ #waterScadaHost [data-view=tuning]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+ #waterScadaHost [data-view=tuning] .scada-faceplate{margin:0}
+ #waterScadaHost .scada-tuning-exercise .scada-actionbar{margin-bottom:12px}
+}

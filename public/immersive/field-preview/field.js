@@ -14,7 +14,7 @@ for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.
 rig.command('local','start');rig.advance(4);
 const scadaDialog=$('waterScadaDialog');
 let scadaPanel=null,dirty=true;
-$('waterScadaToggle').onclick=()=>{if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts});scadaPanel.paint();scadaDialog.showModal();};
+$('waterScadaToggle').onclick=()=>{if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts,trainingTuning:true});scadaPanel.paint();scadaDialog.showModal();};
 $('waterScadaClose').onclick=()=>scadaDialog.close();
 scadaDialog.addEventListener('close',()=>{dirty=true;});
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,1,.035,250);

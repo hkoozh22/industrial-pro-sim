@@ -60,6 +60,10 @@ jobs:
               assert len(dep)==item['bytes'] and hashlib.sha256(dep).hexdigest()==item['sha256']
           PY
           node --input-type=module --check < public/immersive/field-preview/field.js
+          node tests/virtual-water-tuning.mjs
+          node tests/rig-control.mjs
+          node tests/wire-rig.mjs
+          node tests/loop-network.mjs
       - run: npm install --no-save playwright@1.52.0
       - run: npx playwright install --with-deps chromium
       - name: Actual original interactive field GPU sample and mobile
@@ -152,6 +156,15 @@ jobs:
               const after=Number(await app.getAttribute('data-gauge-level'));assert.ok(after>before+5);assert.ok(Math.abs(after-Number(await h.getAttribute('data-scada-pv')))<.06);
               await page.getByRole('button',{name:'Return to water loop 3D'}).click();await page.waitForFunction(()=>{const a=document.querySelector('#app');return a.dataset.renderedView==='vessel'&&a.dataset.renderedGaugeLevel===a.dataset.gaugeLevel});await page.screenshot({path:prefix+'-vessel-rise.png',timeout:120000});assert.ok(Math.abs(Number(await app.getAttribute('data-gauge-fill'))-after/100)<.0006);
               await page.getByRole('button',{name:'Inspect level instrument',exact:true}).click();await page.getByRole('button',{name:'Simulate bad signal',exact:true}).click();assert.equal(await app.getAttribute('data-level'),'BAD');await page.getByRole('button',{name:'Vessel',exact:true}).click();assert.equal(Number(await app.getAttribute('data-gauge-level')),after);await page.locator('#app[data-rendered-view=vessel][data-rendered-quality=bad]').waitFor();await page.screenshot({path:prefix+'-vessel-bad.png',timeout:120000});
+              // Isolated PID lab: actual shared rig constants, fictional response, input validation.
+              await page.getByRole('button',{name:'Inspect level instrument',exact:true}).click();await page.getByRole('button',{name:'Restore signal',exact:true}).click();await page.getByRole('button',{name:'Reset virtual fault',exact:true}).click();await page.getByRole('button',{name:'Pump',exact:true}).click();await page.getByRole('button',{name:'Start virtual pump',exact:true}).click();
+              await page.getByRole('button',{name:'SCADA',exact:true}).click();await page.getByRole('button',{name:'SCADA PID lab',exact:true}).click();await page.getByRole('button',{name:'Tuning preset High integral',exact:true}).click();
+              assert.equal(await h.getAttribute('data-tuning-kp'),'0.4');assert.equal(await h.getAttribute('data-tuning-ki'),'3');assert.equal(await h.getAttribute('data-tuning-kd'),'0');
+              await page.getByRole('button',{name:'Select auto for tuning',exact:true}).click();assert.equal(await h.getAttribute('data-scada-mode'),'auto');
+              const pt=Number(await h.getAttribute('data-scada-sim-time'));await page.getByRole('button',{name:'Advance tuning simulation thirty seconds',exact:true}).click();assert.equal(Number(await h.getAttribute('data-scada-sim-time')),pt+30);await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-pid-high-i.png',timeout:120000});
+              await page.getByRole('spinbutton',{name:'Virtual kp tuning'}).fill('13');await page.getByRole('button',{name:'Apply virtual PID tuning'}).click();assert.equal(await h.getAttribute('data-tuning-kp'),'0.4');assert.ok((await h.locator('.scada-command-message').innerText()).includes('Invalid'));
+              await page.getByRole('button',{name:'Tuning preset Damped PID',exact:true}).click();assert.equal(await h.getAttribute('data-tuning-kd'),'3');await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-pid-damped.png',timeout:120000});
+              await page.getByRole('button',{name:'Advance tuning simulation thirty seconds',exact:true}).click();await page.getByRole('button',{name:'Tuning response trends',exact:true}).click();await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-pid-trends.png',timeout:120000});
               assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
               await page.close();
             }
