@@ -29,5 +29,7 @@ export function createLevelTrainer({onUpdate,onInspect}){
  q('ltClose').onclick=()=>dialog.close();
  q('ltInspectField').onclick=()=>{dialog.close();onInspect?.('level');};
  q('ltInspectJB').onclick=()=>{dialog.close();onInspect?.('box');};
+ q('ltInspectMC').onclick=()=>{dialog.close();onInspect?.('mc');};
+ q('ltInspectPLC').onclick=()=>{dialog.close();onInspect?.('plc');};
  return {snapshot:loop.snapshot,setSegment(id,connected){const s=loop.setSegment(id,connected);render();return s;},open(){render();if(!dialog.open)dialog.showModal();},refresh:render};
 }
