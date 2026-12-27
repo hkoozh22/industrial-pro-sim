@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test isolated LT signal model
-        run: node --test public/immersive/field-preview/boiler/lt-loop-core.test.mjs public/immersive/field-preview/boiler/lt-wire-practice.test.mjs public/immersive/field-preview/boiler/lt-scada-core.test.mjs
+        run: node --test public/immersive/field-preview/boiler/lt-loop-core.test.mjs public/immersive/field-preview/boiler/lt-wire-practice.test.mjs public/immersive/field-preview/boiler/lt-scada-core.test.mjs public/immersive/field-preview/boiler/lt-mission-core.test.mjs
       - name: Verify original compressed model and complete component groups
         run: |
           python - <<'PY'
@@ -159,6 +159,21 @@ jobs:
             await page.locator('#scadaOpenLoop').click();await page.getByRole('button',{name:'Restore JB → Marshalling',exact:true}).click();await page.getByRole('button',{name:'SCADA monitor',exact:true}).click();await page.getByRole('tab',{name:'Overview'}).click();assert.equal(await page.locator('#scadaPV').textContent(),'75.0%');assert.equal(await page.locator('#scadaAlarm').isVisible(),false);
             await page.getByRole('tab',{name:'Trends'}).click();assert.equal(await page.locator('#scadaTrend .sc-gap').count(),1);await page.screenshot({path:prefix+'-scada-restored.png',timeout:120000});
             await page.getByRole('tab',{name:'Overview'}).click();await page.getByRole('button',{name:'Inspect LT-501 in 3D',exact:true}).click();await page.locator('#app[data-view=level][data-camera-transition=idle]').waitFor();assert.ok(await page.getByText('75.0% · virtual 16.00 mA',{exact:true}).isVisible());await page.screenshot({path:prefix+'-scada-field.png',timeout:120000});
+            // A guided fault work order uses the real shared virtual signal path and mesh pick.
+            await page.getByRole('button',{name:'Tasks',exact:true}).click();
+            const md=page.locator('#missionDialog');await page.getByLabel('Training work order').selectOption('wo2');await page.getByRole('button',{name:'Start work order',exact:true}).click();
+            assert.equal(await app.getAttribute('data-lt-quality'),'open-path');assert.equal(await page.locator('#missionObserve').innerText(),'PENDING');
+            await page.getByRole('button',{name:'Verify work order'}).click();assert.equal(await md.getAttribute('data-completed'),'false');await page.screenshot({path:prefix+'-mission-started.png',timeout:120000});
+            await page.getByRole('button',{name:'Open SCADA',exact:true}).click();assert.equal(await page.locator('#scadaPV').innerText(),'NO DATA');await page.getByRole('tab',{name:'Overview'}).click();
+            await page.getByRole('button',{name:'Inspect MC-SIM in 3D',exact:true}).click();await page.locator('#app[data-view=mc][data-camera-transition=idle][data-render-mode=idle]').waitFor();
+            await page.screenshot({path:prefix+'-mission-mc.png',timeout:120000});
+            await page.getByRole('button',{name:'Tasks',exact:true}).click();assert.equal(await page.locator('#missionObserve').innerText(),'DONE');assert.equal(await page.locator('#missionInspect').innerText(),'DONE');
+            await page.getByLabel('Diagnosed virtual link').selectOption('s1');await page.getByRole('button',{name:'Record diagnosis'}).click();assert.equal(await page.locator('#missionDiagnosed').innerText(),'PENDING');await page.screenshot({path:prefix+'-mission-wrong.png',timeout:120000});
+            await page.getByLabel('Diagnosed virtual link').selectOption('s2');await page.getByRole('button',{name:'Record diagnosis'}).click();assert.equal(await page.locator('#missionDiagnosed').innerText(),'DONE');
+            await page.getByRole('button',{name:'Verify work order'}).click();assert.equal(await md.getAttribute('data-completed'),'false');
+            await page.getByRole('button',{name:'Close work orders'}).click();const [mx,my]=(await app.getAttribute('data-cabinet-x-y')).split(',').map(Number);assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[mx,my]),'world');await page.mouse.click(mx,my);await page.locator('#app[data-lt-quality=good]').waitFor();
+            await page.getByRole('button',{name:'Tasks',exact:true}).click();await page.getByRole('button',{name:'Verify work order'}).click();assert.equal(await md.getAttribute('data-completed'),'true');assert.equal(await page.locator('#missionAttempts').innerText(),'2');await page.screenshot({path:prefix+'-mission-complete.png',timeout:120000});
+            await page.getByRole('button',{name:'Open SCADA',exact:true}).click();assert.equal(await page.locator('#scadaPV').innerText(),'75.0%');assert.equal(await page.locator('#scadaCurrent').innerText(),'16.00 mA');await page.screenshot({path:prefix+'-mission-restored.png',timeout:120000});await page.getByRole('button',{name:'Close SCADA monitor'}).click();
             assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
             await page.close();await browser.close();console.log('PASS actual separate boiler model: complete original groups, revised fan driver and all requested instrument views, orbit, motion, cover and context; no live plant controls');
           })().catch(e=>{console.error(e);process.exit(1)});
