@@ -123,6 +123,7 @@ jobs:
               assert.ok(Number(await h.getAttribute('data-scada-flow'))>3);await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-scada-auto.png',timeout:120000});
               await page.getByRole('button',{name:'SCADA Trends'}).click();await page.locator('#waterScadaDialog').evaluate(e=>e.scrollTop=0);await page.screenshot({path:prefix+'-scada-trends.png',timeout:120000});
               const pv=Number(await h.getAttribute('data-scada-pv'));await page.getByRole('button',{name:'Return to water loop 3D'}).click();await page.getByRole('button',{name:'LT-701',exact:true}).click();
+              await page.locator('#app[data-clock-running=false]').waitFor();const rotorAngle=await app.getAttribute('data-rotor-angle');await page.waitForTimeout(500);assert.equal(await app.getAttribute('data-rotor-angle'),rotorAngle);
               assert.equal(await app.getAttribute('data-level'),pv.toFixed(1));await page.screenshot({path:prefix+'-scada-field.png',timeout:120000});
               await page.getByRole('button',{name:'Simulate bad signal',exact:true}).click();await page.getByRole('button',{name:'SCADA',exact:true}).click();
               assert.equal(await h.getAttribute('data-scada-pv'),'NO_DATA');assert.equal(await h.getAttribute('data-scada-pump'),'false');

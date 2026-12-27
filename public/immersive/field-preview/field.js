@@ -13,9 +13,10 @@ const $=id=>document.getElementById(id),app=$('app'),canvas=$('world'),rig=creat
 for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
 rig.command('local','start');rig.advance(4);
 const scadaDialog=$('waterScadaDialog');
-let scadaPanel=null;
+let scadaPanel=null,dirty=true;
 $('waterScadaToggle').onclick=()=>{if(!scadaPanel)scadaPanel=mountScadaPanel($('waterScadaHost'),rig,{onChange:updateReadouts});scadaPanel.paint();scadaDialog.showModal();};
 $('waterScadaClose').onclick=()=>scadaDialog.close();
+scadaDialog.addEventListener('close',()=>{dirty=true;});
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(49,1,.035,250);
 scene.background=new THREE.Color(0xb8d0df);scene.fog=new THREE.FogExp2(0xb9c7d0,.005);
 const target=new THREE.Vector3(),spherical=new THREE.Spherical(),ray=new THREE.Raycaster(),cursor=new THREE.Vector2();
@@ -30,7 +31,7 @@ const views={
 };
 const tagP={level:[2,1.99,3.31],pump:[-3.55,1.65,3],valve:[-.28,2.32,3.95],box:[4.7,1.96,2.95]};
 const tags={};for(const k of Object.keys(tagP)){const b=document.createElement('button');b.className='tag';b.dataset.tag=k;b.setAttribute('aria-label','Inspect '+views[k].tag);b.innerHTML='<b>'+views[k].tag+'</b><span></span>';b.onclick=()=>select(k);$('tags').appendChild(b);tags[k]=b;}
-function applyCamera(){camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));camera.lookAt(target);camera.updateMatrixWorld();app.dataset.orbitYaw=spherical.theta.toFixed(3);app.dataset.orbitRadius=spherical.radius.toFixed(3);updateTags();}
+function applyCamera(){dirty=true;camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));camera.lookAt(target);camera.updateMatrixWorld();app.dataset.orbitYaw=spherical.theta.toFixed(3);app.dataset.orbitRadius=spherical.radius.toFixed(3);updateTags();}
 function select(k,show=true){const v=views[k];if(!v)return;selected=k;const portrait=app.clientWidth/app.clientHeight<.85;target.set(...(portrait&&v.mt?v.mt:v.t));const pos=new THREE.Vector3(...(portrait?v.mobile:v.p));spherical.setFromVector3(pos.sub(target));camera.fov=portrait?(k==='overview'?56:51):49;camera.updateProjectionMatrix();applyCamera();
  for(const b of document.querySelectorAll('#app > nav button'))b.setAttribute('aria-pressed',String(b.dataset.view===k));
  for(const [id,b] of Object.entries(tags))b.setAttribute('aria-pressed',String(id===k));
@@ -41,7 +42,7 @@ function updateTags(){for(const [k,p] of Object.entries(tagP)){const b=tags[k];i
  b.hidden=!visible;if(visible){b.style.left=x+'px';b.style.top=y+'px';}}}
 function metric(label,value){return '<div class="metric"><span>'+label+'</span><strong>'+value+'</strong></div>'}
 function drawLCD(s){const value=s.levelPV===null?'BAD':s.levelPV.toFixed(1)+' %';if(value===lastDisplay||!displayContext)return;lastDisplay=value;const c=displayContext;c.fillStyle='#adbe99';c.fillRect(0,0,512,216);c.fillStyle='#293d2f';c.font='bold 34px monospace';c.fillText('LT-701  /  PV',24,53);c.font='bold 94px monospace';c.fillText(value,22,156);displayTexture.needsUpdate=true;}
-function updateReadouts(){const s=rig.snapshot();pump=s.pump;flow=s.flow;const pv=s.levelPV===null?'BAD':s.levelPV.toFixed(1)+'%';$('state').textContent=s.latched?'FAULT LATCHED':s.pump?'PUMP RUNNING':'PUMP STOPPED';$('state').classList.toggle('fault',s.latched);
+function updateReadouts(){dirty=true;const s=rig.snapshot();pump=s.pump;flow=s.flow;const pv=s.levelPV===null?'BAD':s.levelPV.toFixed(1)+'%';$('state').textContent=s.latched?'FAULT LATCHED':s.pump?'PUMP RUNNING':'PUMP STOPPED';$('state').classList.toggle('fault',s.latched);
  tags.level.querySelector('span').textContent=pv;tags.pump.querySelector('span').textContent=s.pump?'RUNNING':'STOPPED';tags.valve.querySelector('span').textContent=s.valve.toFixed(0)+'% OPEN';tags.box.querySelector('span').textContent=s.quality==='GOOD'?'SIGNAL GOOD':'PV BAD';
  let r='';if(selected==='level')r=metric('Indicated level',pv)+metric('Virtual signal',s.levelPV===null?'BAD':(4+16*s.levelPV/100).toFixed(2)+' mA');
  if(selected==='pump')r=metric('Feedback',s.pump?'RUNNING':'STOPPED')+metric('Flow',s.flow.toFixed(2)+' u/s');
@@ -132,7 +133,7 @@ async function installIndustrialContext(){
   const set=new THREE.Group();set.name='DISTANT_CC0_INDUSTRIAL_CONTEXT';scene.add(set);
   function place(x,z,yaw,scale){const o=art.clone(true);o.scale.setScalar(scale);o.rotation.y=yaw;o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o);const center=b.getCenter(new THREE.Vector3());o.position.set(x-center.x,-.18-b.min.y,z-center.z);o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=true;}});set.add(o);}
   place(-25,-35,.22,.77);place(29,-43,-1.15,.86);
-  app.dataset.contextStatus='ready';app.dataset.contextUnits='2';
+  app.dataset.contextStatus='ready';app.dataset.contextUnits='2';dirty=true;
  }catch(e){console.warn('Optional industrial context unavailable',e);app.dataset.contextStatus='fallback';}
 }
 
@@ -148,7 +149,7 @@ function installLabels(){physicalLabel('V-701  /  WATER',[-3.65,2.74,-1.113],.67
  const c=document.createElement('canvas');c.width=512;c.height=216;displayContext=c.getContext('2d');displayTexture=new THREE.CanvasTexture(c);displayTexture.colorSpace=THREE.SRGBColorSpace;display=new THREE.Mesh(new THREE.PlaneGeometry(.21,.089),new THREE.MeshBasicMaterial({map:displayTexture}));display.position.set(2,1.615,3.331);scene.add(display);drawLCD(rig.snapshot());
  if(door){const tag=physicalLabel('JB-701',[4.7,1.65,2.971],.39,.097);door.attach(tag);}
 }
-function resize(){if(!renderer)return;const w=app.clientWidth,h=app.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();updateTags();}
+function resize(){dirty=true;if(!renderer)return;const w=app.clientWidth,h=app.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();updateTags();}
 for(const b of document.querySelectorAll('#app > nav button'))b.onclick=()=>select(b.dataset.view);
 $('close').onclick=()=>{$('detail').hidden=true;$('hint').hidden=false;};
 const fingers=new Map();let start={x:0,y:0},lastDist=0;
@@ -156,7 +157,20 @@ canvas.addEventListener('pointerdown',e=>{if(!ready)return;canvas.setPointerCapt
 canvas.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;const old=fingers.get(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size===2){const [a,b]=[...fingers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);spherical.radius=THREE.MathUtils.clamp(spherical.radius*lastDist/Math.max(1,d),.65,32);lastDist=d;applyCamera();return;}if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)dragged=true;if(dragged){spherical.theta-=(e.clientX-old.x)*.007;spherical.phi=THREE.MathUtils.clamp(spherical.phi+(e.clientY-old.y)*.006,.17,1.47);applyCamera();}});
 function finish(e){if(!fingers.has(e.pointerId))return;fingers.delete(e.pointerId);if(!dragged&&e.type==='pointerup'&&root){const r=canvas.getBoundingClientRect();cursor.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(cursor,camera);const hits=ray.intersectObject(root,true);if(hits.length){let o=hits[0].object;while(o&&o!==root){const k=Object.keys(views).find(x=>views[x].cat===o.name||x==='box'&&o.name==='DOOR');if(k){select(k);break;}o=o.parent;}}}if(!fingers.size)lastDist=0;}
 canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',finish);canvas.addEventListener('wheel',e=>{if(!ready)return;e.preventDefault();spherical.radius=THREE.MathUtils.clamp(spherical.radius*Math.exp(e.deltaY*.001),.65,32);applyCamera();},{passive:false});
-function tick(now){if(!ready)return;const dt=last?Math.min(.25,(now-last)/1000):0;last=now;elapsed+=dt;if(elapsed>=.25){const running=!scadaPanel||scadaPanel.clockEnabled();if(running)rig.advance(.25);elapsed=0;if(running||!scadaDialog.open)updateReadouts();}if(scadaDialog.open){setTimeout(()=>requestAnimationFrame(tick),100);return;}if(door&&doorAnimation){const t=THREE.MathUtils.clamp((now-doorAnimation.start)/400,0,1);door.rotation.y=THREE.MathUtils.lerp(doorAnimation.from,doorAnimation.to,t*t*(3-2*t));renderer.shadowMap.needsUpdate=true;if(t===1)doorAnimation=null;}if(door)app.dataset.doorAngle=door.rotation.y.toFixed(3);if(rotor&&pump)rotor.rotation.x+=dt*5.4;animateFlow(dt);renderer.render(scene,camera);frame++;app.dataset.frame=String(frame);setTimeout(()=>requestAnimationFrame(tick),document.hidden?250:frameDelay);}
+function tick(now){
+ if(!ready)return;
+ const dt=last?Math.min(.25,(now-last)/1000):0;last=now;elapsed+=dt;
+ const running=!scadaPanel||scadaPanel.clockEnabled();
+ if(elapsed>=.25){if(running){rig.advance(.25);updateReadouts();}elapsed=0;}
+ if(scadaDialog.open){setTimeout(()=>requestAnimationFrame(tick),100);return;}
+ if(door&&doorAnimation){const t=THREE.MathUtils.clamp((now-doorAnimation.start)/400,0,1);door.rotation.y=THREE.MathUtils.lerp(doorAnimation.from,doorAnimation.to,t*t*(3-2*t));renderer.shadowMap.needsUpdate=true;dirty=true;if(t===1)doorAnimation=null;}
+ if(door)app.dataset.doorAngle=door.rotation.y.toFixed(3);
+ // Paused process is visually stationary, but camera, cover, and explicit step changes still render.
+ if(running&&rotor&&pump)rotor.rotation.x+=dt*5.4;
+ if(running||dirty){animateFlow(running?dt:0);renderer.render(scene,camera);frame++;app.dataset.frame=String(frame);dirty=false;}
+ app.dataset.clockRunning=String(running);app.dataset.rotorAngle=rotor?rotor.rotation.x.toFixed(4):'0';
+ setTimeout(()=>requestAnimationFrame(tick),document.hidden?250:frameDelay);
+}
 async function begin(){try{
  renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const context=renderer.getContext(),info=context.getExtension('WEBGL_debug_renderer_info');software=Boolean(info&&/swiftshader|llvmpipe|software/i.test(String(context.getParameter(info.UNMASKED_RENDERER_WEBGL))));frameDelay=software?120:25;app.dataset.renderCadence=software?'software-balanced':'hardware';renderer.setPixelRatio(software?1:Math.min(devicePixelRatio,innerWidth<700?1.15:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.91;renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const hemi=new THREE.HemisphereLight(0xdbe6ef,0x8b8374,.58);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffedda,2.65);sun.position.set(-7.5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<700?1024:2048,innerWidth<700?1024:2048);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:35});sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;scene.add(sun);
