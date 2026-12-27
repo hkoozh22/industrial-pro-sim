@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createWaterRig,endpoints,colors} from '../public/immersive/wire-rig-core.mjs';
-import {virtualIoRows} from '../public/immersive/scada-panel.mjs';
+import {virtualIoRows,virtualLevelPercent} from '../public/immersive/scada-panel.mjs';
 const rig=createWaterRig();
 const get=id=>virtualIoRows(rig.snapshot()).find(r=>r.id===id);
 assert.equal(get('level').quality,'BAD');
@@ -19,3 +19,9 @@ rig.setLevelValid(false);assert.equal(get('level').source,'NO DATA');assert.equa
 assert.equal(get('level').detail,'Field NO DATA · Input NO DATA');
 assert.equal(get('pump').received,'OFF');
 console.log('PASS named virtual I/O, missing input vs valid source, no auto restart, invalid source, OFF not BAD');
+
+// A binary floating-point half-tenth must not make a valid field signal disagree with PLC PV.
+for(let cents=0;cents<=10000;cents++){const value=cents/100;assert.equal(virtualLevelPercent(value/100),value.toFixed(1));}
+assert.equal(virtualLevelPercent(null),'NO DATA');
+for(let i=0;i<240;i++){rig.setLevelValid(true);rig.advance(.25);const state=rig.snapshot();if(state.levelPV!==null)assert.equal(Number((state.io['level.source']*100).toFixed(2)),state.levelPV);}
+console.log('PASS all 10001 centi-percent display boundaries; shared quantized signal basis');

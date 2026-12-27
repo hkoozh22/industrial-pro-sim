@@ -94,7 +94,7 @@ export function createWaterRig(){
  function advance(seconds){if(!Number.isFinite(seconds)||seconds<0||seconds>60)throw new RangeError('advance 0–60 simulated seconds');for(let remain=seconds;remain>1e-8;){const dt=Math.min(.25,remain);scan(dt);remain-=dt;}return snapshot();}
  function signal(id){
   const e=terminal(id);if(!e)return null;
-  if(e.kind==='level'){if(!levelValid||e.side==='controller'&&!connected('level'))return null;return round(level/100,4);}
+  if(e.kind==='level'){if(!levelValid||e.side==='controller'&&!connected('level'))return null;return round(level)/100;}
   if(e.kind==='command'){if(e.side==='controller'&&!connected('command'))return null;return Number(mode==='local'&&request);}
   if(e.kind==='feedback'){if(e.side==='controller'&&!connected('feedback'))return null;return Number(pump);}
   if(e.kind==='pump'){if(e.side==='field'&&!connected('pump'))return null;return Number(output);}

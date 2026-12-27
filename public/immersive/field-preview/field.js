@@ -8,7 +8,7 @@ import {MeshoptDecoder} from '/vendor/three-r185/addons/libs/meshopt_decoder.mod
 import {loadPhotographicMaterials,loadPhotographicSky} from '../photographic-materials.js';
 import {makeIndustrialSurfaces} from './surface-detail.js';
 import {createWaterRig,endpoints,colors} from '../wire-rig-core.mjs';
-import {mountScadaPanel} from './scada-panel.mjs';
+import {mountScadaPanel,virtualLevelPercent} from './scada-panel.mjs';
 import {compareVirtualPid} from './pid-comparison.mjs';
 const $=id=>document.getElementById(id),app=$('app'),canvas=$('world'),rig=createWaterRig();
 for(const e of endpoints.filter(e=>e.side==='field'))rig.connect(e.id,endpoints.find(x=>x.side==='controller'&&x.kind===e.kind).id,colors[0]);
@@ -56,8 +56,8 @@ function updateTags(){
  }
 }
 function metric(label,value){return '<div class="metric"><span>'+label+'</span><strong>'+value+'</strong></div>'}
-function drawLCD(s){const value=s.io['level.source']===null?'BAD':(100*s.io['level.source']).toFixed(1)+' %';if(value===lastDisplay||!displayContext)return;lastDisplay=value;const c=displayContext;c.fillStyle='#adbe99';c.fillRect(0,0,512,216);c.fillStyle='#293d2f';c.font='bold 34px monospace';c.fillText('LT-701  /  PV',24,53);c.font='bold 94px monospace';c.fillText(value,22,156);displayTexture.needsUpdate=true;}
-function updateReadouts(){dirty=true;const s=rig.snapshot();pump=s.pump;flow=s.flow;const pv=s.levelPV===null?'BAD':s.levelPV.toFixed(1)+'%',source=s.io['level.source'],sourcePV=source===null?'BAD':(100*source).toFixed(1)+'%',linked=levelWire(s)!==undefined;$('state').textContent=s.latched?'FAULT LATCHED':s.pump?'PUMP RUNNING':'PUMP STOPPED';$('state').classList.toggle('fault',s.latched);
+function drawLCD(s){const value=s.io['level.source']===null?'BAD':virtualLevelPercent(s.io['level.source'])+' %';if(value===lastDisplay||!displayContext)return;lastDisplay=value;const c=displayContext;c.fillStyle='#adbe99';c.fillRect(0,0,512,216);c.fillStyle='#293d2f';c.font='bold 34px monospace';c.fillText('LT-701  /  PV',24,53);c.font='bold 94px monospace';c.fillText(value,22,156);displayTexture.needsUpdate=true;}
+function updateReadouts(){dirty=true;const s=rig.snapshot();pump=s.pump;flow=s.flow;const pv=s.levelPV===null?'BAD':s.levelPV.toFixed(1)+'%',source=s.io['level.source'],sourcePV=source===null?'BAD':virtualLevelPercent(source)+'%',linked=levelWire(s)!==undefined;$('state').textContent=s.latched?'FAULT LATCHED':s.pump?'PUMP RUNNING':'PUMP STOPPED';$('state').classList.toggle('fault',s.latched);
  tags.vessel.querySelector('span').textContent=s.level.toFixed(1)+'% INVENTORY';tags.level.querySelector('span').textContent=sourcePV;tags.pump.querySelector('span').textContent=s.pump?'RUNNING':'STOPPED';tags.flow.querySelector('span').textContent=s.flow.toFixed(1)+' u/s';tags.valve.querySelector('span').textContent=s.valve.toFixed(0)+'% OPEN';tags.box.querySelector('span').textContent=s.quality==='GOOD'?'SIGNAL GOOD':'PV BAD';const signature=Object.values(tags).map(b=>b.textContent.length).join(',')+'|'+s.pump+'|'+s.quality;if(ready&&selected==='overview'&&signature!==tagSignature)updateTags();tagSignature=signature;
  let r='';if(selected==='vessel')r=metric('Virtual inventory',s.level.toFixed(1)+' %')+metric('Measured PV',pv)+metric('Inlet / load',s.flow.toFixed(2)+' / '+s.demand.toFixed(1)+' u/s');if(selected==='level'){r=metric('Indicated level',sourcePV)+metric('Virtual signal',source===null?'BAD':(4+16*source).toFixed(2)+' mA');if(sourcePV!==pv)r+=metric('PLC measured PV',pv);}
  if(selected==='pump')r=metric('Feedback',s.pump?'RUNNING':'STOPPED')+metric('Flow',s.flow.toFixed(2)+' u/s');
@@ -245,7 +245,7 @@ function installJunctionLink(){
 function updateJunctionLink(s){
  const connected=!!levelWire(s),b=$('detailActions').querySelector('[data-junction-action]');if(b){b.disabled=!doorOpen;b.textContent=connected?'Lift virtual level link':'Restore virtual level link';}
  if(!junctionLink)return;const {group,lead,ctx,tex}=junctionLink;
- group.visible=doorOpen;lead.visible=connected;app.dataset.junctionLink=connected?'connected':'open';app.dataset.junctionSource=s.io['level.source']===null?'BAD':(100*s.io['level.source']).toFixed(1);app.dataset.junctionPlc=s.levelPV===null?'BAD':s.levelPV.toFixed(1);
+ group.visible=doorOpen;lead.visible=connected;app.dataset.junctionLink=connected?'connected':'open';app.dataset.junctionSource=s.io['level.source']===null?'BAD':virtualLevelPercent(s.io['level.source']);app.dataset.junctionPlc=s.levelPV===null?'BAD':s.levelPV.toFixed(1);
  if(junctionLink.last===connected)return;junctionLink.last=connected;ctx.fillStyle=connected?'#1d6757':'#a76a27';ctx.fillRect(0,0,512,116);ctx.fillStyle='#fff';ctx.font='bold 34px Arial';ctx.fillText('SIM LEVEL LINK',28,42);ctx.font='bold 30px Arial';ctx.fillText(connected?'CONNECTED':'OPEN',28,91);tex.needsUpdate=true;dirty=true;
 }
 // Original fictional local station: physical buttons manipulate only the existing virtual water rig.

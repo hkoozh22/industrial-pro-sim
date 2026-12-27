@@ -6,10 +6,12 @@ const text=(p,x,y,v,a={})=>{const e=svg(p,'text',{x,y,...a});e.textContent=v;ret
 const btn=(p,t,aria,fn)=>{const b=add(p,'button',t);b.type='button';b.setAttribute('aria-label',aria);b.onclick=fn;return b;};
 const round=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'NO DATA';
 const alarmNames={PV_BAD:'Level signal unavailable',OPEN_PATH:'Signal path incomplete',HIGH_INVENTORY:'Training inventory high',FAULT_LATCH:'Virtual interlock latched',VALVE_TRACKING:'Virtual valve travel deviation'};
+// Normalize the same two-decimal virtual level before one-decimal display.
+export const virtualLevelPercent=v=>Number.isFinite(v)?Number((v*100).toFixed(2)).toFixed(1):'NO DATA';
 // Read-only fictional signal monitor. Named training channels, not real PLC addresses.
 export function virtualIoRows(p){
  const io=p.io??{};
- const analog=v=>Number.isFinite(v)?(v*100).toFixed(1)+' %':'NO DATA';
+ const analog=v=>Number.isFinite(v)?virtualLevelPercent(v)+' %':'NO DATA';
  const milli=v=>Number.isFinite(v)?(4+16*v).toFixed(2)+' mA':'NO DATA';
  const digital=v=>v===null||v===undefined?'NO DATA':v===1?'ON':'OFF';
  const row=(id,tag,name,type,a,b,detail)=>({id,tag,name,type,source:a,received:b,detail,quality:b==='NO DATA'?'BAD':'GOOD'});
