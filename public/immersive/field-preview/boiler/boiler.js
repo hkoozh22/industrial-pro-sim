@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {createLevelTrainer} from './lt-loop-ui.mjs';
 import {createWirePractice} from './lt-wire-practice.mjs';
 import {createSignalCabinets} from './lt-cabinet.mjs';
+import {createScadaView} from './lt-scada-ui.mjs';
 import {mergeGeometries} from '/vendor/three-r185/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from '/vendor/three-r185/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from '/vendor/three-r185/addons/loaders/DRACOLoader.js';
@@ -68,7 +69,8 @@ function setCam(){markDirty();if(walkMode){camera.position.copy(walkPosition);ca
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b;}
 function updateDetailExpansion(){const p=$('readout').querySelector('p');if(p)p.hidden=!detailExpanded;$('infoToggle').setAttribute('aria-expanded',String(detailExpanded));$('infoToggle').textContent=detailExpanded?'Less':'Details';}
 const signalCabinets=createSignalCabinets(scene);
-const levelTrainer=createLevelTrainer({onUpdate:s=>{signalCabinets.sync(s);const reading=s.complete?s.plcLevel.toFixed(1)+'% · '+s.plcMa.toFixed(2)+' mA':'NO DATA · OPEN PATH';S.mc.read=reading;S.plc.read=reading;if(['mc','plc'].includes(selected))$('readout').querySelector('.metric strong')?.replaceChildren(reading);updateLtFace(s.level);S.level.read=s.level.toFixed(1)+'% · virtual '+s.commandMa.toFixed(2)+' mA';app.dataset.ltSource=s.level.toFixed(1);app.dataset.ltQuality=s.complete?'good':'open-path';app.dataset.ltPlc=s.plcLevel===null?'no-data':s.plcLevel.toFixed(1);if(selected==='level'){$('readout').querySelector('.metric strong')?.replaceChildren(S.level.read);}markDirty();},onInspect:k=>select(k)});
+const scada=createScadaView({onInspect:k=>select(k),onLoop:()=>openLoop(),onSource:value=>levelTrainer.setLevel(value)});
+const levelTrainer=createLevelTrainer({onUpdate:s=>{scada.observe(s);signalCabinets.sync(s);const reading=s.complete?s.plcLevel.toFixed(1)+'% · '+s.plcMa.toFixed(2)+' mA':'NO DATA · OPEN PATH';S.mc.read=reading;S.plc.read=reading;if(['mc','plc'].includes(selected))$('readout').querySelector('.metric strong')?.replaceChildren(reading);updateLtFace(s.level);S.level.read=s.level.toFixed(1)+'% · virtual '+s.commandMa.toFixed(2)+' mA';app.dataset.ltSource=s.level.toFixed(1);app.dataset.ltQuality=s.complete?'good':'open-path';app.dataset.ltPlc=s.plcLevel===null?'no-data':s.plcLevel.toFixed(1);if(selected==='level'){$('readout').querySelector('.metric strong')?.replaceChildren(S.level.read);}markDirty();},onInspect:k=>select(k),onScada:()=>openScada()});
 // Independent original virtual sockets, visible only in the training mode.
 const wirePractice=createWirePractice(levelTrainer),wpGroup=new THREE.Group(),wpMarkers={},wpLeads=[];
 wpGroup.name='VIRTUAL_PRACTICE_SOCKETS';scene.add(wpGroup);wpGroup.visible=false;
@@ -107,6 +109,8 @@ let practiceOpenedCover=false;
 function startPractice(){if(wirePractice.state().active)endPractice();wirePractice.start();select('level');syncPractice();}
 function endPractice(){wirePractice.exit();if(practiceOpenedCover){practiceOpenedCover=false;if(doorOpen){doorFrom=door?.rotation.y||0;doorStart=performance.now();doorOpen=false;app.dataset.door='false';}}syncPractice();}
 function openLoop(){endPractice();levelTrainer.open();}
+function openScada(){endPractice();scada.open(levelTrainer.snapshot());}
+$('scadaToggle').onclick=openScada;
 function pickPractice(id){
  const r=wirePractice.pick(id);if(r.navigate==='box'){select('box');if(!doorOpen){doorFrom=door?.rotation.y||0;doorStart=performance.now();doorOpen=true;practiceOpenedCover=true;app.dataset.door='true';}}
  syncPractice();

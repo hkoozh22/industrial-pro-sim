@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test isolated LT signal model
-        run: node --test public/immersive/field-preview/boiler/lt-loop-core.test.mjs public/immersive/field-preview/boiler/lt-wire-practice.test.mjs
+        run: node --test public/immersive/field-preview/boiler/lt-loop-core.test.mjs public/immersive/field-preview/boiler/lt-wire-practice.test.mjs public/immersive/field-preview/boiler/lt-scada-core.test.mjs
       - name: Verify original compressed model and complete component groups
         run: |
           python - <<'PY'
@@ -147,6 +147,18 @@ jobs:
             await cabinetPick();assert.equal(await app.getAttribute('data-lt-quality'),'open-path');
             await page.getByRole('button',{name:'Loop trainer',exact:true}).click();assert.equal(await page.locator('#ltPlcMa').textContent(),'NO DATA');await page.getByRole('button',{name:'Restore Marshalling → PLC',exact:true}).click();assert.equal(await page.locator('#ltPlcMa').textContent(),'12.32 mA');await page.getByRole('button',{name:'Inspect PLC in 3D',exact:true}).click();await cabinetReady('plc');assert.ok(await page.getByText('52.0% · 12.32 mA',{exact:true}).isVisible());
             await page.getByRole('button',{name:'Open / close training cover',exact:true}).click();await page.locator('#app[data-training-cover=false]').waitFor();await page.waitForFunction(()=>!document.querySelector('#app').dataset.cabinetXY);await page.screenshot({path:prefix+'-plc-closed.png',timeout:120000});await page.getByRole('button',{name:'Open / close training cover',exact:true}).click();await cabinetReady('plc');
+            await page.getByRole('button',{name:'SCADA',exact:true}).click();await page.locator('#scadaView[open]').waitFor();
+            await page.getByRole('tab',{name:'Events'}).click();await page.getByRole('button',{name:'Clear monitor history',exact:true}).click();await page.getByRole('tab',{name:'Overview'}).click();
+            assert.equal(await page.locator('#scadaPV').textContent(),'52.0%');await page.locator('#scadaSourceInput').fill('75');assert.equal(await page.locator('#scadaPV').textContent(),'75.0%');assert.equal(await page.locator('#scadaCurrent').textContent(),'16.00 mA');await page.screenshot({path:prefix+'-scada-overview.png',timeout:120000});
+            await page.getByRole('button',{name:'Inspect MC-SIM in 3D',exact:true}).click();await cabinetReady('mc');await cabinetPick();assert.equal(await app.getAttribute('data-lt-quality'),'open-path');
+            await page.getByRole('button',{name:'SCADA',exact:true}).click();assert.equal(await page.locator('#scadaPV').textContent(),'NO DATA');assert.ok(await page.locator('#scadaAlarm').isVisible());await page.screenshot({path:prefix+'-scada-open-path.png',timeout:120000});
+            await page.getByRole('button',{name:'ACK alarm',exact:true}).click();assert.equal(await page.locator('#scadaPV').textContent(),'NO DATA');assert.ok((await page.locator('#scadaAlarmText').textContent()).includes('acknowledged'));
+            await page.getByRole('tab',{name:'Trends'}).click();assert.equal(await page.locator('#scadaTrend .sc-gap').count(),1);await page.screenshot({path:prefix+'-scada-trend.png',timeout:120000});
+            await page.getByRole('tab',{name:'Events'}).click();assert.equal(await page.locator('#scadaEvents tr[data-kind=ACK]').count(),1);await page.screenshot({path:prefix+'-scada-events.png',timeout:120000});
+            await page.getByRole('tab',{name:'Cause & effect'}).click();assert.equal(await page.locator('#scadaCauses tr[data-connected=false]').count(),1);await page.screenshot({path:prefix+'-scada-cause.png',timeout:120000});
+            await page.locator('#scadaOpenLoop').click();await page.getByRole('button',{name:'Restore JB → Marshalling',exact:true}).click();await page.getByRole('button',{name:'SCADA monitor',exact:true}).click();await page.getByRole('tab',{name:'Overview'}).click();assert.equal(await page.locator('#scadaPV').textContent(),'75.0%');assert.equal(await page.locator('#scadaAlarm').isVisible(),false);
+            await page.getByRole('tab',{name:'Trends'}).click();assert.equal(await page.locator('#scadaTrend .sc-gap').count(),1);await page.screenshot({path:prefix+'-scada-restored.png',timeout:120000});
+            await page.getByRole('tab',{name:'Overview'}).click();await page.getByRole('button',{name:'Inspect LT-501 in 3D',exact:true}).click();await page.locator('#app[data-view=level][data-camera-transition=idle]').waitFor();assert.ok(await page.getByText('75.0% · virtual 16.00 mA',{exact:true}).isVisible());await page.screenshot({path:prefix+'-scada-field.png',timeout:120000});
             assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
             await page.close();await browser.close();console.log('PASS actual separate boiler model: complete original groups, revised fan driver and all requested instrument views, orbit, motion, cover and context; no live plant controls');
           })().catch(e=>{console.error(e);process.exit(1)});

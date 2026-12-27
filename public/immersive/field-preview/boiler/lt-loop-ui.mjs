@@ -1,5 +1,5 @@
 import {createLevelLoop,LT_STAGES} from './lt-loop-core.mjs';
-export function createLevelTrainer({onUpdate,onInspect}){
+export function createLevelTrainer({onUpdate,onInspect,onScada}){
  const loop=createLevelLoop(),dialog=document.getElementById('ltLoop'),q=id=>document.getElementById(id);
  let probe='plc';
  const format=(n,unit,digits=2)=>n===null?'NO DATA':n.toFixed(digits)+' '+unit;
@@ -31,5 +31,6 @@ export function createLevelTrainer({onUpdate,onInspect}){
  q('ltInspectJB').onclick=()=>{dialog.close();onInspect?.('box');};
  q('ltInspectMC').onclick=()=>{dialog.close();onInspect?.('mc');};
  q('ltInspectPLC').onclick=()=>{dialog.close();onInspect?.('plc');};
- return {snapshot:loop.snapshot,setSegment(id,connected){const s=loop.setSegment(id,connected);render();return s;},open(){render();if(!dialog.open)dialog.showModal();},refresh:render};
+ q('ltSCADA').onclick=()=>{dialog.close();onScada?.();};
+ return {snapshot:loop.snapshot,setLevel(value){const s=loop.setLevel(value);render();return s;},setSegment(id,connected){const s=loop.setSegment(id,connected);render();return s;},open(){render();if(!dialog.open)dialog.showModal();},refresh:render};
 }
