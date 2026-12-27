@@ -1,5 +1,5 @@
 import {createSignalMonitor} from './lt-scada-core.mjs';
-export function createScadaView({onInspect,onLoop,onSource}){
+export function createScadaView({onInspect,onLoop,onSource,canInspect=()=>true}){
  const $=id=>document.getElementById(id),d=$('scadaView'),monitor=createSignalMonitor();
  const fmt=(n,u,digits=1)=>n===null?'NO DATA':n.toFixed(digits)+u;
  const ns='http://www.w3.org/2000/svg';
@@ -23,10 +23,10 @@ export function createScadaView({onInspect,onLoop,onSource}){
   d.dataset.quality=s.alarm.active?'bad':'good';$('scadaAlarm').hidden=!s.alarm.active;
   $('scadaAlarmText').textContent=s.alarm.acknowledged?'LT-501 · Signal invalid — acknowledged':'LT-501 · Signal invalid — unacknowledged';
   $('scadaAck').disabled=!s.alarm.active||s.alarm.acknowledged;$('scadaAck').textContent=s.alarm.acknowledged?'ACKED':'ACK alarm';
-  const route=$('scadaRoute');route.replaceChildren();
+  $('scada3DNote').textContent=canInspect()?'Inspect each station directly in 3D. This is a virtual signal path, not a real boiler process or control system.':'2D mode: the signal route is interactive through the Loop trainer. 3D inspection is unavailable.';const route=$('scadaRoute');route.replaceChildren();
   const stages=[['LT-501','Field','level'],['JB-501','Junction','box'],['MC-SIM','Marshalling','mc'],['PLC-SIM','Analog input','plc']];
   for(let i=0;i<stages.length;i++){
-   let [tag,label,key]=stages[i];let b=document.createElement('button');b.type='button';b.className='sc-node';b.setAttribute('aria-label','Inspect '+tag+' in 3D');let title=document.createElement('strong');title.textContent=tag;let sub=document.createElement('small');sub.textContent=label;b.append(title,sub);b.onclick=()=>{d.close();onInspect(key);};route.append(b);
+   let [tag,label,key]=stages[i];let b=document.createElement('button');b.type='button';b.className='sc-node';b.setAttribute('aria-label','Inspect '+tag+' in 3D');let title=document.createElement('strong');title.textContent=tag;let sub=document.createElement('small');sub.textContent=label;b.append(title,sub);b.disabled=!canInspect();b.onclick=()=>{if(canInspect()){d.close();onInspect(key);}};route.append(b);
    if(i<s.segments.length){let l=s.segments[i];let line=document.createElement('div');line.className='sc-edge';line.dataset.connected=String(l.connected);line.setAttribute('aria-label',l.label+(l.connected?' connected':' open'));let label=document.createElement('small');label.textContent=l.connected?'LINK':'OPEN';line.append(label);route.append(line);}
   }
   $('scadaLevelFill').style.height=(s.input??0)+'%';$('scadaLevelLabel').textContent=fmt(s.input,'%');

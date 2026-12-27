@@ -203,7 +203,18 @@ jobs:
             await page.getByRole('button',{name:'Restore JB → Marshalling',exact:true}).click();assert.equal(await page.locator('#ltPlcMa').innerText(),'16.00 mA');
             await page.getByLabel('Virtual meter observation point').selectOption('plc');await page.getByRole('button',{name:'Trace in 3D'}).click();await tracePick('plc','true','16');await page.screenshot({path:prefix+'-trace-restored.png',timeout:120000});await page.getByRole('button',{name:'Exit signal trace'}).click();
             assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
-            await page.close();await browser.close();console.log('PASS actual separate boiler model: complete original groups, revised fan driver and all requested instrument views, orbit, motion, cover and context; no live plant controls');
+            await page.close();await browser.close();
+            const noGpu=await chromium.launch({headless:true,args:['--disable-webgl','--disable-gpu']});
+            const fb=await noGpu.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
+            const fallbackErrors=[];fb.on('pageerror',e=>fallbackErrors.push(e.message));await fb.goto('http://127.0.0.1:8123/immersive/field-preview/boiler/',{waitUntil:'domcontentloaded'});
+            const fallbackApp=fb.locator('#app[data-ready=false][data-boiler-fallback=true]');await fallbackApp.waitFor();await fb.screenshot({path:prefix+'-2d-fallback.png'});
+            await fb.getByRole('button',{name:'Open 2D signal trainer'}).click();assert.equal(await fb.locator('#ltPlcMa').innerText(),'12.32 mA');assert.equal(await fb.getByRole('button',{name:'Inspect LT in 3D'}).isEnabled(),false);assert.equal(await fb.getByRole('button',{name:'Trace in 3D'}).isEnabled(),false);
+            await fb.locator('#ltValue').fill('75');await fb.getByRole('button',{name:'Disconnect JB → Marshalling'}).click();assert.equal(await fb.locator('#ltPlcMa').innerText(),'NO DATA');await fb.screenshot({path:prefix+'-2d-loop.png'});
+            await fb.getByRole('button',{name:'SCADA monitor',exact:true}).click();assert.equal(await fb.locator('#scadaPV').innerText(),'NO DATA');assert.equal(await fb.getByRole('button',{name:'Inspect MC-SIM in 3D'}).isEnabled(),false);
+            await fb.getByRole('button',{name:'ACK alarm'}).click();assert.ok((await fb.locator('#scadaAlarmText').innerText()).includes('acknowledged'));await fb.screenshot({path:prefix+'-2d-scada-bad.png'});
+            await fb.locator('#scadaOpenLoop').click();await fb.getByRole('button',{name:'Restore JB → Marshalling'}).click();await fb.getByRole('button',{name:'SCADA monitor',exact:true}).click();assert.equal(await fb.locator('#scadaPV').innerText(),'75.0%');assert.equal(await fb.locator('#scadaCurrent').innerText(),'16.00 mA');await fb.screenshot({path:prefix+'-2d-scada-restored.png'});
+            await fb.getByRole('button',{name:'Close SCADA monitor'}).click();assert.equal(await fallbackApp.getAttribute('data-ready'),'false');assert.equal(await fb.getByRole('button',{name:'Tasks',exact:true}).isEnabled(),false);assert.deepEqual(fallbackErrors,[]);await noGpu.close();
+            console.log('PASS actual separate boiler 3D and truthful no-WebGL 2D signal training; no live plant controls');
           })().catch(e=>{console.error(e);process.exit(1)});
           NODE
       - uses: actions/upload-artifact@v4

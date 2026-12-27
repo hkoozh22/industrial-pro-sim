@@ -28,3 +28,9 @@ footer{min-height:24px;padding:3px 7px;font-size:8px;line-height:1.12}footer spa
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;scroll-behavior:auto!important}}
 /* Selected instrument tag, anchored in the live model rather than a detached card. */
 .tag.selected-tag{border:1px solid #1889ad;background:#edfafd;color:#154f63;font-weight:700;box-shadow:0 2px 8px #102c4260;pointer-events:auto}
+
+#loader.fallback-active .progress{display:none}#boiler2DActions[hidden],#loopNo3D[hidden]{display:none}
+#boiler2DActions{display:grid;gap:10px;max-width:min(100%,340px);margin:12px auto 15px}
+#boiler2DActions button{background:#245f55;color:#e8fff6;border:1px solid #82d6b4;border-radius:10px;font-size:14px;font-weight:750;min-height:47px;padding:9px 18px;cursor:pointer}
+#boiler2DActions small{color:#c4dfd6;font-size:11px;line-height:1.4}
+.lt-tools button:disabled,.sc-node:disabled{opacity:.55;cursor:default}
